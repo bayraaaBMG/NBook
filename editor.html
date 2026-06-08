@@ -10,6 +10,17 @@
 body { overflow: hidden; }
 #editor-app { display: flex !important; }
 
+/* Dark mode: writing area */
+[data-theme=dark] .ed-writing { background: #0a0f1e; }
+[data-theme=dark] .ed-page {
+  background: #1a2235;
+  box-shadow: 0 2px 8px rgba(0,0,0,.3), 0 8px 40px rgba(0,0,0,.25);
+}
+[data-theme=dark] .ed-chapter-title-input { color: #e2e8f0; }
+[data-theme=dark] .ed-content { color: rgba(226,232,240,.88); }
+[data-theme=dark] .ed-chapter-meta { border-color: rgba(226,232,240,.06); }
+[data-theme=dark] .ed-content blockquote { border-color: var(--blue); color: rgba(226,232,240,.5); }
+
 /* Sidebar book header */
 .ed-sidebar-book-hdr{
   padding:16px 16px 12px;
@@ -100,7 +111,16 @@ body { overflow: hidden; }
       <div class="ed-sidebar-stats">
         <div class="ed-stat-row"><span class="ed-stat-lbl">Нийт үг</span><span class="ed-stat-val" id="totalWords">0</span></div>
         <div class="ed-stat-row"><span class="ed-stat-lbl">Бүлэг</span><span class="ed-stat-val" id="totalChapters">0</span></div>
-        <div class="ed-stat-row"><span class="ed-stat-lbl">Өнөөдрийн зорилго</span><span class="ed-stat-val" id="todayWords">0 / 500</span></div>
+        <div class="ed-stat-row"><span class="ed-stat-lbl">Өнөөдрийн</span><span class="ed-stat-val" id="todayWords">0 / 500</span></div>
+        <div class="ed-goal-bar-wrap">
+          <div class="ed-goal-bar-lbl">
+            <span>Өнөөдрийн зорилго</span>
+            <span id="goalBarPct">0%</span>
+          </div>
+          <div class="ed-goal-bar">
+            <div class="ed-goal-bar-fill" id="goalBarFill"></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -780,20 +800,31 @@ function closeEditor(){
 
 function renderChapters(){
   const list=document.getElementById('chapterList');
-  const specialTitles=['Танилцуулга','Дүгнэлт','Дэд үг','Өмнөх үг','Хавсралт'];
+  const specials=['Танилцуулга','Дүгнэлт','Дэд үг','Өмнөх үг','Хавсралт'];
+  let chapterNum=0;
   list.innerHTML=chapters.map((ch,i)=>{
-    const isSpecial=specialTitles.some(s=>ch.title.startsWith(s));
-    const numLabel=isSpecial?'':(`БҮЛЭГ ${i+1}`);
+    const isSpecial=specials.some(s=>ch.title.startsWith(s));
+    if(!isSpecial) chapterNum++;
+    const numLabel=isSpecial?'──':`${chapterNum}-р бүлэг`;
+    const wLabel=ch.words?`${ch.words} үг`:'Хоосон';
     return `<div class="ed-chapter-item ${i===currentChapter?'active':''}" onclick="loadChapter(${i})">
-      ${numLabel?`<div class="ed-chapter-num">${numLabel}</div>`:'<div class="ed-chapter-num" style="color:rgba(255,255,255,.2);font-size:9px">──</div>'}
+      <div class="ed-chapter-num">${numLabel}</div>
       <div class="ed-chapter-name">${ch.title||'Нэргүй бүлэг'}</div>
-      <div class="ed-chapter-words">${ch.words?ch.words+' үг':''}</div>
+      <div class="ed-chapter-words">${wLabel}</div>
+      ${chapters.length>1?`<button class="ed-chapter-del" onclick="event.stopPropagation();deleteChapter(${i})" title="Устгах">✕</button>`:''}
     </div>`;
   }).join('');
   document.getElementById('totalChapters').textContent=chapters.length;
   const tw=chapters.reduce((s,c)=>s+c.words,0);
   document.getElementById('totalWords').textContent=tw.toLocaleString();
-  document.getElementById('todayWords').textContent=todayWords+' / '+(typeof bookSettings!=='undefined'?bookSettings.goal||500:500);
+  const goal=typeof bookSettings!=='undefined'?bookSettings.goal||500:500;
+  document.getElementById('todayWords').textContent=`${todayWords} / ${goal}`;
+  // Goal progress bar
+  const pct=Math.min(100,Math.round(todayWords/goal*100));
+  const fill=document.getElementById('goalBarFill');
+  const pctLbl=document.getElementById('goalBarPct');
+  if(fill) fill.style.width=pct+'%';
+  if(pctLbl) pctLbl.textContent=pct+'%';
   // Sync book name in sidebar
   const bn=document.getElementById('sidebarBookName');
   if(bn && typeof bookSettings!=='undefined') bn.textContent=bookSettings.title||'Миний ном';
@@ -808,6 +839,30 @@ function loadChapter(idx){
   updateStats();
   renderChapters();
   document.getElementById('sb-chapter').textContent=idx+1;
+  // Move cursor to end and focus
+  const ed=document.getElementById('editor');
+  ed.focus();
+  const range=document.createRange();
+  const sel=window.getSelection();
+  range.selectNodeContents(ed);
+  range.collapse(false);
+  sel.removeAllRanges();
+  sel.addRange(range);
+  // Update nav title
+  const ttl=document.querySelector('.ed-book-title');
+  if(ttl && typeof bookSettings!=='undefined'){
+    ttl.innerHTML=`N<span>Book</span> <span style="color:rgba(255,255,255,.35);font-size:12px;font-family:var(--sans);font-weight:400"> / ${bookSettings.title||'Миний ном'} / ${ch.title}</span>`;
+  }
+}
+
+function deleteChapter(idx){
+  if(chapters.length<=1){toast('Хамгийн багадаа 1 бүлэг байх ёстой'); return;}
+  if(!confirm(`"${chapters[idx].title}" бүлгийг устгах уу?`)) return;
+  chapters.splice(idx,1);
+  if(currentChapter>=chapters.length) currentChapter=chapters.length-1;
+  renderChapters();
+  loadChapter(currentChapter);
+  toast('Бүлэг устгагдлаа');
 }
 
 function saveCurrentChapter(){
@@ -844,6 +899,21 @@ function updateChapterTitle(val){
 
 // Editor events
 document.getElementById('editor').addEventListener('input',()=>{ updateStats(); markUnsaved(); scheduleSave(); });
+
+// Keyboard shortcuts
+document.addEventListener('keydown',(e)=>{
+  if(e.ctrlKey||e.metaKey){
+    if(e.key==='s'){ e.preventDefault(); saveNow(); return; }
+    if(e.key==='Enter'){ e.preventDefault(); toggleFocus(); return; }
+    if(e.key==='b'){ e.preventDefault(); fmt('bold'); return; }
+    if(e.key==='i'){ e.preventDefault(); fmt('italic'); return; }
+  }
+  if(e.key==='Escape'){
+    // Close tools menu if open
+    const m=document.getElementById('toolsMenu');
+    if(m&&m.classList.contains('open')){ m.classList.remove('open'); }
+  }
+});
 
 function markUnsaved(){
   document.getElementById('savedDot').style.background='#f59e0b';
