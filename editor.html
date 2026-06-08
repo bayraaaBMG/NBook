@@ -9,6 +9,32 @@
 <style>
 body { overflow: hidden; }
 #editor-app { display: flex !important; }
+
+/* Sidebar book header */
+.ed-sidebar-book-hdr{
+  padding:16px 16px 12px;
+  border-bottom:1px solid rgba(255,255,255,.07);
+  display:flex;align-items:center;gap:10px;
+  cursor:pointer;transition:background .15s;
+}
+.ed-sidebar-book-hdr:hover{ background:rgba(255,255,255,.04); }
+.ed-sidebar-book-icon{ font-size:20px;flex-shrink:0; }
+.ed-sidebar-book-name{
+  font-size:13px;font-weight:600;
+  color:rgba(255,255,255,.75);
+  line-height:1.3;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+
+/* AI chip row wraps nicely */
+.ed-ai-chips{ display:flex;flex-wrap:wrap;gap:5px;padding:10px 12px 4px; }
+.ai-chip{ font-size:11px;padding:4px 9px;white-space:nowrap; }
+
+/* Status bar char count */
+#sb-chars{ font-variant-numeric:tabular-nums; }
+
+/* Export disabled state */
+.export-opt[style*="pointer-events:none"]:hover{ transform:none;box-shadow:none; }
 </style>
 </head>
 <body>
@@ -62,9 +88,13 @@ body { overflow: hidden; }
   <div class="ed-body">
     <!-- Sidebar -->
     <div class="ed-sidebar">
+      <div class="ed-sidebar-book-hdr" id="sidebarBookHdr" onclick="openBookSettingsModal()" title="Номын тохиргоо">
+        <div class="ed-sidebar-book-icon">📖</div>
+        <div class="ed-sidebar-book-name" id="sidebarBookName">Миний ном</div>
+      </div>
       <div class="ed-sidebar-top">
         <div class="ed-sidebar-label">Бүлгүүд</div>
-        <button class="ed-add-chapter" onclick="addChapter()">+ Бүлэг нэмэх</button>
+        <button class="ed-add-chapter" onclick="addChapter()">+ Нэмэх</button>
       </div>
       <div class="ed-chapters" id="chapterList"></div>
       <div class="ed-sidebar-stats">
@@ -110,16 +140,17 @@ body { overflow: hidden; }
             <span id="chapterReadTime">0 мин уншлага</span>
           </div>
           <div class="ed-content" id="editor" contenteditable="true"
-            data-placeholder="Эндээс бичиж эхэл... (AI туслах хэрэгслийг баруун талаас ашиглана уу)"></div>
+            data-placeholder="Энд бүлгийн эхний догол мөрөө бичиж эхэлнэ үү..."></div>
         </div>
       </div>
 
       <!-- Statusbar -->
       <div class="ed-statusbar">
         <span class="ed-status-item">📄 <span id="sb-words">0</span> үг</span>
+        <span class="ed-status-item">Тэмдэгт: <span id="sb-chars">0</span></span>
         <span class="ed-status-item">⏱ <span id="sb-read">0</span> мин уншлага</span>
         <span class="ed-status-item">📑 Бүлэг <span id="sb-chapter">1</span></span>
-        <span class="ed-status-item" style="margin-left:auto;color:var(--green)">● Автоматаар хадгалагдана</span>
+        <span class="ed-status-item" style="margin-left:auto;color:var(--green)" id="sb-autosave">● Автоматаар хадгалагдана</span>
       </div>
     </div>
 
@@ -135,11 +166,12 @@ body { overflow: hidden; }
       </div>
       <div class="ed-ai-input-area">
         <div class="ed-ai-chips">
-          <span class="ai-chip" onclick="askAI('Дараагийн параграф бичиж өг')">Үргэлжлүүл</span>
-          <span class="ai-chip" onclick="askAI('Энэ хэсгийг сайжруул')">Сайжруул</span>
-          <span class="ai-chip" onclick="askAI('Бүлгийн товч агуулга бич')">Агуулга</span>
-          <span class="ai-chip" onclick="askAI('Сэдэл өг')">Санаа өг</span>
-          <span class="ai-chip" onclick="askAI('Дуусгах хэрэглэгч')">Дуусга</span>
+          <span class="ai-chip" onclick="askAI('Энэ бүлгийг үргэлжлүүл')">↩ Үргэлжлүүлэх</span>
+          <span class="ai-chip" onclick="askAI('Найруулгыг сайжруул')">✎ Найруулга</span>
+          <span class="ai-chip" onclick="askAI('Алдааг засаж өг')">⚑ Алдаа засах</span>
+          <span class="ai-chip" onclick="askAI('Илүү уран болгож бич')">✦ Уран болгох</span>
+          <span class="ai-chip" onclick="askAI('Энэ бүлэгт тохирох гарчиг санал болго')">◎ Гарчиг</span>
+          <span class="ai-chip" onclick="askAI('Энэ номд зориулж outline үүсгэж өг')">⬡ Outline</span>
         </div>
         <div class="ed-ai-row">
           <input class="ed-ai-txt" id="aiInput" placeholder="Ямар нэг зүйл асуу... (жнь: үргэлжлүүл, санаа өг, баатар бий болго)" onkeydown="if(event.key==='Enter')sendAI()">
@@ -158,10 +190,26 @@ body { overflow: hidden; }
     <h3 class="modal-title">Номоо export хийх</h3>
     <p class="modal-sub">Формат сонгоод татаж авна уу</p>
     <div class="export-options">
-      <div class="export-opt" onclick="doExport('PDF')"><div class="export-opt-icon">📄</div><div class="export-opt-name">PDF</div><div class="export-opt-desc">Хэвлэхэд тохирсон</div></div>
-      <div class="export-opt" onclick="doExport('ePub')"><div class="export-opt-icon">📱</div><div class="export-opt-name">ePub</div><div class="export-opt-desc">E-reader, Kindle</div></div>
-      <div class="export-opt" onclick="doExport('MOBI')"><div class="export-opt-icon">📚</div><div class="export-opt-name">MOBI</div><div class="export-opt-desc">Amazon Kindle</div></div>
-      <div class="export-opt" onclick="doExport('DOCX')"><div class="export-opt-icon">📝</div><div class="export-opt-name">DOCX</div><div class="export-opt-desc">Microsoft Word</div></div>
+      <div class="export-opt" onclick="doExport('PDF')">
+        <div class="export-opt-icon">📄</div>
+        <div class="export-opt-name">PDF татах</div>
+        <div class="export-opt-desc">Хэвлэхэд тохирсон · Ажиллана</div>
+      </div>
+      <div class="export-opt" onclick="doExport('DOCX')">
+        <div class="export-opt-icon">📝</div>
+        <div class="export-opt-name">DOCX татах</div>
+        <div class="export-opt-desc">Microsoft Word · Ажиллана</div>
+      </div>
+      <div class="export-opt" style="opacity:.5;cursor:default;pointer-events:none">
+        <div class="export-opt-icon">📱</div>
+        <div class="export-opt-name">ePub</div>
+        <div class="export-opt-desc" style="color:var(--blue)">Удахгүй нэмэгдэнэ...</div>
+      </div>
+      <div class="export-opt" style="opacity:.5;cursor:default;pointer-events:none">
+        <div class="export-opt-icon">📚</div>
+        <div class="export-opt-name">MOBI</div>
+        <div class="export-opt-desc" style="color:var(--blue)">Удахгүй нэмэгдэнэ...</div>
+      </div>
     </div>
   </div>
 </div>
@@ -608,14 +656,17 @@ body { overflow: hidden; }
 <script>
 // ══ STATE ══
 let chapters = [
-  {id:1, title:'Нэгдүгээр бүлэг', content:'', words:0},
-  {id:2, title:'Хоёрдугаар бүлэг', content:'', words:0},
-  {id:3, title:'Гуравдугаар бүлэг', content:'', words:0},
+  {id:1, title:'Танилцуулга', content:'', words:0},
+  {id:2, title:'1-р бүлэг: Гол санаа', content:'', words:0},
+  {id:3, title:'2-р бүлэг: Зөрчил', content:'', words:0},
+  {id:4, title:'3-р бүлэг: Шийдэл', content:'', words:0},
+  {id:5, title:'Дүгнэлт', content:'', words:0},
 ];
 let currentChapter = 0;
 let todayWords = 0;
 let saveTimer = null;
 let selectedTpl = null;
+let lastSavedTime = null;
 
 // ══ MODAL HELPERS ══
 function openM(id){ document.getElementById(id).classList.add('open'); document.body.style.overflow='hidden'; }
@@ -729,16 +780,23 @@ function closeEditor(){
 
 function renderChapters(){
   const list=document.getElementById('chapterList');
-  list.innerHTML=chapters.map((ch,i)=>`
-    <div class="ed-chapter-item ${i===currentChapter?'active':''}" onclick="loadChapter(${i})">
-      <div class="ed-chapter-num">БҮЛЭГ ${i+1}</div>
+  const specialTitles=['Танилцуулга','Дүгнэлт','Дэд үг','Өмнөх үг','Хавсралт'];
+  list.innerHTML=chapters.map((ch,i)=>{
+    const isSpecial=specialTitles.some(s=>ch.title.startsWith(s));
+    const numLabel=isSpecial?'':(`БҮЛЭГ ${i+1}`);
+    return `<div class="ed-chapter-item ${i===currentChapter?'active':''}" onclick="loadChapter(${i})">
+      ${numLabel?`<div class="ed-chapter-num">${numLabel}</div>`:'<div class="ed-chapter-num" style="color:rgba(255,255,255,.2);font-size:9px">──</div>'}
       <div class="ed-chapter-name">${ch.title||'Нэргүй бүлэг'}</div>
-      <div class="ed-chapter-words">${ch.words} үг</div>
-    </div>`).join('');
+      <div class="ed-chapter-words">${ch.words?ch.words+' үг':''}</div>
+    </div>`;
+  }).join('');
   document.getElementById('totalChapters').textContent=chapters.length;
   const tw=chapters.reduce((s,c)=>s+c.words,0);
   document.getElementById('totalWords').textContent=tw.toLocaleString();
-  document.getElementById('todayWords').textContent=todayWords+' / 500';
+  document.getElementById('todayWords').textContent=todayWords+' / '+(typeof bookSettings!=='undefined'?bookSettings.goal||500:500);
+  // Sync book name in sidebar
+  const bn=document.getElementById('sidebarBookName');
+  if(bn && typeof bookSettings!=='undefined') bn.textContent=bookSettings.title||'Миний ном';
 }
 
 function loadChapter(idx){
@@ -769,11 +827,14 @@ function countWords(txt){ return txt.trim()===''?0:txt.trim().split(/\s+/).lengt
 function updateStats(){
   const text=document.getElementById('editor').innerText;
   const w=countWords(text);
-  const r=Math.ceil(w/200);
+  const r=Math.max(1,Math.ceil(w/200));
+  const chars=text.replace(/\s/g,'').length;
   document.getElementById('chapterWordCount').textContent=w+' үг';
   document.getElementById('chapterReadTime').textContent=r+' мин уншлага';
   document.getElementById('sb-words').textContent=w;
   document.getElementById('sb-read').textContent=r;
+  const sbChars=document.getElementById('sb-chars');
+  if(sbChars) sbChars.textContent=chars.toLocaleString();
 }
 
 function updateChapterTitle(val){
@@ -789,8 +850,13 @@ function markUnsaved(){
   document.getElementById('savedTxt').textContent='Хадгалагдаагүй...';
 }
 function markSaved(){
+  lastSavedTime = new Date();
+  const h = lastSavedTime.getHours().toString().padStart(2,'0');
+  const m = lastSavedTime.getMinutes().toString().padStart(2,'0');
   document.getElementById('savedDot').style.background='#22c55e';
-  document.getElementById('savedTxt').textContent='Хадгалагдлаа';
+  document.getElementById('savedTxt').textContent=`Хадгалагдлаа ${h}:${m}`;
+  const sb = document.getElementById('sb-autosave');
+  if(sb) sb.textContent = `● Автоматаар хадгалагдлаа ✓ ${h}:${m}`;
 }
 function scheduleSave(){
   clearTimeout(saveTimer);
@@ -800,7 +866,6 @@ function saveNow(){
   saveCurrentChapter();
   renderChapters();
   markSaved();
-  toast('Хадгалагдлаа ✓');
 }
 
 function addChapter(){
@@ -2344,9 +2409,8 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight){
   ctx.fillText(line, x, ly);
 }
 
-</script>
 
-// ── On load: apply template from landing page ──
+// ── On load: apply template from landing page or init default ──
 (function(){
   const savedTpl = localStorage.getItem('nbook_selected_tpl');
   if(savedTpl !== null){
@@ -2367,8 +2431,15 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight){
         loadChapter(0);
         toast('✦ "' + t.title + '" template ашигласан!');
       }, {once:true});
+      return;
     }
   }
+  // Default: render initial chapters on DOM ready
+  document.addEventListener('DOMContentLoaded', ()=>{
+    renderChapters();
+    loadChapter(0);
+    markSaved();
+  });
 })();
 </script>
 </body>
