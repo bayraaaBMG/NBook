@@ -91,6 +91,14 @@ section{padding:72px 40px}
 .chip-g{background:var(--green-light);color:var(--green);border:1px solid rgba(22,163,74,.15)}
 .chip-gray{background:var(--ink-08);color:var(--ink-40);border:1px solid var(--border)}
 
+/* TEMPLATE GENRE FILTER */
+.genre-btn{padding:7px 14px;font-size:12.5px;font-family:var(--sans);font-weight:500;border:1px solid var(--border);background:var(--white);color:var(--ink-60);border-radius:20px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.genre-btn:hover{border-color:var(--border-strong);color:var(--ink)}
+.genre-btn.active{background:var(--blue);border-color:var(--blue);color:#fff}
+[data-theme=dark] .genre-btn{background:#1e293b;border-color:rgba(226,232,240,.1);color:rgba(226,232,240,.6)}
+[data-theme=dark] .genre-btn:hover{border-color:rgba(226,232,240,.25);color:#e2e8f0}
+[data-theme=dark] .genre-btn.active{background:var(--blue);border-color:var(--blue);color:#fff}
+
 /* WORKFLOW */
 .workflow{display:flex;flex-direction:column}
 .wf-item{display:flex;gap:24px;padding:28px 0;border-bottom:1px solid var(--border)}
