@@ -22,7 +22,9 @@ body{font-family:var(--sans);background:var(--surface);color:var(--ink);line-hei
   border-bottom:1px solid var(--border);
   padding:0 40px;display:flex;align-items:center;justify-content:space-between;height:60px;
 }
-.nav-logo{font-family:var(--serif);font-size:22px;color:var(--ink);text-decoration:none;letter-spacing:-.3px;cursor:pointer}
+.brand-mark{display:inline-flex;align-items:center;flex-shrink:0;color:var(--blue)}
+.brand-mark--light{color:#60a5fa}
+.nav-logo{display:inline-flex;align-items:center;gap:7px;font-family:var(--serif);font-size:22px;color:var(--ink);text-decoration:none;letter-spacing:-.3px;cursor:pointer}
 .nav-logo span{color:var(--blue);font-style:italic}
 .nav-links{display:flex;gap:2px;list-style:none}
 .nav-links a{font-size:13.5px;color:var(--ink-60);text-decoration:none;padding:6px 12px;border-radius:6px;transition:all .15s;cursor:pointer}
@@ -174,7 +176,7 @@ section{padding:72px 40px}
 /* FOOTER */
 footer{background:var(--ink);border-top:1px solid rgba(255,255,255,.08);padding:48px 40px 32px}
 .foot-top{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:40px;margin-bottom:40px}
-.foot-logo{font-family:var(--serif);font-size:20px;color:#fff;display:block;margin-bottom:10px;text-decoration:none}
+.foot-logo{font-family:var(--serif);font-size:20px;color:#fff;display:inline-flex;align-items:center;gap:7px;margin-bottom:10px;text-decoration:none}
 .foot-logo span{color:#60a5fa;font-style:italic}
 .foot-brand p{font-size:13px;color:rgba(255,255,255,.35);line-height:1.7;max-width:220px}
 .foot-col h5{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;color:rgba(255,255,255,.5);margin-bottom:14px}
@@ -195,7 +197,7 @@ footer{background:var(--ink);border-top:1px solid rgba(255,255,255,.08);padding:
 @keyframes slideup{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
 .modal-close{position:absolute;top:16px;right:16px;width:28px;height:28px;border-radius:50%;border:1px solid var(--border);background:var(--surface);font-size:12px;cursor:pointer;color:var(--ink-40);display:flex;align-items:center;justify-content:center;transition:all .15s}
 .modal-close:hover{background:var(--ink-08);color:var(--ink)}
-.modal-logo{font-family:var(--serif);font-size:20px;color:var(--ink);margin-bottom:20px}
+.modal-logo{display:inline-flex;align-items:center;gap:7px;font-family:var(--serif);font-size:20px;color:var(--ink);margin-bottom:20px}
 .modal-logo span{color:var(--blue);font-style:italic}
 .modal-title{font-size:20px;font-weight:600;color:var(--ink);margin-bottom:4px}
 .modal-sub{font-size:13px;color:var(--ink-40);margin-bottom:20px}

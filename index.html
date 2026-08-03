@@ -6,6 +6,7 @@
 <title>NBook — Монгол ном бичигчдийн платформ</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <style>
 /* ── New sections ── */
 .for-whom-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:36px}
@@ -63,7 +64,7 @@
 
 <!-- NAV -->
 <nav>
-  <a class="nav-logo" onclick="scrollTop()">N<span>Book</span></a>
+  <a class="nav-logo" onclick="scrollTop()"><svg class="brand-mark" width="22" height="22" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></a>
   <ul class="nav-links">
     <li><a onclick="scrollTo2('tools')">Хэрэгслүүд</a></li>
     <li><a onclick="scrollTo2('templates')">Template</a></li>
@@ -537,7 +538,7 @@
 <!-- FOOTER -->
 <footer>
   <div class="foot-top">
-    <div class="foot-brand"><a class="foot-logo">N<span>Book</span></a><p>Монгол зохиолчдод зориулсан орчин үеийн ном бичих платформ. Beta хувилбар.</p></div>
+    <div class="foot-brand"><a class="foot-logo"><svg class="brand-mark brand-mark--light" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></a><p>Монгол зохиолчдод зориулсан орчин үеийн ном бичих платформ. Beta хувилбар.</p></div>
     <div class="foot-col"><h5>Платформ</h5><a onclick="scrollTo2('tools')">Хэрэгслүүд</a><a onclick="scrollTo2('templates')">Template сан</a><a onclick="scrollTo2('pricing')">Early Access</a><a onclick="toast('Шинэчлэлтийн мэдээ удахгүй 🚀')">Шинэчлэлт</a></div>
     <div class="foot-col"><h5>Нөөц</h5><a onclick="scrollTo2('blog')">Блог</a><a onclick="toast('Гарын авлага удахгүй 📖')">Гарын авлага</a><a onclick="toast('Видео заавар удахгүй 🎬')">Видео заавар</a><a onclick="openM('m-contact')">Дэмжлэг</a></div>
     <div class="foot-col"><h5>Холбоо</h5><a onclick="toast('Facebook хуудас бэлтгэж байна...')">Facebook</a><a onclick="toast('Instagram хуудас удахгүй...')">Instagram</a><a onclick="openM('m-contact')">Имэйл</a><a onclick="openM('m-contact')">Холбоо барих</a></div>
@@ -555,7 +556,7 @@
 <div class="modal" id="m-login">
   <div class="modal-box">
     <button class="modal-close" onclick="closeM('m-login')">✕</button>
-    <div class="modal-logo">N<span>Book</span></div>
+    <div class="modal-logo"><svg class="brand-mark" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></div>
     <h3 class="modal-title">Нэвтрэх</h3>
     <p class="modal-sub">Тавтай морилно уу</p>
     <div class="form-group"><label>Имэйл</label><input type="email" class="form-input" placeholder="name@example.com"></div>
@@ -570,7 +571,7 @@
 <div class="modal" id="m-signup">
   <div class="modal-box">
     <button class="modal-close" onclick="closeM('m-signup')">✕</button>
-    <div class="modal-logo">N<span>Book</span></div>
+    <div class="modal-logo"><svg class="brand-mark" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></div>
     <h3 class="modal-title">Early Access авах</h3>
     <p class="modal-sub">Beta үед бүх боломж үнэгүй — кредит карт шаардахгүй</p>
     <div class="form-group"><label>Нэр</label><input type="text" class="form-input" placeholder="Таны нэр"></div>
@@ -586,7 +587,7 @@
 <div class="modal" id="m-contact">
   <div class="modal-box">
     <button class="modal-close" onclick="closeM('m-contact')">✕</button>
-    <div class="modal-logo">N<span>Book</span></div>
+    <div class="modal-logo"><svg class="brand-mark" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></div>
     <h3 class="modal-title">Холбоо барих</h3>
     <p class="modal-sub">Санал, хүсэлт, асуулт — бидэнд бичнэ үү</p>
     <div class="form-group"><label>Нэр</label><input type="text" class="form-input" placeholder="Таны нэр"></div>
