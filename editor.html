@@ -692,7 +692,11 @@ let lastSavedTime = null;
 
 // ══ MODAL HELPERS ══
 function openM(id){ document.getElementById(id).classList.add('open'); document.body.style.overflow='hidden'; }
-function closeM(id){ document.getElementById(id).classList.remove('open'); document.body.style.overflow=''; }
+function closeM(id){
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow='';
+  if(id==='m-find' && typeof clearFindMarks==='function') clearFindMarks();
+}
 document.querySelectorAll('.modal').forEach(m=>{
   m.addEventListener('click',e=>{ if(e.target===m) closeM(m.id); });
 });
@@ -832,8 +836,8 @@ function renderChapters(){
   if(bn && typeof bookSettings!=='undefined') bn.textContent=bookSettings.title||'Миний ном';
 }
 
-function loadChapter(idx){
-  saveCurrentChapter();
+function loadChapter(idx, skipSave){
+  if(!skipSave) saveCurrentChapter();
   currentChapter=idx;
   const ch=chapters[idx];
   document.getElementById('chapterTitleInput').value=ch.title;
@@ -860,10 +864,19 @@ function loadChapter(idx){
 function deleteChapter(idx){
   if(chapters.length<=1){toast('Хамгийн багадаа 1 бүлэг байх ёстой'); return;}
   if(!confirm(`"${chapters[idx].title}" бүлгийг устгах уу?`)) return;
+  const deletingOpenChapter = idx===currentChapter;
   chapters.splice(idx,1);
-  if(currentChapter>=chapters.length) currentChapter=chapters.length-1;
-  renderChapters();
-  loadChapter(currentChapter);
+  if(deletingOpenChapter){
+    // The on-screen content belonged to the chapter we just deleted — discard it
+    // instead of letting loadChapter() save it into whichever chapter now sits at this index.
+    if(currentChapter>=chapters.length) currentChapter=chapters.length-1;
+    renderChapters();
+    loadChapter(currentChapter, true);
+  } else {
+    // An unrelated chapter was removed: keep pointing at the same open chapter object.
+    if(idx<currentChapter) currentChapter--;
+    renderChapters();
+  }
   toast('Бүлэг устгагдлаа');
 }
 
@@ -1282,33 +1295,72 @@ function toggleFocus(){
 }
 
 // ── FIND & REPLACE ──
+// Find/Replace work on text nodes only — never on raw innerHTML — so a search
+// term can't split a tag apart and a replacement string can never be parsed as HTML.
+function clearFindMarks(){
+  const ed=document.getElementById('editor');
+  if(!ed) return;
+  ed.querySelectorAll('mark[data-nb-find]').forEach(mk=>{
+    const parent=mk.parentNode;
+    while(mk.firstChild) parent.insertBefore(mk.firstChild, mk);
+    parent.removeChild(mk);
+  });
+  ed.normalize();
+}
 function doFind(){
   const q=document.getElementById('findInput').value.trim();
   if(!q){toast('Хайх үг оруул');return;}
+  clearFindMarks();
   const ed=document.getElementById('editor');
-  ed.innerHTML=ed.innerHTML.replace(/<mark[^>]*>(.*?)<\/mark>/gi,'$1');
-  const esc=q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-  const re=new RegExp(esc,'gi');
-  const cnt=(ed.innerHTML.match(re)||[]).length;
-  ed.innerHTML=ed.innerHTML.replace(re,m=>'<mark style="background:#fef08a;border-radius:2px">'+m+'</mark>');
+  const re=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');
+  let cnt=0;
+  const walker=document.createTreeWalker(ed, NodeFilter.SHOW_TEXT);
+  const nodes=[]; let n; while(n=walker.nextNode()) nodes.push(n);
+  nodes.forEach(node=>{
+    const text=node.nodeValue;
+    re.lastIndex=0;
+    if(!re.test(text)) return;
+    re.lastIndex=0;
+    const frag=document.createDocumentFragment();
+    let last=0, m;
+    while((m=re.exec(text))){
+      if(m.index>last) frag.appendChild(document.createTextNode(text.slice(last,m.index)));
+      const mark=document.createElement('mark');
+      mark.setAttribute('data-nb-find','1');
+      mark.style.cssText='background:#fef08a;border-radius:2px';
+      mark.textContent=m[0];
+      frag.appendChild(mark);
+      cnt++;
+      last=m.index+m[0].length;
+    }
+    if(last<text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+    node.parentNode.replaceChild(frag,node);
+  });
   document.getElementById('findCount').textContent=cnt?cnt+' илэрц олдлоо':'Илэрц олдсонгүй';
 }
 function doReplace(){
   const q=document.getElementById('findInput').value.trim();
   const r=document.getElementById('replaceInput').value;
   if(!q){toast('Хайх үг оруул');return;}
+  clearFindMarks();
   const ed=document.getElementById('editor');
-  ed.innerHTML=ed.innerHTML.replace(/<mark[^>]*>(.*?)<\/mark>/gi,'$1');
-  const esc=q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-  const re=new RegExp(esc,'gi');
-  const cnt=(ed.innerHTML.match(re)||[]).length;
-  ed.innerHTML=ed.innerHTML.replace(re,r);
-  document.getElementById('findCount').textContent=cnt+' үг солигдлоо ✓';
+  const re=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');
+  let cnt=0;
+  const walker=document.createTreeWalker(ed, NodeFilter.SHOW_TEXT);
+  const nodes=[]; let n; while(n=walker.nextNode()) nodes.push(n);
+  nodes.forEach(node=>{
+    const text=node.nodeValue;
+    re.lastIndex=0;
+    if(!re.test(text)) return;
+    re.lastIndex=0;
+    node.nodeValue=text.replace(re, ()=>{ cnt++; return r; });
+  });
+  ed.normalize();
+  document.getElementById('findCount').textContent=cnt?cnt+' үг солигдлоо ✓':'Илэрц олдсонгүй';
   updateStats(); scheduleSave();
 }
 function clearFind(){
-  const ed=document.getElementById('editor');
-  ed.innerHTML=ed.innerHTML.replace(/<mark[^>]*>(.*?)<\/mark>/gi,'$1');
+  clearFindMarks();
   ['findInput','replaceInput'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   const fc=document.getElementById('findCount');if(fc)fc.textContent='';
 }
@@ -1347,20 +1399,14 @@ updateStats=function(){
 };
 
 
-// ── KEYBOARD SHORTCUTS ──
+// ── KEYBOARD SHORTCUTS: Ctrl+F opens Find & Replace ──
+// (Ctrl+S and Ctrl+Enter are already handled by the single listener above —
+// a second handler here used to fire them a second time / cancel itself out.)
 document.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.metaKey){
-    if(e.key==='s'){e.preventDefault();if(typeof saveNow==='function')saveNow();}
-    if(e.key==='f'){
-      e.preventDefault();
-      const app=document.getElementById('editor-app');
-      if(app&&app.style.display!=='none') openM('m-find');
-    }
-    if(e.key==='Enter'){
-      e.preventDefault();
-      const app=document.getElementById('editor-app');
-      if(app&&app.style.display!=='none') toggleFocus();
-    }
+  if((e.ctrlKey||e.metaKey) && e.key==='f'){
+    e.preventDefault();
+    const app=document.getElementById('editor-app');
+    if(app&&app.style.display!=='none') openM('m-find');
   }
 });
 
@@ -1456,6 +1502,8 @@ function loadLibraryBook(idx){
   bookSettings.title = b.title;
   bookSettings.genre = b.genre;
   closeM('m-library');
+  renderChapters();
+  loadChapter(0, true); // don't let the previous book's on-screen content bleed into this one
   openEditor();
   toast('📖 "'+b.title+'" нэмэгдлээ');
 }
@@ -1496,7 +1544,7 @@ function newBook(){
   chapters = [{id:1,title:'Нэгдүгээр бүлэг',content:'',words:0},{id:2,title:'Хоёрдугаар бүлэг',content:'',words:0}];
   currentChapter=0; todayWords=0;
   bookSettings={title:'Шинэ ном',author:'Зохиолч нэр',genre:'Роман',goal:500,description:''};
-  renderChapters(); loadChapter(0);
+  renderChapters(); loadChapter(0, true);
   const t=document.querySelector('.ed-book-title');
   if(t) t.innerHTML='N<span style="color:#60a5fa;font-style:italic">Book</span> — Шинэ ном';
   toast('✦ Шинэ ном эхэллээ!');
@@ -1961,7 +2009,7 @@ function restoreSnapshot(i){
   chapters = s.chapters;
   currentChapter = 0;
   renderChapters();
-  loadChapter(0);
+  loadChapter(0, true);
   closeM('m-history');
   toast('✓ Хувилбар сэргээгдлээ');
 }
@@ -2011,7 +2059,7 @@ function restoreBackup(){
         if(data.notes) { notes = data.notes; saveNotes(); }
         currentChapter = 0;
         renderChapters();
-        loadChapter(0);
+        loadChapter(0, true);
         toast('✓ Backup сэргээгдлээ');
       }catch(err){
         toast('Файлыг уншихад алдаа гарлаа');
@@ -2455,6 +2503,7 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight){
         renderChapters();
         loadChapter(0);
         toast('✦ "' + t.title + '" template ашигласан!');
+        openEditor();
       }, {once:true});
       return;
     }
@@ -2464,6 +2513,7 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight){
     renderChapters();
     loadChapter(0);
     markSaved();
+    openEditor();
   });
 })();
 </script>
