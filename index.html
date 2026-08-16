@@ -14,20 +14,20 @@
 .for-whom-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:36px}
 .for-whom-card{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:20px 22px;display:flex;gap:14px;align-items:flex-start;transition:all .2s}
 .for-whom-card:hover{border-color:var(--blue);box-shadow:0 6px 24px rgba(37,99,235,.08);transform:translateY(-2px)}
-.fwc-icon{font-size:24px;flex-shrink:0;margin-top:2px}
+.fwc-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:19px;border:1px solid var(--border);background:var(--surface);flex-shrink:0}
 .fwc-title{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:4px}
 .fwc-desc{font-size:13px;color:var(--ink-40);line-height:1.5}
 
 .book-types-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:36px}
 .bt-card{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:20px;text-align:center;cursor:pointer;transition:all .2s}
 .bt-card:hover{border-color:var(--border-strong);box-shadow:0 6px 20px rgba(11,15,26,.07);transform:translateY(-2px)}
-.bt-icon{font-size:28px;margin-bottom:10px}
+.bt-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;border:1px solid var(--border);background:var(--surface);margin:0 auto 12px}
 .bt-name{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:4px}
 .bt-count{font-size:11px;color:var(--ink-40)}
 
 .trust-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:36px}
 .trust-card{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:28px 24px;text-align:center}
-.trust-icon{font-size:32px;margin-bottom:14px}
+.trust-icon{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;border:1px solid var(--border);background:var(--surface);margin:0 auto 16px}
 .trust-title{font-size:15px;font-weight:600;color:var(--ink);margin-bottom:8px}
 .trust-desc{font-size:13px;color:var(--ink-60);line-height:1.6}
 
@@ -60,19 +60,19 @@
 <div class="scroll-bar" id="scrollBar"></div>
 
 <!-- ══ TOAST ══ -->
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div id="landing">
 
 <!-- NAV -->
 <nav>
-  <a class="nav-logo" onclick="scrollTop()"><svg class="brand-mark" width="22" height="22" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></a>
+  <a class="nav-logo" href="#" onclick="event.preventDefault();scrollTop()"><svg class="brand-mark" width="22" height="22" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></a>
   <ul class="nav-links">
-    <li><a onclick="scrollTo2('tools')">Хэрэгслүүд</a></li>
-    <li><a onclick="scrollTo2('templates')">Template</a></li>
-    <li><a onclick="scrollTo2('pricing')">Үнэ</a></li>
-    <li><a onclick="scrollTo2('blog')">Блог</a></li>
-    <li><a onclick="scrollTo2('faq')">Тухай</a></li>
+    <li><a href="#tools" data-section="tools" onclick="event.preventDefault();scrollTo2('tools')">Хэрэгслүүд</a></li>
+    <li><a href="#templates" data-section="templates" onclick="event.preventDefault();scrollTo2('templates')">Template</a></li>
+    <li><a href="#pricing" data-section="pricing" onclick="event.preventDefault();scrollTo2('pricing')">Үнэ</a></li>
+    <li><a href="#blog" data-section="blog" onclick="event.preventDefault();scrollTo2('blog')">Блог</a></li>
+    <li><a href="#faq" data-section="faq" onclick="event.preventDefault();scrollTo2('faq')">Тухай</a></li>
   </ul>
   <div class="nav-right">
     <div id="navLoggedOut" style="display:flex;gap:8px;align-items:center">
@@ -83,6 +83,23 @@
       <span id="navUserEmail" style="font-size:13px;color:var(--ink-60);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
       <button class="btn-blue" onclick="openEditor()">Editor →</button>
       <button class="btn-ghost" onclick="doLogout()">Гарах</button>
+    </div>
+    <button class="nav-hamburger" id="navHamburger" onclick="toggleMobileNav()" aria-expanded="false" aria-controls="navMobilePanel" aria-label="Цэс">☰</button>
+  </div>
+  <div class="nav-mobile-panel" id="navMobilePanel">
+    <a href="#tools" onclick="event.preventDefault();scrollTo2('tools');toggleMobileNav()">Хэрэгслүүд</a>
+    <a href="#templates" onclick="event.preventDefault();scrollTo2('templates');toggleMobileNav()">Template</a>
+    <a href="#pricing" onclick="event.preventDefault();scrollTo2('pricing');toggleMobileNav()">Үнэ</a>
+    <a href="#blog" onclick="event.preventDefault();scrollTo2('blog');toggleMobileNav()">Блог</a>
+    <a href="#faq" onclick="event.preventDefault();scrollTo2('faq');toggleMobileNav()">Тухай</a>
+    <div class="nav-mobile-sep"></div>
+    <div class="nav-mobile-actions" id="navMobileLoggedOut">
+      <button class="btn-ghost" onclick="toggleMobileNav();openM('m-login')">Нэвтрэх</button>
+      <button class="btn-blue" onclick="toggleMobileNav();openEditor()">Үнэгүй эхлэх</button>
+    </div>
+    <div class="nav-mobile-actions" id="navMobileLoggedIn" style="display:none">
+      <button class="btn-blue" onclick="toggleMobileNav();openEditor()">Editor →</button>
+      <button class="btn-ghost" onclick="toggleMobileNav();doLogout()">Гарах</button>
     </div>
   </div>
 </nav>
@@ -503,7 +520,7 @@
         <li>Хавтас дизайн хэрэгсэл</li>
       </ul>
       <button class="btn-hero" style="width:100%;justify-content:center;margin-bottom:12px" onclick="openM('m-signup')">✦ Early Access-д бүртгүүлэх</button>
-      <p style="font-size:12px;color:var(--ink-40)">Бүртгэлтэй бол шууд орно → <a onclick="openEditor()" style="color:var(--blue);cursor:pointer">Editor нээх</a></p>
+      <p style="font-size:12px;color:var(--ink-40)">Бүртгэлтэй бол шууд орно → <button class="linklike" onclick="openEditor()" style="color:var(--blue);display:inline">Editor нээх</button></p>
     </div>
     <p style="margin-top:24px;font-size:13px;color:var(--ink-40)">Beta дууссаны дараа үнийн мэдээллийг email-ээр мэдэгдэнэ. Та хэзээ ч татгалзах эрхтэй.</p>
   </div>
@@ -529,11 +546,11 @@
     <span class="sec-tag">Асуулт & Хариулт</span>
     <h2 class="sec-h">Түгээмэл асуултууд</h2>
     <div class="faq-list" style="margin-top:32px">
-      <div class="faq-item"><div class="faq-q">Ном бичих туршлагагүй байвал хэрхэн эхлэх вэ?<span class="faq-arrow">+</span></div><div class="faq-a">Санаа байхад л хангалттай. AI танд бүтэц, outline бичихэд туслана. Template-аас сонгоод шууд эхэл — туршлага шаардахгүй.</div></div>
-      <div class="faq-item"><div class="faq-q">AI бичсэн контент миний зохиогчийн эрхийн бичиг мөн үү?<span class="faq-arrow">+</span></div><div class="faq-a">Тийм. Платформ дээр бүтээсэн бүх контент таны өмч. AI нь зөвхөн туслах хэрэгсэл — зохиогчийн эрх таны хэвээр байна.</div></div>
-      <div class="faq-item"><div class="faq-q">Номоо хаана зарж болох вэ?<span class="faq-arrow">+</span></div><div class="faq-a">Та номоо PDF болгон татаад Amazon KDP, өөрийн вэбсайт, Gumroad дээр зарж болно. Бид нийтлэх платформд бэлтгэх зөвлөмж, зааврыг хангаж байна.</div></div>
-      <div class="faq-item"><div class="faq-q">Монгол хэлний дэмжлэг ямар байдаг вэ?<span class="faq-arrow">+</span></div><div class="faq-a">Бүх хэрэгсэл монгол хэлийг дэмждэг. Монгол хэлний найруулга шалгагч, AI туслах — монгол хэл манай гол тэргүүлэх зорилт.</div></div>
-      <div class="faq-item"><div class="faq-q">Beta үед ямар онцлог ашиглах боломжтой вэ?<span class="faq-arrow">+</span></div><div class="faq-a">Beta үед бичих editor, template сан, AI туслах (хязгаартай), PDF export, хавтас дизайн боломжтой. Монгол найруулга шалгагч болон ePub export хөгжүүлж байна.</div></div>
+      <div class="faq-item"><div class="faq-q" tabindex="0" role="button" aria-expanded="false">Ном бичих туршлагагүй байвал хэрхэн эхлэх вэ?<span class="faq-arrow">+</span></div><div class="faq-a">Санаа байхад л хангалттай. AI танд бүтэц, outline бичихэд туслана. Template-аас сонгоод шууд эхэл — туршлага шаардахгүй.</div></div>
+      <div class="faq-item"><div class="faq-q" tabindex="0" role="button" aria-expanded="false">AI бичсэн контент миний зохиогчийн эрхийн бичиг мөн үү?<span class="faq-arrow">+</span></div><div class="faq-a">Тийм. Платформ дээр бүтээсэн бүх контент таны өмч. AI нь зөвхөн туслах хэрэгсэл — зохиогчийн эрх таны хэвээр байна.</div></div>
+      <div class="faq-item"><div class="faq-q" tabindex="0" role="button" aria-expanded="false">Номоо хаана зарж болох вэ?<span class="faq-arrow">+</span></div><div class="faq-a">Та номоо PDF болгон татаад Amazon KDP, өөрийн вэбсайт, Gumroad дээр зарж болно. Бид нийтлэх платформд бэлтгэх зөвлөмж, зааврыг хангаж байна.</div></div>
+      <div class="faq-item"><div class="faq-q" tabindex="0" role="button" aria-expanded="false">Монгол хэлний дэмжлэг ямар байдаг вэ?<span class="faq-arrow">+</span></div><div class="faq-a">Бүх хэрэгсэл монгол хэлийг дэмждэг. Монгол хэлний найруулга шалгагч, AI туслах — монгол хэл манай гол тэргүүлэх зорилт.</div></div>
+      <div class="faq-item"><div class="faq-q" tabindex="0" role="button" aria-expanded="false">Beta үед ямар онцлог ашиглах боломжтой вэ?<span class="faq-arrow">+</span></div><div class="faq-a">Beta үед бичих editor, template сан, AI туслах (хязгаартай), PDF export, хавтас дизайн боломжтой. Монгол найруулга шалгагч болон ePub export хөгжүүлж байна.</div></div>
     </div>
   </div>
 </section>
@@ -553,14 +570,14 @@
 <!-- FOOTER -->
 <footer>
   <div class="foot-top">
-    <div class="foot-brand"><a class="foot-logo"><svg class="brand-mark brand-mark--light" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></a><p>Монгол зохиолчдод зориулсан орчин үеийн ном бичих платформ. Beta хувилбар.</p></div>
-    <div class="foot-col"><h5>Платформ</h5><a onclick="scrollTo2('tools')">Хэрэгслүүд</a><a onclick="scrollTo2('templates')">Template сан</a><a onclick="scrollTo2('pricing')">Early Access</a><a onclick="toast('Шинэчлэлтийн мэдээ удахгүй 🚀')">Шинэчлэлт</a></div>
-    <div class="foot-col"><h5>Нөөц</h5><a onclick="scrollTo2('blog')">Блог</a><a onclick="toast('Гарын авлага удахгүй 📖')">Гарын авлага</a><a onclick="toast('Видео заавар удахгүй 🎬')">Видео заавар</a><a onclick="openM('m-contact')">Дэмжлэг</a></div>
-    <div class="foot-col"><h5>Холбоо</h5><a onclick="toast('Facebook хуудас бэлтгэж байна...')">Facebook</a><a onclick="toast('Instagram хуудас удахгүй...')">Instagram</a><a onclick="openM('m-contact')">Имэйл</a><a onclick="openM('m-contact')">Холбоо барих</a></div>
+    <div class="foot-brand"><a class="foot-logo" href="#" onclick="event.preventDefault();scrollTop()"><svg class="brand-mark brand-mark--light" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></a><p>Монгол зохиолчдод зориулсан орчин үеийн ном бичих платформ. Beta хувилбар.</p></div>
+    <div class="foot-col"><h5>Платформ</h5><a class="foot-link" href="#tools" onclick="event.preventDefault();scrollTo2('tools')">Хэрэгслүүд</a><a class="foot-link" href="#templates" onclick="event.preventDefault();scrollTo2('templates')">Template сан</a><a class="foot-link" href="#pricing" onclick="event.preventDefault();scrollTo2('pricing')">Early Access</a><button class="foot-link" onclick="toast('Шинэчлэлтийн мэдээ удахгүй 🚀')">Шинэчлэлт</button></div>
+    <div class="foot-col"><h5>Нөөц</h5><a class="foot-link" href="#blog" onclick="event.preventDefault();scrollTo2('blog')">Блог</a><button class="foot-link" onclick="toast('Гарын авлага удахгүй 📖')">Гарын авлага</button><button class="foot-link" onclick="toast('Видео заавар удахгүй 🎬')">Видео заавар</button><button class="foot-link" onclick="openM('m-contact')">Дэмжлэг</button></div>
+    <div class="foot-col"><h5>Холбоо</h5><button class="foot-link" onclick="toast('Facebook хуудас бэлтгэж байна...')">Facebook</button><button class="foot-link" onclick="toast('Instagram хуудас удахгүй...')">Instagram</button><button class="foot-link" onclick="openM('m-contact')">Имэйл</button><button class="foot-link" onclick="openM('m-contact')">Холбоо барих</button></div>
   </div>
   <div class="foot-bot">
     <p>© 2025 NBook. Beta хувилбар — бүх эрх хуулиар хамгаалагдсан.</p>
-    <div class="foot-social"><a onclick="toast('Нууцлалын бодлого')">Нууцлал</a><a onclick="toast('Үйлчилгээний нөхцөл')">Нөхцөл</a><a onclick="openM('m-contact')">Холбоо</a></div>
+    <div class="foot-social"><button class="foot-link" onclick="toast('Нууцлалын бодлого')">Нууцлал</button><button class="foot-link" onclick="toast('Үйлчилгээний нөхцөл')">Нөхцөл</button><button class="foot-link" onclick="openM('m-contact')">Холбоо</button></div>
   </div>
 </footer>
 </div><!-- /landing -->
@@ -570,13 +587,13 @@
 <!-- Login -->
 <div class="modal" id="m-login">
   <div class="modal-box">
-    <button class="modal-close" onclick="closeM('m-login')">✕</button>
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-login')">✕</button>
     <div class="modal-logo"><svg class="brand-mark" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></div>
     <h3 class="modal-title">Нэвтрэх</h3>
     <p class="modal-sub">Тавтай морилно уу</p>
     <div id="login-error" class="form-error" style="display:none"></div>
-    <div class="form-group"><label>Имэйл</label><input type="email" class="form-input" id="login-email" placeholder="name@example.com" autocomplete="email"></div>
-    <div class="form-group"><label>Нууц үг</label><input type="password" class="form-input" id="login-password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="form-group"><label for="login-email">Имэйл</label><input type="email" class="form-input" id="login-email" placeholder="name@example.com" autocomplete="email"></div>
+    <div class="form-group"><label for="login-password">Нууц үг</label><input type="password" class="form-input" id="login-password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
     <button class="form-btn" id="login-submit-btn" onclick="doLogin()">Нэвтрэх</button>
     <div class="modal-divider"><span>эсвэл</span></div>
     <button class="form-btn-outline" onclick="closeM('m-login');clearAuthErrors();openM('m-signup')">Бүртгэл үүсгэх</button>
@@ -586,14 +603,14 @@
 <!-- Signup -->
 <div class="modal" id="m-signup">
   <div class="modal-box">
-    <button class="modal-close" onclick="closeM('m-signup')">✕</button>
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-signup')">✕</button>
     <div class="modal-logo"><svg class="brand-mark" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></div>
     <h3 class="modal-title">Early Access авах</h3>
     <p class="modal-sub">Beta үед бүх боломж үнэгүй — кредит карт шаардахгүй</p>
     <div id="signup-error" class="form-error" style="display:none"></div>
-    <div class="form-group"><label>Нэр</label><input type="text" class="form-input" id="signup-name" placeholder="Таны нэр" autocomplete="name"></div>
-    <div class="form-group"><label>Имэйл</label><input type="email" class="form-input" id="signup-email" placeholder="name@example.com" autocomplete="email"></div>
-    <div class="form-group"><label>Нууц үг</label><input type="password" class="form-input" id="signup-password" placeholder="••••••••" autocomplete="new-password" onkeydown="if(event.key==='Enter')doSignup()"></div>
+    <div class="form-group"><label for="signup-name">Нэр</label><input type="text" class="form-input" id="signup-name" placeholder="Таны нэр" autocomplete="name"></div>
+    <div class="form-group"><label for="signup-email">Имэйл</label><input type="email" class="form-input" id="signup-email" placeholder="name@example.com" autocomplete="email"></div>
+    <div class="form-group"><label for="signup-password">Нууц үг</label><input type="password" class="form-input" id="signup-password" placeholder="••••••••" autocomplete="new-password" onkeydown="if(event.key==='Enter')doSignup()"></div>
     <button class="form-btn" id="signup-submit-btn" onclick="doSignup()">Бүртгэл үүсгэх — Үнэгүй</button>
     <div class="modal-divider"><span>эсвэл</span></div>
     <button class="form-btn-outline" onclick="closeM('m-signup');clearAuthErrors();openM('m-login')">Нэвтрэх</button>
@@ -603,13 +620,13 @@
 <!-- Contact -->
 <div class="modal" id="m-contact">
   <div class="modal-box">
-    <button class="modal-close" onclick="closeM('m-contact')">✕</button>
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-contact')">✕</button>
     <div class="modal-logo"><svg class="brand-mark" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></div>
     <h3 class="modal-title">Холбоо барих</h3>
     <p class="modal-sub">Санал, хүсэлт, асуулт — бидэнд бичнэ үү</p>
-    <div class="form-group"><label>Нэр</label><input type="text" class="form-input" placeholder="Таны нэр"></div>
-    <div class="form-group"><label>Имэйл</label><input type="email" class="form-input" placeholder="name@example.com"></div>
-    <div class="form-group"><label>Мессеж</label><textarea class="form-input" rows="4" placeholder="Таны асуулт, санал..."></textarea></div>
+    <div class="form-group"><label for="contact-name">Нэр</label><input type="text" class="form-input" id="contact-name" placeholder="Таны нэр"></div>
+    <div class="form-group"><label for="contact-email">Имэйл</label><input type="email" class="form-input" id="contact-email" placeholder="name@example.com"></div>
+    <div class="form-group"><label for="contact-msg">Мессеж</label><textarea class="form-input" id="contact-msg" rows="4" placeholder="Таны асуулт, санал..."></textarea></div>
     <button class="form-btn" onclick="closeM('m-contact');toast('Мессеж илгээгдлээ! 📩')">Илгээх</button>
   </div>
 </div>
@@ -617,7 +634,7 @@
 <!-- Template preview -->
 <div class="modal" id="m-tpl">
   <div class="modal-box modal-wide">
-    <button class="modal-close" onclick="closeM('m-tpl')">✕</button>
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-tpl')">✕</button>
     <h3 class="modal-title" id="tplTitle"></h3>
     <p class="modal-sub" id="tplDesc"></p>
     <div class="tpl-preview-box">
@@ -639,7 +656,7 @@
 <!-- Blog -->
 <div class="modal" id="m-blog">
   <div class="modal-box modal-wide">
-    <button class="modal-close" onclick="closeM('m-blog')">✕</button>
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-blog')">✕</button>
     <div id="m-blog-cat" class="blog-cat" style="margin-bottom:8px"></div>
     <h3 class="modal-title" id="m-blog-title"></h3>
     <p style="font-size:12px;color:var(--ink-40);margin:8px 0 20px" id="m-blog-meta"></p>
@@ -655,8 +672,21 @@ let selectedTpl = null;
 let activeGenre = 'Бүгд';
 
 // ══ MODAL HELPERS ══
-function openM(id){ document.getElementById(id).classList.add('open'); document.body.style.overflow='hidden'; }
-function closeM(id){ document.getElementById(id).classList.remove('open'); document.body.style.overflow=''; }
+let lastFocusedEl=null;
+function openM(id){
+  const el=document.getElementById(id);
+  lastFocusedEl=document.activeElement;
+  el.classList.add('open');
+  document.body.style.overflow='hidden';
+  const target=el.querySelector('input,textarea,select')||el.querySelector('button,[tabindex]');
+  if(target) target.focus();
+}
+function closeM(id){
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow='';
+  if(lastFocusedEl && typeof lastFocusedEl.focus==='function') lastFocusedEl.focus();
+  lastFocusedEl=null;
+}
 document.querySelectorAll('.modal').forEach(m=>{
   m.addEventListener('click',e=>{ if(e.target===m) closeM(m.id); });
 });
@@ -684,16 +714,32 @@ function openEditor(){
 function updateAuthUI(user){
   const out = document.getElementById('navLoggedOut');
   const inn = document.getElementById('navLoggedIn');
+  const mOut = document.getElementById('navMobileLoggedOut');
+  const mIn = document.getElementById('navMobileLoggedIn');
   if(!out || !inn) return;
   if(user){
     out.style.display = 'none';
     inn.style.display = 'flex';
+    if(mOut) mOut.style.display = 'none';
+    if(mIn) mIn.style.display = 'flex';
     const emailEl = document.getElementById('navUserEmail');
     if(emailEl) emailEl.textContent = user.displayName || user.email || '';
   } else {
     out.style.display = 'flex';
     inn.style.display = 'none';
+    if(mOut) mOut.style.display = 'flex';
+    if(mIn) mIn.style.display = 'none';
   }
+}
+
+// ══ MOBILE NAV ══
+function toggleMobileNav(){
+  const panel = document.getElementById('navMobilePanel');
+  const btn = document.getElementById('navHamburger');
+  if(!panel || !btn) return;
+  const open = panel.classList.toggle('open');
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  btn.textContent = open ? '✕' : '☰';
 }
 
 function clearAuthErrors(){
@@ -773,30 +819,50 @@ function scrollTop(){ window.scrollTo({top:0,behavior:'smooth'}); }
 function scrollTo2(id){ document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'}); }
 function showTemplates(){ scrollTo2('templates'); }
 
-// Scroll progress
-window.addEventListener('scroll',()=>{
+// Scroll progress + scroll spy — merged into one rAF-throttled handler instead of
+// two separate unthrottled scroll listeners.
+const spySections=['tools','templates','pricing','blog','faq'];
+let scrollTicking=false;
+function onScrollFrame(){
+  scrollTicking=false;
   const pct=window.scrollY/(document.body.scrollHeight-window.innerHeight)*100;
   document.getElementById('scrollBar').style.width=Math.min(pct,100)+'%';
-});
 
-// Scroll spy
-const spySections=['tools','templates','pricing','blog','faq'];
-window.addEventListener('scroll',()=>{
   let cur='';
   spySections.forEach(id=>{ const el=document.getElementById(id); if(el&&window.scrollY>=el.offsetTop-120) cur=id; });
-  document.querySelectorAll('.nav-links a').forEach(a=>a.classList.remove('active'));
-  if(cur) document.querySelectorAll('.nav-links a').forEach(a=>{ if(a.textContent.trim()==={tools:'Хэрэгслүүд',templates:'Template',pricing:'Үнэ',blog:'Блог',faq:'Тухай'}[cur]) a.classList.add('active'); });
+  document.querySelectorAll('.nav-links a,.nav-mobile-panel a').forEach(a=>a.classList.remove('active'));
+  if(cur) document.querySelectorAll('.nav-links a[data-section="'+cur+'"]').forEach(a=>a.classList.add('active'));
+}
+window.addEventListener('scroll',()=>{
+  if(!scrollTicking){ requestAnimationFrame(onScrollFrame); scrollTicking=true; }
 });
 
-// FAQ accordion
+// FAQ accordion — mouse + keyboard (Enter/Space, since .faq-q is a div with role="button")
 document.querySelectorAll('.faq-q').forEach(q=>{
   const a=q.nextElementSibling, arr=q.querySelector('.faq-arrow');
-  q.addEventListener('click',()=>{
+  const toggle=()=>{
     const open=a.style.display!=='none';
     document.querySelectorAll('.faq-a').forEach(x=>x.style.display='none');
     document.querySelectorAll('.faq-arrow').forEach(x=>x.textContent='+');
-    if(!open){ a.style.display='block'; arr.textContent='−'; }
+    document.querySelectorAll('.faq-q').forEach(x=>x.setAttribute('aria-expanded','false'));
+    if(!open){ a.style.display='block'; arr.textContent='−'; q.setAttribute('aria-expanded','true'); }
+  };
+  q.addEventListener('click',toggle);
+  q.addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggle(); }
   });
+});
+
+// Make click-only cards keyboard-operable (Tab to focus, Enter/Space to activate)
+document.querySelectorAll('.tool-card,.bt-card,.blog-card').forEach(el=>{
+  el.setAttribute('tabindex','0');
+  el.setAttribute('role','button');
+});
+document.addEventListener('keydown', e=>{
+  if((e.key==='Enter'||e.key===' ') && e.target.matches('.tool-card,.bt-card,.blog-card,.tpl-card')){
+    e.preventDefault();
+    e.target.click();
+  }
 });
 
 // Hero animations
@@ -862,7 +928,7 @@ function renderTplGrid(){
   document.getElementById('tplCount').textContent=filtered.length;
   grid.innerHTML=filtered.map((t)=>{
     const realIdx=TEMPLATES.indexOf(t);
-    return '<div class="tpl-card" onclick="openTplModal('+realIdx+')">'
+    return '<div class="tpl-card" tabindex="0" role="button" onclick="openTplModal('+realIdx+')">'
       +'<div class="tpl-cover '+t.color+'">'+t.icon+'</div>'
       +'<div class="tpl-body">'
       +'<div class="tpl-type">'+t.genre+'</div>'

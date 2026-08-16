@@ -74,29 +74,34 @@ body { overflow: hidden; }
     </div>
     <div class="ed-nav-right">
       <button class="ed-btn ed-btn-ghost ed-mobile-essential" onclick="addChapter()">+ Бүлэг</button>
-      <button class="ed-btn ed-btn-ghost" id="focusBtn" onclick="toggleFocus()">⊙ Focus</button>
-      <button class="ed-btn ed-btn-ghost" id="darkBtn" onclick="toggleDark()">◑</button>
       <div style="position:relative;display:inline-block">
-        <button class="ed-btn ed-btn-ghost" onclick="toggleToolsMenu(event)">⋯ Хэрэгсэл</button>
+        <button class="ed-btn ed-btn-ghost ed-mobile-essential" onclick="toggleToolsMenu(event)" aria-haspopup="true" aria-expanded="false" aria-controls="toolsMenu">⋯ Хэрэгсэл</button>
         <div id="toolsMenu" class="tools-menu">
+          <div class="tools-menu-label">Бичих горим</div>
+          <div class="tools-menu-item" onclick="toggleFocus();closeToolsMenu()"><span id="focusBtn">⊙ Focus горимд орох</span> <span class="kbd">Ctrl+Enter</span></div>
+          <div class="tools-menu-item" onclick="toggleDark();closeToolsMenu()"><span id="darkBtn">◑ Харанхуй горимд шилжих</span></div>
+          <div class="tools-menu-item" onclick="openPomodoro();closeToolsMenu()">🍅 Focus session (цаг)</div>
+          <div class="tools-menu-sep"></div>
+          <div class="tools-menu-label">Хайх & Тэмдэглэл</div>
           <div class="tools-menu-item" onclick="openNotesPanel();closeToolsMenu()">📋 Зохиолын тэмдэглэл</div>
           <div class="tools-menu-item" onclick="openGlobalSearch();closeToolsMenu()">🌐 Бүх бүлэгт хайх <span class="kbd">Ctrl+K</span></div>
           <div class="tools-menu-item" onclick="openM('m-find');closeToolsMenu()">⌕ Хайх & Солих <span class="kbd">Ctrl+F</span></div>
           <div class="tools-menu-sep"></div>
-          <div class="tools-menu-item" onclick="openPomodoro();closeToolsMenu()">🍅 Focus session</div>
+          <div class="tools-menu-label">Явц & Статистик</div>
           <div class="tools-menu-item" onclick="openProgress();closeToolsMenu()">📈 Бичих явц & streak</div>
           <div class="tools-menu-item" onclick="openDetailStats();closeToolsMenu()">🔢 Дэлгэрэнгүй статистик</div>
           <div class="tools-menu-item" onclick="openWordStats();closeToolsMenu()">📊 Үг давтагдалт</div>
           <div class="tools-menu-sep"></div>
+          <div class="tools-menu-label">Харагдац & Гаралт</div>
           <div class="tools-menu-item" onclick="openReadingMode();closeToolsMenu()">📖 Унших горим</div>
           <div class="tools-menu-item" onclick="openAppearance();closeToolsMenu()">🅰 Фонт & харагдац</div>
           <div class="tools-menu-item" onclick="openCoverDesigner();closeToolsMenu()">🎨 Хавтас дизайн</div>
           <div class="tools-menu-item" onclick="toggleFullscreen();closeToolsMenu()">⛶ Бүтэн дэлгэц</div>
           <div class="tools-menu-sep"></div>
+          <div class="tools-menu-label">Ном</div>
           <div class="tools-menu-item" onclick="openHistory();closeToolsMenu()">🕐 Хувилбарын түүх <span class="kbd">Ctrl+H</span></div>
           <div class="tools-menu-item" onclick="openLibrary();openM('m-library');closeToolsMenu()">📚 Номын сан</div>
           <div class="tools-menu-item" onclick="openBookSettingsModal();closeToolsMenu()">⚙ Номын тохиргоо</div>
-          <div class="tools-menu-sep"></div>
           <div class="tools-menu-item" onclick="newBook();closeToolsMenu()">＋ Шинэ ном эхлэх</div>
           <div class="tools-menu-sep"></div>
           <div class="tools-menu-item" style="cursor:default" id="toolsMenuUserEmail">👤 —</div>
@@ -171,7 +176,7 @@ body { overflow: hidden; }
             <span id="chapterWordCount">0 үг</span>
             <span id="chapterReadTime">0 мин уншлага</span>
           </div>
-          <div class="ed-content" id="editor" contenteditable="true"
+          <div class="ed-content" id="editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Бүлгийн эхийн текст"
             data-placeholder="Энд бүлгийн эхний догол мөрөө бичиж эхэлнэ үү..."></div>
         </div>
       </div>
@@ -207,7 +212,7 @@ body { overflow: hidden; }
         </div>
         <div class="ed-ai-row">
           <input class="ed-ai-txt" id="aiInput" placeholder="Ямар нэг зүйл асуу... (жнь: үргэлжлүүл, санаа өг, баатар бий болго)" onkeydown="if(event.key==='Enter')sendAI()">
-          <button class="ed-ai-send" onclick="sendAI()">→</button>
+          <button class="ed-ai-send" onclick="sendAI()" aria-label="Илгээх">→</button>
         </div>
       </div>
     </div>
@@ -217,7 +222,7 @@ body { overflow: hidden; }
 <!-- Export Modal -->
 <div class="modal" id="m-export">
   <div class="modal-box modal-wide">
-    <button class="modal-close" onclick="closeM('m-export')">✕</button>
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-export')">✕</button>
     <div class="modal-logo"><svg class="brand-mark" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></div>
     <h3 class="modal-title">Номоо export хийх</h3>
     <p class="modal-sub">Формат сонгоод татаж авна уу</p>
@@ -227,10 +232,10 @@ body { overflow: hidden; }
         <div class="export-opt-name">PDF татах</div>
         <div class="export-opt-desc">Хэвлэхэд тохирсон · Ажиллана</div>
       </div>
-      <div class="export-opt" onclick="doExport('DOCX')">
+      <div class="export-opt" onclick="doExport('TXT')">
         <div class="export-opt-icon">📝</div>
-        <div class="export-opt-name">DOCX татах</div>
-        <div class="export-opt-desc">Microsoft Word · Ажиллана</div>
+        <div class="export-opt-name">Текст файл (.txt)</div>
+        <div class="export-opt-desc">Формат (тод/налуу) алга — цэвэр текст · Ажиллана</div>
       </div>
       <div class="export-opt" style="opacity:.5;cursor:default;pointer-events:none">
         <div class="export-opt-icon">📱</div>
@@ -246,44 +251,10 @@ body { overflow: hidden; }
   </div>
 </div>
 
-<style>
-[data-theme=dark]{--ink:#e2e8f0;--ink-80:rgba(226,232,240,.8);--ink-60:rgba(226,232,240,.6);--ink-40:rgba(226,232,240,.4);--ink-20:rgba(226,232,240,.2);--ink-08:rgba(226,232,240,.08);--ink-04:rgba(226,232,240,.04);--surface:#0f172a;--white:#1e293b;--border:rgba(226,232,240,.1);--border-strong:rgba(226,232,240,.18)}
-[data-theme=dark] body{background:#0f172a}
-[data-theme=dark] nav{background:rgba(15,23,42,.96)!important}
-[data-theme=dark] .ed-toolbar{background:#1e293b;border-color:rgba(226,232,240,.08)}
-[data-theme=dark] .ed-main,[data-theme=dark] .ed-writing{background:#0f172a}
-[data-theme=dark] .ed-content{color:rgba(226,232,240,.85)}
-[data-theme=dark] .ed-chapter-title-input{color:#e2e8f0}
-[data-theme=dark] .ed-statusbar{background:#1e293b;border-color:rgba(226,232,240,.06)}
-[data-theme=dark] .modal-box{background:#1e293b;border-color:rgba(226,232,240,.1)}
-[data-theme=dark] .modal-divider span{background:#1e293b}
-[data-theme=dark] .modal-divider::before{background:rgba(226,232,240,.08)}
-[data-theme=dark] .form-input{background:#0f172a;border-color:rgba(226,232,240,.15);color:#e2e8f0}
-[data-theme=dark] .tool-card,[data-theme=dark] .tpl-card,[data-theme=dark] .feat-card,[data-theme=dark] .price-card,[data-theme=dark] .blog-card{background:#1e293b;border-color:rgba(226,232,240,.08)}
-[data-theme=dark] .hero-vis{background:#1e293b;border-color:rgba(226,232,240,.08)}
-[data-theme=dark] .hv-line{background:rgba(226,232,240,.06)}
-[data-theme=dark] .hv-ai{background:rgba(37,99,235,.2)}
-[data-theme=dark] section.sec-alt{background:#111827}
-[data-theme=dark] footer,[data-theme=dark] .cta-sec{background:#020617}
-[data-theme=dark] .tb-btn{color:rgba(226,232,240,.5)}
-[data-theme=dark] .tb-btn:hover{background:rgba(226,232,240,.08);color:#e2e8f0}
-[data-theme=dark] .tb-select{background:#1e293b;color:rgba(226,232,240,.7);border-color:rgba(226,232,240,.12)}
-[data-theme=dark] .wf-tag{background:rgba(226,232,240,.04);border-color:rgba(226,232,240,.08)}
-[data-theme=dark] .faq-item,[data-theme=dark] .hero-stats,[data-theme=dark] .price-sep{border-color:rgba(226,232,240,.08)!important}
-[data-theme=dark] .ed-ai-panel{background:#1e293b;border-color:rgba(226,232,240,.06)}
-[data-theme=dark] .ai-msg-ai{background:rgba(37,99,235,.18)}
-[data-theme=dark] .ai-chip{background:#0f172a;border-color:rgba(226,232,240,.1);color:rgba(226,232,240,.5)}
-[data-theme=dark] .ed-ai-txt{background:#0f172a;border-color:rgba(226,232,240,.12);color:#e2e8f0}
-[data-theme=dark] .export-opt{background:#1e293b;border-color:rgba(226,232,240,.08)}
-[data-theme=dark] .tpl-prev-page,[data-theme=dark] .tpl-preview-box{background:#1e293b}
-[data-theme=dark] .feat-check{background:rgba(22,163,74,.12)}
-[data-theme=dark] .price-card.featured{box-shadow:0 0 0 4px rgba(37,99,235,.2)}
-</style>
-
 <!-- FIND & REPLACE MODAL -->
 <div class="modal" id="m-find">
   <div class="modal-box" style="max-width:460px">
-    <button class="modal-close" onclick="closeM('m-find');clearFind()">✕</button>
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-find');clearFind()">✕</button>
     <h3 class="modal-title">Хайх &amp; Солих</h3>
     <p class="modal-sub">Идэвхтэй бүлгийн текстэд хайна</p>
     <div class="form-group">
@@ -311,7 +282,7 @@ body { overflow: hidden; }
 <!-- BOOK SETTINGS MODAL -->
 <div class="modal" id="m-book-settings">
   <div class="modal-box" style="max-width:460px">
-    <button class="modal-close" onclick="closeM('m-book-settings')">✕</button>
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-book-settings')">✕</button>
     <div class="modal-logo"><svg class="brand-mark" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></div>
     <h3 class="modal-title">Номын тохиргоо</h3>
     <p class="modal-sub">Номынхоо мэдээллийг бөглөнө үү</p>
@@ -348,7 +319,7 @@ body { overflow: hidden; }
 <!-- LIBRARY MODAL -->
 <div class="modal" id="m-library">
   <div class="modal-box modal-wide" style="max-width:740px">
-    <button class="modal-close" onclick="closeM('m-library')">✕</button>
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-library')">✕</button>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
       <div>
         <h3 class="modal-title" style="margin-bottom:2px">📚 Миний номын сан</h3>
@@ -368,74 +339,6 @@ body { overflow: hidden; }
 .ai-dot:nth-child(3){animation-delay:.4s}
 @keyframes ai-bounce{0%,100%{opacity:.4;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
 .ai-msg{white-space:pre-wrap;word-break:break-word}
-</style>
-
-<style>
-/* ─── MOBILE RESPONSIVE ─── */
-@media (max-width: 900px){
-  /* Editor: hide sidebar/AI by default, show via toggle */
-  .ed-sidebar{position:fixed;left:0;top:52px;bottom:0;z-index:50;transform:translateX(-100%);transition:transform .25s ease;width:260px}
-  .ed-sidebar.mobile-open{transform:translateX(0)}
-  .ed-ai-panel{position:fixed;right:0;top:52px;bottom:0;z-index:50;transform:translateX(100%);transition:transform .25s ease;width:280px}
-  .ed-ai-panel.mobile-open{transform:translateX(0)}
-  .ed-main{width:100%}
-  .ed-writing{padding:20px 12px}
-  .ed-page{max-width:100%}
-  .ed-chapter-title-input{font-size:22px}
-  .ed-content{font-size:15px}
-
-  /* Mobile nav: collapse buttons */
-  .ed-nav{padding:0 10px;flex-wrap:nowrap;overflow:hidden}
-  .ed-nav-left{flex-shrink:0}
-  .ed-book-title{font-size:13px;max-width:100px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ed-nav-center{display:none}
-  .ed-nav-right .ed-btn{padding:5px 8px;font-size:11px}
-  .ed-nav-right .ed-btn:not(.ed-mobile-essential){display:none}
-
-  /* Mobile toggle buttons for sidebar/AI */
-  .ed-mobile-toggle{display:flex!important}
-
-  /* Landing mobile */
-  nav{padding:0 16px}
-  .nav-links{display:none}
-  .nav-right .btn-ghost{display:none}
-  .hero{grid-template-columns:1fr!important;gap:32px!important;padding:48px 20px!important}
-  .hero-vis{display:none}
-  .tools-grid,.tpl-grid,.feat-grid,.price-grid,.blog-grid{grid-template-columns:1fr!important}
-  section{padding:40px 20px!important}
-  .foot-top{grid-template-columns:1fr 1fr!important;gap:24px!important}
-  .cta-sec{padding:48px 20px!important}
-
-  /* Workflow section: single column */
-  section.sec-alt > .sec-inner > div[style*='grid-template-columns:1fr 1fr']{grid-template-columns:1fr!important;gap:24px!important}
-
-  /* Modals */
-  .modal-box{padding:20px!important;max-width:95vw!important}
-  .export-options{grid-template-columns:1fr 1fr!important}
-
-  /* Library grid */
-  #lib-grid{grid-template-columns:1fr!important}
-
-  /* Genre filter scroll */
-  #genreFilters{overflow-x:auto;flex-wrap:nowrap!important;-webkit-overflow-scrolling:touch;padding-bottom:4px}
-  #genreFilters::-webkit-scrollbar{height:3px}
-  #genreFilters::-webkit-scrollbar-thumb{background:var(--ink-20);border-radius:2px}
-}
-
-@media (max-width: 600px){
-  .ed-nav-right .ed-btn{padding:4px 6px;font-size:10px}
-  .ed-toolbar{padding:0 8px}
-  .tb-btn{width:26px;height:26px}
-  .hero h1{font-size:32px!important}
-  .sec-h{font-size:24px!important}
-}
-
-.ed-mobile-toggle{display:none;width:30px;height:30px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:5px;align-items:center;justify-content:center;font-size:14px;color:rgba(255,255,255,.7);cursor:pointer;margin-right:6px}
-.ed-mobile-toggle:hover{background:rgba(255,255,255,.15)}
-
-/* Mobile overlay */
-.mobile-backdrop{display:none;position:fixed;inset:52px 0 0 0;background:rgba(0,0,0,.4);z-index:49}
-.mobile-backdrop.show{display:block}
 </style>
 
 <style>
@@ -459,7 +362,7 @@ body { overflow: hidden; }
 <!-- ── NOTES (Characters/Places/Notes) ── -->
 <div class="modal" id="m-notes">
   <div class="modal-box" style="max-width:560px">
-    <button class="modal-close" onclick="closeM('m-notes')">✕</button>
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-notes')">✕</button>
     <h3 class="modal-title">📋 Зохиолын тэмдэглэл</h3>
     <p class="modal-sub">Дүр, газар, нэмэлт мэдээллээ нэг дор хадгал</p>
     <div class="note-tabs">
@@ -475,7 +378,7 @@ body { overflow: hidden; }
 <!-- ── GLOBAL SEARCH (cross-chapter) ── -->
 <div class="modal" id="m-global-search">
   <div class="modal-box" style="max-width:640px">
-    <button class="modal-close" onclick="closeM('m-global-search')">✕</button>
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-global-search')">✕</button>
     <h3 class="modal-title">🌐 Бүх бүлэгт хайх</h3>
     <p class="modal-sub">Номын бүх бүлэгт нэг дор хайна</p>
     <div style="display:flex;gap:8px;margin-bottom:14px">
@@ -489,7 +392,7 @@ body { overflow: hidden; }
 <!-- ── POMODORO TIMER ── -->
 <div class="modal" id="m-pomodoro">
   <div class="modal-box" style="max-width:420px;text-align:center">
-    <button class="modal-close" onclick="closeM('m-pomodoro')">✕</button>
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-pomodoro')">✕</button>
     <h3 class="modal-title">🍅 Focus session</h3>
     <p class="modal-sub">Тогтсон хугацаанд сатааруулагчгүй бичих</p>
     <div class="pomo-display" id="pomo-display">25:00</div>
@@ -507,7 +410,7 @@ body { overflow: hidden; }
 <!-- ── VERSION HISTORY ── -->
 <div class="modal" id="m-history">
   <div class="modal-box" style="max-width:580px">
-    <button class="modal-close" onclick="closeM('m-history')">✕</button>
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-history')">✕</button>
     <h3 class="modal-title">🕐 Хувилбарын түүх</h3>
     <p class="modal-sub">Өмнөх хувилбар руу буцах боломжтой (5 минут тутамд автоматаар)</p>
     <div style="display:flex;gap:8px;margin-bottom:14px">
@@ -522,7 +425,7 @@ body { overflow: hidden; }
 <!-- ── WORD FREQUENCY STATS ── -->
 <div class="modal" id="m-wordstats">
   <div class="modal-box" style="max-width:560px">
-    <button class="modal-close" onclick="closeM('m-wordstats')">✕</button>
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-wordstats')">✕</button>
     <h3 class="modal-title">📊 Үгийн давтагдалт</h3>
     <p class="modal-sub">Хэт олон давтагдсан үгсийг олж, олон хувилбараар сольж бичих</p>
     <div id="wordstats-list" style="max-height:55vh;overflow-y:auto"></div>
@@ -543,7 +446,7 @@ body { overflow: hidden; }
 <!-- ── APPEARANCE ── -->
 <div class="modal" id="m-appearance">
   <div class="modal-box" style="max-width:440px">
-    <button class="modal-close" onclick="closeM('m-appearance')">✕</button>
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-appearance')">✕</button>
     <h3 class="modal-title">🅰 Харагдацын тохиргоо</h3>
     <p class="modal-sub">Бичих орчныг тохь тухтай болго</p>
     <div class="form-group">
@@ -573,7 +476,7 @@ body { overflow: hidden; }
 <!-- ── DETAIL STATS ── -->
 <div class="modal" id="m-detail-stats">
   <div class="modal-box" style="max-width:420px">
-    <button class="modal-close" onclick="closeM('m-detail-stats')">✕</button>
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-detail-stats')">✕</button>
     <h3 class="modal-title">🔢 Дэлгэрэнгүй статистик</h3>
     <p class="modal-sub">Номын бүрэн хэмжүүр</p>
     <div id="detail-stats-body" style="margin-top:10px"></div>
@@ -583,7 +486,7 @@ body { overflow: hidden; }
 <!-- ── PROGRESS & STREAK ── -->
 <div class="modal" id="m-progress">
   <div class="modal-box" style="max-width:520px">
-    <button class="modal-close" onclick="closeM('m-progress')">✕</button>
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-progress')">✕</button>
     <h3 class="modal-title">📈 Бичих явц</h3>
     <p class="modal-sub">Тогтмол бичих нь номыг дуусгадаг</p>
     <div class="streak-badge">
@@ -599,7 +502,7 @@ body { overflow: hidden; }
 <!-- ── READING MODE ── -->
 <div class="modal" id="m-reading">
   <div class="modal-box">
-    <button class="modal-close" onclick="closeM('m-reading')">✕</button>
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-reading')">✕</button>
     <h3 class="modal-title" style="padding:0 20px">📖 Унших горим</h3>
     <p class="modal-sub" style="padding:0 20px">Бүтэн номоо уншигчийн нүдээр хар</p>
     <div class="reading-scroll" id="reading-content"></div>
@@ -646,7 +549,7 @@ body { overflow: hidden; }
 <!-- ── COVER DESIGNER ── -->
 <div class="modal" id="m-cover">
   <div class="modal-box" style="max-width:480px">
-    <button class="modal-close" onclick="closeM('m-cover')">✕</button>
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-cover')">✕</button>
     <h3 class="modal-title">🎨 Хавтас дизайн</h3>
     <p class="modal-sub">Номынхоо хавтсыг бүтээ, PNG татаж ав</p>
     <div class="cover-preview-box" id="cover-preview" style="background:linear-gradient(135deg,#1e3a5f,#2563eb)">
@@ -657,13 +560,13 @@ body { overflow: hidden; }
     <div class="form-group">
       <label>Өнгө</label>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <div class="cover-color-btn" style="background:linear-gradient(135deg,#1e3a5f,#2563eb)" onclick="setCoverColor('#1e3a5f','#2563eb')"></div>
-        <div class="cover-color-btn" style="background:linear-gradient(135deg,#14532d,#16a34a)" onclick="setCoverColor('#14532d','#16a34a')"></div>
-        <div class="cover-color-btn" style="background:linear-gradient(135deg,#4c1d95,#7c3aed)" onclick="setCoverColor('#4c1d95','#7c3aed')"></div>
-        <div class="cover-color-btn" style="background:linear-gradient(135deg,#7c2d12,#c2410c)" onclick="setCoverColor('#7c2d12','#c2410c')"></div>
-        <div class="cover-color-btn" style="background:linear-gradient(135deg,#1e1b4b,#4338ca)" onclick="setCoverColor('#1e1b4b','#4338ca')"></div>
-        <div class="cover-color-btn" style="background:linear-gradient(135deg,#831843,#db2777)" onclick="setCoverColor('#831843','#db2777')"></div>
-        <div class="cover-color-btn" style="background:linear-gradient(135deg,#0f172a,#334155)" onclick="setCoverColor('#0f172a','#334155')"></div>
+        <button type="button" class="cover-color-btn" aria-label="Хөх" style="background:linear-gradient(135deg,#1e3a5f,#2563eb)" onclick="setCoverColor('#1e3a5f','#2563eb')"></button>
+        <button type="button" class="cover-color-btn" aria-label="Ногоон" style="background:linear-gradient(135deg,#14532d,#16a34a)" onclick="setCoverColor('#14532d','#16a34a')"></button>
+        <button type="button" class="cover-color-btn" aria-label="Ягаан хүрэн" style="background:linear-gradient(135deg,#4c1d95,#7c3aed)" onclick="setCoverColor('#4c1d95','#7c3aed')"></button>
+        <button type="button" class="cover-color-btn" aria-label="Улбар шар" style="background:linear-gradient(135deg,#7c2d12,#c2410c)" onclick="setCoverColor('#7c2d12','#c2410c')"></button>
+        <button type="button" class="cover-color-btn" aria-label="Индиго" style="background:linear-gradient(135deg,#1e1b4b,#4338ca)" onclick="setCoverColor('#1e1b4b','#4338ca')"></button>
+        <button type="button" class="cover-color-btn" aria-label="Час улаан" style="background:linear-gradient(135deg,#831843,#db2777)" onclick="setCoverColor('#831843','#db2777')"></button>
+        <button type="button" class="cover-color-btn" aria-label="Шаргал хар" style="background:linear-gradient(135deg,#0f172a,#334155)" onclick="setCoverColor('#0f172a','#334155')"></button>
       </div>
     </div>
     <div class="form-group">
@@ -715,11 +618,21 @@ let selectedTpl = null;
 let lastSavedTime = null;
 
 // ══ MODAL HELPERS ══
-function openM(id){ document.getElementById(id).classList.add('open'); document.body.style.overflow='hidden'; }
+let lastFocusedEl=null;
+function openM(id){
+  const el=document.getElementById(id);
+  lastFocusedEl=document.activeElement;
+  el.classList.add('open');
+  document.body.style.overflow='hidden';
+  const target=el.querySelector('input,textarea,select')||el.querySelector('button,[tabindex]');
+  if(target) target.focus();
+}
 function closeM(id){
   document.getElementById(id).classList.remove('open');
   document.body.style.overflow='';
   if(id==='m-find' && typeof clearFindMarks==='function') clearFindMarks();
+  if(lastFocusedEl && typeof lastFocusedEl.focus==='function') lastFocusedEl.focus();
+  lastFocusedEl=null;
 }
 document.querySelectorAll('.modal').forEach(m=>{
   m.addEventListener('click',e=>{ if(e.target===m) closeM(m.id); });
@@ -794,10 +707,9 @@ function exportAsText(title, author, fmt){
     const plain = (ch.content||'').replace(/<\/p>/gi,'\n\n').replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
     txt += plain.trim() + '\n\n' + '—'.repeat(20) + '\n\n';
   });
-  const ext = fmt === 'DOCX' ? 'doc' : 'txt';
   const blob = new Blob([txt], {type:'text/plain;charset=utf-8'});
-  downloadBlob(blob, title + '.' + ext);
-  toast(fmt + ' файл татагдлаа ✓');
+  downloadBlob(blob, title + '.txt');
+  toast('Текст файл татагдлаа ✓');
 }
 
 function exportAsHTML(title, author){
@@ -1333,7 +1245,7 @@ function toggleDark(){
   darkMode=!darkMode;
   document.documentElement.setAttribute('data-theme',darkMode?'dark':'');
   const b=document.getElementById('darkBtn');
-  if(b) b.textContent=darkMode?'☀ Light':'◑ Dark';
+  if(b) b.textContent=darkMode?'☀ Цайвар горимд шилжих':'◑ Харанхуй горимд шилжих';
   toast(darkMode?'Dark mode 🌙':'Light mode ☀️');
 }
 
@@ -1351,14 +1263,14 @@ function toggleFocus(){
     tb.style.opacity='0.12'; nv.style.opacity='0.18';
     tb.onmouseenter=()=>tb.style.opacity='1'; tb.onmouseleave=()=>tb.style.opacity='0.12';
     nv.onmouseenter=()=>nv.style.opacity='1'; nv.onmouseleave=()=>nv.style.opacity='0.18';
-    if(fb) fb.textContent='✕ Focus';
+    if(fb) fb.textContent='✕ Focus горимоос гарах';
     toast('Focus горим 🎯  Ctrl+Enter буцах');
   } else {
     sb.style.display=''; ai.style.display='';
     tb.style.opacity='1'; nv.style.opacity='1';
     tb.onmouseenter=null; tb.onmouseleave=null;
     nv.onmouseenter=null; nv.onmouseleave=null;
-    if(fb) fb.textContent='⊙ Focus';
+    if(fb) fb.textContent='⊙ Focus горимд орох';
     toast('Focus горим унтарлаа');
   }
 }
@@ -1688,6 +1600,8 @@ function injectMobileToggles(){
     btn.className = 'ed-mobile-toggle';
     btn.id = 'mobileSidebarBtn';
     btn.innerHTML = '☰';
+    btn.title = 'Бүлгийн жагсаалт';
+    btn.setAttribute('aria-label','Бүлгийн жагсаалт нээх');
     btn.onclick = ()=>{
       const sb = document.querySelector('.ed-sidebar');
       const bd = document.getElementById('mobileBackdrop');
@@ -1702,6 +1616,7 @@ function injectMobileToggles(){
     btn.id = 'mobileAiBtn';
     btn.innerHTML = '✦';
     btn.title = 'AI туслах';
+    btn.setAttribute('aria-label','AI туслах нээх');
     btn.onclick = ()=>{
       const ai = document.querySelector('.ed-ai-panel');
       const bd = document.getElementById('mobileBackdrop');
@@ -2389,10 +2304,12 @@ function setupAutoCapitalize(){
 function toggleToolsMenu(e){
   e.stopPropagation();
   const m = document.getElementById('toolsMenu');
-  m.classList.toggle('open');
+  const open = m.classList.toggle('open');
+  e.currentTarget?.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 function closeToolsMenu(){
   document.getElementById('toolsMenu')?.classList.remove('open');
+  document.querySelector('[aria-controls="toolsMenu"]')?.setAttribute('aria-expanded','false');
 }
 document.addEventListener('click', (e)=>{
   if(!e.target.closest('#toolsMenu') && !e.target.closest('[onclick*="toggleToolsMenu"]')){
@@ -2416,7 +2333,7 @@ function openBookSettingsModal(){
   if(saved === 'dark'){
     darkMode = true;
     document.documentElement.setAttribute('data-theme','dark');
-    setTimeout(()=>{ const b=document.getElementById('darkBtn'); if(b) b.textContent='☀'; }, 100);
+    setTimeout(()=>{ const b=document.getElementById('darkBtn'); if(b) b.textContent='☀ Цайвар горимд шилжих'; }, 100);
   }
 })();
 // Patch toggleDark to persist
