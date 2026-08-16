@@ -7,7 +7,9 @@ import {
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
-  updateProfile
+  updateProfile,
+  GoogleAuthProvider,
+  signInWithPopup
 } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js';
 
 // Firebase Auth error codes → Mongolian, user-facing messages.
@@ -23,6 +25,10 @@ const ERROR_MAP = {
   'auth/too-many-requests': 'Хэт олон удаа буруу оролдлого хийлээ. Түр хүлээгээд дахин оролдоно уу.',
   'auth/network-request-failed': 'Сүлжээний алдаа гарлаа. Интернет холболтоо шалгаад дахин оролдоно уу.',
   'auth/requires-recent-login': 'Энэ үйлдлийг хийхийн тулд дахин нэвтэрнэ үү.',
+  'auth/popup-closed-by-user': 'Google цонхыг хаасан байна. Дахин оролдоно уу.',
+  'auth/popup-blocked': 'Browser popup цонхыг блоклолоо. Popup зөвшөөрөөд дахин оролдоно уу.',
+  'auth/cancelled-popup-request': 'Өмнөх нэвтрэлтийн цонх хараахан хаагдаагүй байна. Дахин оролдоно уу.',
+  'auth/account-exists-with-different-credential': 'Энэ имэйл өөр аргаар (имэйл/нууц үг) аль хэдийн бүртгэлтэй байна.',
   'permission-denied': 'Энэ үйлдлийг хийх эрхгүй байна.',
   'unavailable': 'Firestore-той холбогдож чадсангүй. Интернет холболтоо шалгана уу.',
 };
@@ -49,6 +55,16 @@ async function logOut() {
   await signOut(auth);
 }
 
+// Google account picker (popup). Works uniformly with the rest of the app: bootWithUser()
+// in editor.html only ever looks at user.uid/user.email/user.displayName, which Firebase
+// populates the same way regardless of which provider signed the user in — so a Google
+// user's book saves/loads through the exact same Firestore path as an email/password user.
+async function signInWithGoogle() {
+  const provider = new GoogleAuthProvider();
+  const cred = await signInWithPopup(auth, provider);
+  return cred.user;
+}
+
 // Returns the unsubscribe function, matching Firebase's own onAuthStateChanged contract.
 function onAuthChange(cb) {
   return onAuthStateChanged(auth, cb);
@@ -58,6 +74,6 @@ function getCurrentUser() {
   return auth.currentUser;
 }
 
-const api = { signUp, logIn, logOut, onAuthChange, getCurrentUser, mapError };
+const api = { signUp, logIn, logOut, signInWithGoogle, onAuthChange, getCurrentUser, mapError };
 window.NBookAuth = api;
 export default api;

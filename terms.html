@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NBook — Үйлчилгээний нөхцөл</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<style>
+.legal-wrap{max-width:720px;margin:0 auto;padding:56px 24px 100px}
+.legal-wrap h1{font-family:var(--serif);font-size:clamp(28px,4vw,38px);color:var(--ink);margin-bottom:8px;letter-spacing:-.5px}
+.legal-updated{font-size:13px;color:var(--ink-40);margin-bottom:40px}
+.legal-wrap h2{font-family:var(--serif);font-size:20px;color:var(--ink);margin:36px 0 12px}
+.legal-wrap p,.legal-wrap li{font-size:14.5px;color:var(--ink-80);line-height:1.75}
+.legal-wrap ul{margin:0 0 16px;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.legal-wrap p{margin-bottom:16px}
+.legal-back{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-40);text-decoration:none;margin-bottom:24px;cursor:pointer;background:none;border:none;font-family:var(--sans);padding:0}
+.legal-back:hover{color:var(--ink)}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="index.html"><svg class="brand-mark" width="22" height="22" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></a>
+</nav>
+
+<div class="legal-wrap">
+  <a class="legal-back" href="index.html">← Нүүр хуудас руу буцах</a>
+  <h1>Үйлчилгээний нөхцөл</h1>
+  <p class="legal-updated">Сүүлд шинэчлэгдсэн: 2026 он · NBook Beta хувилбар</p>
+
+  <h2>1. Үйлчилгээний тухай</h2>
+  <p>NBook нь монгол хэлээр ном бичих, бүлгээр зохион байгуулах, автоматаар хадгалах, PDF/текст форматаар бэлтгэх боломж олгодог веб платформ юм. Одоогоор Beta (туршилтын) шатанд байгаа тул зарим онцлог (жишээ нь: Монгол найруулга шалгагч, ePub/MOBI export) идэвхтэй хөгжиж байгаа бөгөөд бүрэн ажиллагаанд ороогүй байж болно.</p>
+
+  <h2>2. Бүртгэл</h2>
+  <p>Үйлчилгээг ашиглахын тулд имэйл хаяг + нууц үг, эсвэл Google бүртгэлээрээ нэвтэрч бүртгэл үүсгэнэ. Та өөрийн нэвтрэх мэдээллийн нууцлалыг хариуцна. Бүртгэлээ өөр хүнд шилжүүлэх, зөвшөөрөлгүй хандалт олгохоос татгалзана уу.</p>
+
+  <h2>3. Таны бичсэн контент</h2>
+  <p>Таны NBook дээр бичсэн бүх ном, бүлэг, текст — таны өмч хэвээр байна. Бид таны зөвшөөрөлгүйгээр таны контентыг гуравдагч этгээдэд шилжүүлэх, нийтэд харуулах, борлуулах эрхгүй. Та хүссэн үедээ өөрийн номоо PDF эсвэл текст файл болгон татаж, экспортлож болно.</p>
+
+  <h2>4. Beta үеийн хязгаарлалт</h2>
+  <p>Beta хувилбар үнэ төлбөргүй боловч дараах зүйлийг анхаарна уу:</p>
+  <ul>
+    <li>Үйлчилгээ тасралтгүй, алдаагүй ажиллана гэсэн баталгаа өгөхгүй.</li>
+    <li>Онцлог, интерфейс Beta хугацаанд өөрчлөгдөж болно.</li>
+    <li>Чухал бичвэрээ тогтмол JSON хэлбэрээр backup хийхийг зөвлөж байна (Editor доторх "Хувилбарын түүх" цэснээс боломжтой).</li>
+  </ul>
+
+  <h2>5. Хориглосон үйлдэл</h2>
+  <p>NBook-ийг хууль бус, бусдын эрхийг зөрчсөн, аюулгүй байдалд заналхийлсэн агуулга бичих, тараах зорилгоор ашиглахыг хориглоно. Ийм зөрчил илэрвэл бид таны бүртгэлийг цуцлах эрхтэй.</p>
+
+  <h2>6. Бүртгэл цуцлах</h2>
+  <p>Та өөрийн бүртгэл болон түүнд хадгалагдсан бүх мэдээллийг устгуулахыг хүсвэл "Холбоо барих" маягтаар бидэнд хандана уу. Бид боломжит хугацаанд таны хүсэлтийг биелүүлнэ.</p>
+
+  <h2>7. Холбоо барих</h2>
+  <p>Энэ нөхцөлтэй холбоотой асуулт байвал сайтын "Холбоо барих" маягтаар бидэнд хандана уу.</p>
+</div>
+
+</body>
+</html>

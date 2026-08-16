@@ -110,7 +110,7 @@
     <div>
       <div class="hero-kicker"><div class="kicker-dot"></div>Монгол ном бичигчдийн платформ — Beta</div>
       <h1>Санаагаа<br><em>ном болго.</em></h1>
-      <p class="hero-sub">NBook бол монгол хэлээр ном бичих, бүтэц гаргах, найруулах, template ашиглах, PDF/ePub болгон бэлтгэх зохиолчийн платформ.</p>
+      <p class="hero-sub">NBook бол монгол хэлээр номоо бичиж, бүлгээр зохион байгуулж, автоматаар хадгалж, PDF болгон бэлтгэдэг платформ.</p>
       <div class="hero-actions">
         <button class="btn-hero" onclick="openEditor()">✦ Номоо эхлүүлэх</button>
         <button class="btn-outline" onclick="scrollTo2('templates')">Demo үзэх</button>
@@ -157,9 +157,9 @@
     <div class="tools-grid">
       <div class="tool-card" onclick="openEditor()">
         <div class="tool-icon">✦</div>
-        <h3>AI бичих туслах</h3>
-        <p>AI санаа өгнө, outline санал болгоно, бүлэг үргэлжлүүлнэ. Монгол хэлэнд бүрэн тохируулсан туслах.</p>
-        <div class="tool-chips"><span class="chip chip-b">AI</span><span class="chip chip-b">Монгол</span></div>
+        <h3>AI бичих туслах <span class="chip chip-b" style="vertical-align:middle">Beta</span></h3>
+        <p>AI санаа өгнө, outline санал болгоно, бүлэг үргэлжлүүлнэ. Монгол хэлэнд тохируулсан туслах — идэвхтэй хөгжиж байгаа Beta онцлог.</p>
+        <div class="tool-chips"><span class="chip chip-b">Beta AI</span><span class="chip chip-b">Монгол</span></div>
       </div>
       <div class="tool-card" onclick="openEditor()">
         <div class="tool-icon">⬡</div>
@@ -170,8 +170,8 @@
       <div class="tool-card" onclick="openEditor()">
         <div class="tool-icon">✎</div>
         <h3>Монгол найруулга шалгах</h3>
-        <p>Давтагдсан үг илрүүлэх, хэт урт өгүүлбэр таних, найруулгын зөвлөгөө өгөх.</p>
-        <div class="tool-chips"><span class="chip chip-b">Pro</span><span class="chip chip-gray">Монгол</span></div>
+        <p>Давтагдсан үг илрүүлэх, хэт урт өгүүлбэр таних, найруулгын зөвлөгөө өгөх. Одоогоор идэвхтэй хөгжүүлж байгаа онцлог.</p>
+        <div class="tool-chips"><span class="chip chip-gray">Хөгжүүлж байна</span><span class="chip chip-gray">Монгол</span></div>
       </div>
       <div class="tool-card" onclick="showTemplates()">
         <div class="tool-icon">◫</div>
@@ -182,8 +182,8 @@
       <div class="tool-card" onclick="openEditor()">
         <div class="tool-icon">◈</div>
         <h3>Хавтас дизайн</h3>
-        <p>Мэргэжлийн номын хавтас — загвараас сонгох эсвэл өөрийн зургаар тохируулах.</p>
-        <div class="tool-chips"><span class="chip chip-b">Pro</span><span class="chip chip-gray">Print-ready</span></div>
+        <p>Номын хавтас — өнгө, тэмдэг сонгоод PNG зураг болгон шууд татаж авах.</p>
+        <div class="tool-chips"><span class="chip chip-b">Pro</span><span class="chip chip-gray">PNG татах</span></div>
       </div>
       <div class="tool-card" onclick="openEditor()">
         <div class="tool-icon">↑</div>
@@ -198,52 +198,16 @@
 <!-- WORKFLOW -->
 <section class="sec-alt">
   <div class="sec-inner">
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:start">
-      <div>
-        <span class="sec-tag">Үе шат</span>
-        <h2 class="sec-h">Санаанаасаа<br>бэлтгэх хүртэл</h2>
-        <p class="sec-sub">Алхам алхмаар тодорхой зам</p>
-        <div class="workflow" style="max-width:100%">
-          <div class="wf-item"><div class="wf-num">1</div><div class="wf-body"><h3>Санаа, бүтцээ тодорхойл</h3><p>Жанр, зорилтот уншигч, гол санаагаа оруул. AI танд outline санал болгоно.</p><div class="wf-tags"><span class="wf-tag">AI outline</span><span class="wf-tag">Template</span></div></div></div>
-          <div class="wf-item"><div class="wf-num">2</div><div class="wf-body"><h3>Бич — AI танд туслана</h3><p>Бүлэг бүрийг нээгээд бич. Гацсан үед AI үргэлжлүүлнэ, санал болгоно.</p><div class="wf-tags"><span class="wf-tag">AI writing</span><span class="wf-tag">Найруулга</span></div></div></div>
-          <div class="wf-item"><div class="wf-num">3</div><div class="wf-body"><h3>Засварла & Найруулгаа сайжруул</h3><p>Давтагдсан үг, урт өгүүлбэр, хэлбэрийн алдаа шалга. Монгол найруулгад тохируулсан.</p><div class="wf-tags"><span class="wf-tag">Найруулга</span><span class="wf-tag">Cover</span></div></div></div>
-          <div class="wf-item"><div class="wf-num">4</div><div class="wf-body"><h3>PDF/ePub болгон бэлтгэ</h3><p>Номоо PDF форматаар татаж ав. ePub болон нийтлэх бэлтгэл хөгжүүлж байна.</p><div class="wf-tags"><span class="wf-tag">PDF</span><span class="wf-tag">ePub удахгүй</span></div></div></div>
-        </div>
-      </div>
-      <div style="padding-top:60px">
-        <div style="background:var(--white);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 4px 32px rgba(11,15,26,.06)">
-          <div style="font-size:12px;color:var(--ink-40);margin-bottom:14px;font-weight:500">Ном бичих editor — шууд туршиж үзэх</div>
-          <div style="display:flex;flex-direction:column;gap:8px">
-            <div style="height:36px;background:var(--ink);border-radius:8px;display:flex;align-items:center;padding:0 12px;gap:8px">
-              <span style="font-size:11px;color:rgba(255,255,255,.6)">✦ NBook Editor</span>
-              <span style="font-size:11px;color:rgba(255,255,255,.3);margin-left:auto">Автоматаар хадгалагдлаа ✓</span>
-            </div>
-            <div style="display:flex;height:200px;gap:8px">
-              <div style="width:148px;background:#111827;border-radius:8px;padding:10px;font-size:11px;color:rgba(255,255,255,.3);overflow:hidden">
-                <div style="margin-bottom:8px;font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:rgba(255,255,255,.4)">Миний ном</div>
-                <div style="padding:5px 8px;color:rgba(255,255,255,.5);margin-bottom:2px;font-size:11px">Танилцуулга</div>
-                <div style="background:rgba(37,99,235,.35);border-radius:4px;padding:5px 8px;color:rgba(255,255,255,.9);margin-bottom:2px;font-size:11px">1-р бүлэг: Гол санаа</div>
-                <div style="padding:5px 8px;color:rgba(255,255,255,.4);margin-bottom:2px;font-size:11px">2-р бүлэг: Зөрчил</div>
-                <div style="padding:5px 8px;color:rgba(255,255,255,.4);margin-bottom:2px;font-size:11px">3-р бүлэг: Шийдэл</div>
-                <div style="padding:5px 8px;color:rgba(255,255,255,.4);font-size:11px">Дүгнэлт</div>
-              </div>
-              <div style="flex:1;display:flex;flex-direction:column;gap:6px">
-                <div style="flex:1;background:var(--surface);border-radius:8px;padding:12px;font-family:var(--body-font);font-size:12px;color:var(--ink-80);line-height:1.7;overflow:hidden">Эрт дээр үеийн нэгэн баатар уулын орой дээр зогсоод алс холыг ширтэж байв. Тэрбээр юу хайж байгаагаа мэдэхгүй байв...</div>
-                <div style="background:var(--blue-mid);border:1px solid rgba(37,99,235,.15);border-radius:7px;padding:8px 10px">
-                  <div style="font-size:10px;color:var(--blue);font-weight:600;margin-bottom:6px">✦ AI туслах</div>
-                  <div class="ai-quick-btns">
-                    <button class="ai-q-btn" onclick="openEditor()">↩ Энэ бүлгийг үргэлжлүүлэх</button>
-                    <button class="ai-q-btn" onclick="openEditor()">✎ Найруулгыг сайжруулах</button>
-                    <button class="ai-q-btn" onclick="openEditor()">✦ Илүү уран болгох</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <button onclick="openEditor()" style="background:var(--blue);border:none;color:#fff;padding:9px;border-radius:7px;font-size:13px;cursor:pointer;font-family:var(--sans);font-weight:500;transition:all .2s" onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">→ Editor нээж туршиж үзэх</button>
-          </div>
-        </div>
-      </div>
+    <span class="sec-tag">Үе шат</span>
+    <h2 class="sec-h">Санаанаасаа<br>бэлтгэх хүртэл</h2>
+    <p class="sec-sub">Алхам алхмаар тодорхой зам</p>
+    <div class="workflow" style="max-width:720px">
+      <div class="wf-item"><div class="wf-num">1</div><div class="wf-body"><h3>Санаа, бүтцээ тодорхойл</h3><p>Жанр, зорилтот уншигч, гол санаагаа оруул. AI танд outline санал болгоно.</p><div class="wf-tags"><span class="wf-tag">AI outline</span><span class="wf-tag">Template</span></div></div></div>
+      <div class="wf-item"><div class="wf-num">2</div><div class="wf-body"><h3>Бич — AI танд туслана</h3><p>Бүлэг бүрийг нээгээд бич. Гацсан үед AI үргэлжлүүлнэ, санал болгоно.</p><div class="wf-tags"><span class="wf-tag">AI writing</span></div></div></div>
+      <div class="wf-item"><div class="wf-num">3</div><div class="wf-body"><h3>Засварла</h3><p>Бүлэг бүрийг дахин уншиж, хавтас сонгоод номоо бэлтгэ.</p><div class="wf-tags"><span class="wf-tag">Cover</span></div></div></div>
+      <div class="wf-item"><div class="wf-num">4</div><div class="wf-body"><h3>PDF болгон бэлтгэ</h3><p>Номоо PDF форматаар татаж ав. ePub болон нийтлэх бэлтгэл хөгжүүлж байна.</p><div class="wf-tags"><span class="wf-tag">PDF</span><span class="wf-tag">ePub удахгүй</span></div></div></div>
     </div>
+    <button class="btn-hero" style="margin-top:8px" onclick="openEditor()">→ Editor нээж туршиж үзэх</button>
   </div>
 </section>
 
@@ -350,42 +314,42 @@
         <div class="fwc-icon">✍️</div>
         <div>
           <div class="fwc-title">Анхны номоо бичих гэж байгаа хүн</div>
-          <div class="fwc-desc">Санаа байна, хаанаас эхлэхээ мэдэхгүй байна уу? AI болон template тань гарааг хялбарчилна.</div>
+          <div class="fwc-desc">AI болон template гарааг хялбарчилна.</div>
         </div>
       </div>
       <div class="for-whom-card">
         <div class="fwc-icon">🌟</div>
         <div>
           <div class="fwc-title">Зохиолч болох мөрөөдөлтэй залуус</div>
-          <div class="fwc-desc">Бичих хүсэлтэй, гэхдээ бүтэц, outline, найруулга мэддэгүй залуу зохиолчдод.</div>
+          <div class="fwc-desc">Бүтэц, outline мэдэхгүй ч бичих хүсэлтэй хүнд.</div>
         </div>
       </div>
       <div class="for-whom-card">
         <div class="fwc-icon">💡</div>
         <div>
           <div class="fwc-title">Туршлагаа ном болгох гэж байгаа хүн</div>
-          <div class="fwc-desc">Бизнес, ажил мэргэжлийн туршлагаа ном болгон шинэ хэлбэрээр хуваалцаарай.</div>
+          <div class="fwc-desc">Ажил мэргэжлийн туршлагаа ном болгоно.</div>
         </div>
       </div>
       <div class="for-whom-card">
         <div class="fwc-icon">🏫</div>
         <div>
           <div class="fwc-title">Багш, судлаач, контент бүтээгч</div>
-          <div class="fwc-desc">Сургалтын гарын авлага, лекцийн тэмдэглэл, судалгааны ном зохиоход хэрэгтэй бүх хэрэгсэл.</div>
+          <div class="fwc-desc">Гарын авлага, лекц, судалгааны ном зохиоход.</div>
         </div>
       </div>
       <div class="for-whom-card">
         <div class="fwc-icon">🧒</div>
         <div>
           <div class="fwc-title">Хүүхдийн ном болон намтар бичигч</div>
-          <div class="fwc-desc">Хүүхдийн үлгэр, гэр бүлийн намтар, дурсамж — монгол хэлэнд тохируулсан загваруудтай.</div>
+          <div class="fwc-desc">Үлгэр, гэр бүлийн дурсамж бичихэд.</div>
         </div>
       </div>
       <div class="for-whom-card">
         <div class="fwc-icon">📚</div>
         <div>
           <div class="fwc-title">Монгол уншигчдад зориулж бичигч</div>
-          <div class="fwc-desc">Монгол хэл, соёл, орчин нөхцөлд тохирсон AI болон загваруудаар бичиж нийтэл.</div>
+          <div class="fwc-desc">Монгол хэл, соёлд тохирсон AI, загваруудтай.</div>
         </div>
       </div>
     </div>
@@ -398,8 +362,9 @@
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center">
       <div>
         <span class="sec-tag">Монгол хэл</span>
+        <span class="chip chip-gray" style="display:inline-block;margin-bottom:10px">🚧 Хөгжүүлж байгаа онцлог</span>
         <h2 class="sec-h">Монгол хэлний<br>найруулга шалгагч</h2>
-        <p class="sec-sub">NBook-ийн хамгийн ялгарах онцлог — монгол хэл дээрх бичвэрийг гүнзгий ойлгодог засварлагч.</p>
+        <p class="sec-sub">NBook-ийн хамгийн ялгарах онцлог болгохоор идэвхтэй хөгжүүлж байгаа хэсэг — монгол хэл дээрх бичвэрийг гүнзгий ойлгодог засварлагч. Доорх жишээ нь төлөвлөгөөт харагдац.</p>
         <div class="mn-features">
           <div class="mn-feat">
             <div class="mn-feat-dot"></div>
@@ -458,22 +423,6 @@
   </div>
 </section>
 
-<!-- FEATURES -->
-<section id="features">
-  <div class="sec-inner">
-    <span class="sec-tag">Давуу тал</span>
-    <h2 class="sec-h">Яагаад NBook вэ?</h2>
-    <p class="sec-sub">Монгол зохиолчдод тохируулсан — өөр хаана ч ингэж байхгүй</p>
-    <div class="feat-grid">
-      <div class="feat-card"><div class="feat-check">✓</div><div><h4>Монгол хэлэнд бүрэн тохируулсан AI</h4><p>Монгол хэлний онцлог, хэв маяг, дүрмийг ойлгодог AI бичих туслах — санаа, outline, бүлгийн үргэлжлэл санал болгоно</p></div></div>
-      <div class="feat-card"><div class="feat-check">✓</div><div><h4>Бүх жанрт зориулсан хэрэгсэл</h4><p>Роман, бизнесийн ном, хүүхдийн ном — аль ч төрлийн ном бичихэд тохирсон template болон хэрэгслүүд</p></div></div>
-      <div class="feat-card"><div class="feat-check">✓</div><div><h4>Шууд браузерт бичих</h4><p>Татаж суулгахгүй — браузерт шууд нээгээд бичиж эхэл. Автоматаар хадгалагдана, аюулгүй байна</p></div></div>
-      <div class="feat-card"><div class="feat-check">✓</div><div><h4>Мэргэжлийн хавтас дизайн</h4><p>Дизайнер хэрэггүй — загвараас сонгоод print-ready хавтас бэлэн болно</p></div></div>
-      <div class="feat-card"><div class="feat-check">✓</div><div><h4>Export — PDF форматаар</h4><p>Бичсэн номоо PDF болгон татах боломжтой. ePub болон нийтлэх платформд бэлтгэх зөвлөмж хөгжүүлж байна</p></div></div>
-      <div class="feat-card"><div class="feat-check">✓</div><div><h4>Таны контент — таны өмч</h4><p>Бичсэн бүх зүйл таных. Бид зөвшөөрөлгүй ашиглахгүй. Хэзээ ч export хийх, татах боломжтой</p></div></div>
-    </div>
-  </div>
-</section>
 
 <!-- TRUST -->
 <section class="sec-alt" id="trust">
@@ -485,17 +434,17 @@
       <div class="trust-card">
         <div class="trust-icon">🔒</div>
         <div class="trust-title">Таны ном таны өмч</div>
-        <div class="trust-desc">Платформ дээр бичсэн бүх контент хуулийн дагуу таных. Бид таны бүтээлийг зөвшөөрөлгүй ашиглах, хуваалцах, зарах эрхгүй.</div>
+        <div class="trust-desc">Бичсэн бүх контент хуулийн дагуу таных — бид зөвшөөрөлгүй ашиглах, зарах эрхгүй.</div>
       </div>
       <div class="trust-card">
         <div class="trust-icon">📥</div>
         <div class="trust-title">Хэзээ ч татаж авах боломжтой</div>
-        <div class="trust-desc">Та хүссэн үедээ номоо PDF хэлбэрээр татаж авах боломжтой. Таны бүтээл хэзээ ч платформд "хоригдохгүй".</div>
+        <div class="trust-desc">Номоо хүссэн үедээ PDF хэлбэрээр татаж авна — платформд "хоригдохгүй".</div>
       </div>
       <div class="trust-card">
         <div class="trust-icon">🛡️</div>
         <div class="trust-title">AI зөвхөн туслах хэрэгсэл</div>
-        <div class="trust-desc">AI бол зөвхөн таны бичихэд туслах хэрэгсэл. Зохиогчийн эрх таны хэвээр байна — AI бичсэн агуулга ч гэсэн.</div>
+        <div class="trust-desc">Зохиогчийн эрх таны хэвээр — AI бичсэн хэсэг ч гэсэн.</div>
       </div>
     </div>
   </div>
@@ -571,13 +520,12 @@
 <footer>
   <div class="foot-top">
     <div class="foot-brand"><a class="foot-logo" href="#" onclick="event.preventDefault();scrollTop()"><svg class="brand-mark brand-mark--light" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></a><p>Монгол зохиолчдод зориулсан орчин үеийн ном бичих платформ. Beta хувилбар.</p></div>
-    <div class="foot-col"><h5>Платформ</h5><a class="foot-link" href="#tools" onclick="event.preventDefault();scrollTo2('tools')">Хэрэгслүүд</a><a class="foot-link" href="#templates" onclick="event.preventDefault();scrollTo2('templates')">Template сан</a><a class="foot-link" href="#pricing" onclick="event.preventDefault();scrollTo2('pricing')">Early Access</a><button class="foot-link" onclick="toast('Шинэчлэлтийн мэдээ удахгүй 🚀')">Шинэчлэлт</button></div>
-    <div class="foot-col"><h5>Нөөц</h5><a class="foot-link" href="#blog" onclick="event.preventDefault();scrollTo2('blog')">Блог</a><button class="foot-link" onclick="toast('Гарын авлага удахгүй 📖')">Гарын авлага</button><button class="foot-link" onclick="toast('Видео заавар удахгүй 🎬')">Видео заавар</button><button class="foot-link" onclick="openM('m-contact')">Дэмжлэг</button></div>
-    <div class="foot-col"><h5>Холбоо</h5><button class="foot-link" onclick="toast('Facebook хуудас бэлтгэж байна...')">Facebook</button><button class="foot-link" onclick="toast('Instagram хуудас удахгүй...')">Instagram</button><button class="foot-link" onclick="openM('m-contact')">Имэйл</button><button class="foot-link" onclick="openM('m-contact')">Холбоо барих</button></div>
+    <div class="foot-col"><h5>Платформ</h5><a class="foot-link" href="#tools" onclick="event.preventDefault();scrollTo2('tools')">Хэрэгслүүд</a><a class="foot-link" href="#templates" onclick="event.preventDefault();scrollTo2('templates')">Template сан</a><a class="foot-link" href="#pricing" onclick="event.preventDefault();scrollTo2('pricing')">Early Access</a></div>
+    <div class="foot-col"><h5>Нөөц & Холбоо</h5><a class="foot-link" href="#blog" onclick="event.preventDefault();scrollTo2('blog')">Блог</a><button class="foot-link" onclick="openM('m-contact')">Холбоо барих</button></div>
   </div>
   <div class="foot-bot">
-    <p>© 2025 NBook. Beta хувилбар — бүх эрх хуулиар хамгаалагдсан.</p>
-    <div class="foot-social"><button class="foot-link" onclick="toast('Нууцлалын бодлого')">Нууцлал</button><button class="foot-link" onclick="toast('Үйлчилгээний нөхцөл')">Нөхцөл</button><button class="foot-link" onclick="openM('m-contact')">Холбоо</button></div>
+    <p>© <span id="footYear">2025</span> NBook. Beta хувилбар — бүх эрх хуулиар хамгаалагдсан.</p>
+    <div class="foot-social"><a class="foot-link" href="privacy.html">Нууцлал</a><a class="foot-link" href="terms.html">Нөхцөл</a><button class="foot-link" onclick="openM('m-contact')">Холбоо</button></div>
   </div>
 </footer>
 </div><!-- /landing -->
@@ -592,6 +540,8 @@
     <h3 class="modal-title">Нэвтрэх</h3>
     <p class="modal-sub">Тавтай морилно уу</p>
     <div id="login-error" class="form-error" style="display:none"></div>
+    <button type="button" class="form-btn-outline google-btn" onclick="doGoogleAuth('m-login')"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20.4H24v7.2h11.3c-1.6 4.6-6 7.9-11.3 7.9-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.1-5.1C33.6 6.1 29 4.4 24 4.4 13.2 4.4 4.4 13.2 4.4 24S13.2 43.6 24 43.6 43.6 34.8 43.6 24c0-1.2-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l5.9 4.3C13.8 15.5 18.5 12.4 24 12.4c3.1 0 5.9 1.2 8 3.1l5.1-5.1C33.6 6.1 29 4.4 24 4.4c-7.6 0-14.1 4.3-17.7 10.3z"/><path fill="#4CAF50" d="M24 43.6c4.9 0 9.4-1.9 12.8-4.9l-5.9-5c-2 1.5-4.5 2.4-6.9 2.4-5.3 0-9.7-3.3-11.3-7.9l-5.9 4.5C10 39.4 16.5 43.6 24 43.6z"/><path fill="#1976D2" d="M43.6 20.5H42V20.4H24v7.2h11.3c-.8 2.2-2.2 4.1-4.1 5.4l5.9 5C40.5 35 43.6 30 43.6 24c0-1.2-.1-2.4-.4-3.5z"/></svg>Google-ээр нэвтрэх</button>
+    <div class="modal-divider"><span>эсвэл имэйлээр</span></div>
     <div class="form-group"><label for="login-email">Имэйл</label><input type="email" class="form-input" id="login-email" placeholder="name@example.com" autocomplete="email"></div>
     <div class="form-group"><label for="login-password">Нууц үг</label><input type="password" class="form-input" id="login-password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
     <button class="form-btn" id="login-submit-btn" onclick="doLogin()">Нэвтрэх</button>
@@ -608,6 +558,8 @@
     <h3 class="modal-title">Early Access авах</h3>
     <p class="modal-sub">Beta үед бүх боломж үнэгүй — кредит карт шаардахгүй</p>
     <div id="signup-error" class="form-error" style="display:none"></div>
+    <button type="button" class="form-btn-outline google-btn" onclick="doGoogleAuth('m-signup')"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20.4H24v7.2h11.3c-1.6 4.6-6 7.9-11.3 7.9-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.1-5.1C33.6 6.1 29 4.4 24 4.4 13.2 4.4 4.4 13.2 4.4 24S13.2 43.6 24 43.6 43.6 34.8 43.6 24c0-1.2-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l5.9 4.3C13.8 15.5 18.5 12.4 24 12.4c3.1 0 5.9 1.2 8 3.1l5.1-5.1C33.6 6.1 29 4.4 24 4.4c-7.6 0-14.1 4.3-17.7 10.3z"/><path fill="#4CAF50" d="M24 43.6c4.9 0 9.4-1.9 12.8-4.9l-5.9-5c-2 1.5-4.5 2.4-6.9 2.4-5.3 0-9.7-3.3-11.3-7.9l-5.9 4.5C10 39.4 16.5 43.6 24 43.6z"/><path fill="#1976D2" d="M43.6 20.5H42V20.4H24v7.2h11.3c-.8 2.2-2.2 4.1-4.1 5.4l5.9 5C40.5 35 43.6 30 43.6 24c0-1.2-.1-2.4-.4-3.5z"/></svg>Google-ээр бүртгүүлэх</button>
+    <div class="modal-divider"><span>эсвэл имэйлээр</span></div>
     <div class="form-group"><label for="signup-name">Нэр</label><input type="text" class="form-input" id="signup-name" placeholder="Таны нэр" autocomplete="name"></div>
     <div class="form-group"><label for="signup-email">Имэйл</label><input type="email" class="form-input" id="signup-email" placeholder="name@example.com" autocomplete="email"></div>
     <div class="form-group"><label for="signup-password">Нууц үг</label><input type="password" class="form-input" id="signup-password" placeholder="••••••••" autocomplete="new-password" onkeydown="if(event.key==='Enter')doSignup()"></div>
@@ -691,6 +643,9 @@ document.querySelectorAll('.modal').forEach(m=>{
   m.addEventListener('click',e=>{ if(e.target===m) closeM(m.id); });
 });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('.modal.open').forEach(m=>closeM(m.id)); });
+
+// ══ FOOTER YEAR ══
+(function(){ const y=document.getElementById('footYear'); if(y) y.textContent=new Date().getFullYear(); })();
 
 // ══ TOAST ══
 function toast(msg){
@@ -805,6 +760,19 @@ async function doSignup(){
   }
 }
 
+async function doGoogleAuth(modalId){
+  const errEl = document.getElementById(modalId==='m-signup' ? 'signup-error' : 'login-error');
+  try{
+    await window.NBookAuth.signInWithGoogle();
+    closeM(modalId);
+    toast('Амжилттай нэвтэрлээ! 👋');
+    window.location.href = 'editor.html';
+  }catch(err){
+    if(err && err.code === 'auth/popup-closed-by-user') return; // user just cancelled — no need to show an error
+    if(errEl){ errEl.textContent = window.NBookAuth.mapError(err.code); errEl.style.display='block'; }
+  }
+}
+
 async function doLogout(){
   try{
     await window.NBookAuth.logOut();
@@ -916,16 +884,32 @@ function setGenre(g, btn){
   renderTplGrid();
 }
 
-function renderTplGrid(){
-  const q=(document.getElementById('tplSearch')?.value||'').toLowerCase();
+function renderTplGrid(retryCount){
+  retryCount = retryCount || 0;
   const grid=document.getElementById('tplGrid');
+  const countEl=document.getElementById('tplCount');
   if(!grid) return;
+  // js/data.js is a normal blocking <script> loaded before this one, so TEMPLATES should
+  // always exist by the time this runs — but if some environment ever delays that (a slow
+  // network, an interfering browser extension), retry for a couple seconds instead of
+  // leaving the section stuck on the "0" placeholder from the static HTML.
+  if(typeof TEMPLATES === 'undefined' || !Array.isArray(TEMPLATES)){
+    if(retryCount < 10){ setTimeout(()=>renderTplGrid(retryCount+1), 200); return; }
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--ink-40)">Загварууд ачаалахад алдаа гарлаа. Хуудсаа дахин ачаална уу.</div>';
+    if(countEl) countEl.textContent = '0';
+    return;
+  }
+  const q=(document.getElementById('tplSearch')?.value||'').toLowerCase();
   const filtered=TEMPLATES.filter((t)=>{
     const matchGenre=activeGenre==='Бүгд'||t.genre===activeGenre;
     const matchSearch=!q||t.title.toLowerCase().includes(q)||t.genre.toLowerCase().includes(q);
     return matchGenre&&matchSearch;
   });
-  document.getElementById('tplCount').textContent=filtered.length;
+  if(countEl) countEl.textContent=filtered.length;
+  if(filtered.length===0){
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--ink-40)">Илэрц олдсонгүй. Өөр үг эсвэл жанраар хайж үзнэ үү.</div>';
+    return;
+  }
   grid.innerHTML=filtered.map((t)=>{
     const realIdx=TEMPLATES.indexOf(t);
     return '<div class="tpl-card" tabindex="0" role="button" onclick="openTplModal('+realIdx+')">'
@@ -966,6 +950,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
   }
 });
 setTimeout(renderTplGrid, 200);
+window.addEventListener('load', ()=>renderTplGrid());
 </script>
 </body>
 </html>
