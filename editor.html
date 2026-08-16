@@ -739,7 +739,7 @@ function openEditor(){
   document.getElementById('authGate')?.remove();
 }
 function closeEditor(){
-  window.location.href = 'index.html';
+  window.location.href = 'books.html';
 }
 
 function renderChapters(){
@@ -1497,6 +1497,7 @@ async function loadLibraryBook(bookId){
     chapters = loaded;
     currentChapter = 0;
     bookSettings = { title:b.title, author:b.author, genre:b.genre, goal:b.goal||500, description:b.description||'' };
+    coverState = { bg:b.coverBg||'#1e3a5f', bg2:b.coverBg2||'#2563eb', icon:b.coverIcon||'📖', font:'serif' };
     window.NBookCurrentBookId = bookId;
     localStorage.setItem('nbook_current_book_'+window.NBookUser.uid, bookId);
     closeM('m-library');
@@ -1568,6 +1569,7 @@ async function newBook(){
     localStorage.setItem('nbook_current_book_'+window.NBookUser.uid, newId);
     chapters = defaults; currentChapter=0; todayWords=0;
     bookSettings = meta;
+    coverState = { bg:'#1e3a5f', bg2:'#2563eb', icon:'📖', font:'serif' };
     renderChapters(); loadChapter(0, true);
     markSaved();
     const t=document.querySelector('.ed-book-title');
@@ -2451,10 +2453,23 @@ function openCoverDesigner(){
 function setCoverColor(c1, c2){
   coverState.bg = c1; coverState.bg2 = c2;
   renderCoverPreview();
+  cloudSaveCover();
 }
 function setCoverIcon(icon){
   coverState.icon = icon;
   renderCoverPreview();
+  cloudSaveCover();
+}
+// Persists the cover so the "Миний номнууд" dashboard (books.html) can render each book's
+// actual designed cover instead of a generic placeholder — same book-meta doc, no new
+// Firestore structure, just three extra fields alongside title/genre/etc.
+async function cloudSaveCover(){
+  if(!window.NBookUser || !window.NBookCurrentBookId || !window.NBookStore) return;
+  try{
+    await window.NBookStore.saveBookMeta(window.NBookUser.uid, window.NBookCurrentBookId, {
+      coverBg: coverState.bg, coverBg2: coverState.bg2, coverIcon: coverState.icon
+    });
+  }catch(err){ markSaveError(err); }
 }
 function renderCoverPreview(){
   const prev = document.getElementById('cover-preview');
@@ -2538,6 +2553,7 @@ async function bootWithUser(user){
         window.NBookCurrentBookId = bookId;
         localStorage.setItem('nbook_current_book_'+user.uid, bookId);
         chapters = tplChapters; currentChapter = 0; bookSettings = meta;
+        coverState = { bg:'#1e3a5f', bg2:'#2563eb', icon:'📖', font:'serif' };
         renderChapters(); loadChapter(0, true); markSaved();
         toast('✦ "' + t.title + '" template ашигласан!');
         openEditor();
@@ -2564,6 +2580,7 @@ async function bootWithUser(user){
     window.NBookCurrentBookId = book.id;
     localStorage.setItem('nbook_current_book_'+user.uid, book.id);
     bookSettings = { title:book.title, author:book.author, genre:book.genre, goal:book.goal||500, description:book.description||'' };
+    coverState = { bg:book.coverBg||'#1e3a5f', bg2:book.coverBg2||'#2563eb', icon:book.coverIcon||'📖', font:'serif' };
     let loadedChapters = await store2.listChapters(user.uid, book.id);
     if(loadedChapters.length===0){
       loadedChapters = defaultChapterSet();

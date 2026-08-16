@@ -526,8 +526,8 @@ footer{background:var(--ink);border-top:1px solid rgba(255,255,255,.08);padding:
 
   /* Landing mobile */
   nav{padding:0 16px}
-  .nav-links{display:none}
-  .nav-right #navLoggedOut .btn-ghost,.nav-right #navLoggedIn .btn-ghost,.nav-right #navUserEmail{display:none}
+  .nav-links{display:none!important}
+  .nav-right #navLoggedOut .btn-ghost,.nav-right #navLoggedIn{display:none!important}
   .nav-hamburger{display:flex}
   .hero{grid-template-columns:1fr!important;gap:32px!important;padding:48px 20px!important}
   .hero-vis{display:none}

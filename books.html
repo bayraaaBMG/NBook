@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NBook — Миний номнууд</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<script type="module" src="js/auth.js"></script>
+<script type="module" src="js/store.js"></script>
+<style>
+body{background:var(--surface)}
+.books-wrap{max-width:1120px;margin:0 auto;padding:40px 24px 100px}
+.books-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:32px;flex-wrap:wrap}
+.books-head h1{font-family:var(--serif);font-size:clamp(26px,3.5vw,34px);color:var(--ink);letter-spacing:-.5px}
+.books-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.book-card-actions{display:flex;gap:6px;margin-top:12px}
+.book-continue-btn{flex:1;padding:8px 10px;background:var(--blue);border:none;color:#fff;border-radius:6px;font-size:12.5px;cursor:pointer;font-family:var(--sans);font-weight:500;transition:opacity .15s}
+.book-continue-btn:hover{opacity:.88}
+.book-menu-btn{width:32px;flex-shrink:0;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:14px;cursor:pointer;color:var(--ink-40);transition:all .15s}
+.book-menu-btn:hover{border-color:var(--border-strong);color:var(--ink)}
+.books-state{grid-column:1/-1;text-align:center;padding:80px 20px;color:var(--ink-40)}
+.books-state .icon{font-size:40px;margin-bottom:16px}
+.books-state h3{font-family:var(--serif);font-size:22px;color:var(--ink);margin-bottom:8px}
+.books-state p{font-size:14px;max-width:360px;margin:0 auto 20px}
+.books-skel{background:var(--white);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.books-skel .sk-head{height:90px;background:var(--ink-08)}
+.books-skel .sk-line{height:10px;background:var(--ink-08);border-radius:4px;margin:14px 16px}
+.books-skel .sk-line.short{width:50%}
+@keyframes skpulse{0%,100%{opacity:.6}50%{opacity:1}}
+.books-skel{animation:skpulse 1.4s ease-in-out infinite}
+
+/* Simple top nav for this page */
+.books-nav{display:flex;align-items:center;justify-content:space-between;height:60px;padding:0 24px;border-bottom:1px solid var(--border);background:rgba(248,247,244,.92);backdrop-filter:blur(20px);position:sticky;top:0;z-index:100}
+.books-nav-right{display:flex;align-items:center;gap:8px;position:relative}
+
+/* New book modal */
+.new-book-opts{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.new-book-opt{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:all .15s;text-align:left;background:var(--white);width:100%;font-family:var(--sans)}
+.new-book-opt:hover{border-color:var(--blue);background:var(--blue-mid)}
+.new-book-opt .nb-icon{font-size:24px;flex-shrink:0}
+.new-book-opt .nb-title{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:2px}
+.new-book-opt .nb-desc{font-size:12.5px;color:var(--ink-40)}
+
+[data-theme=dark] .books-skel .sk-head,[data-theme=dark] .books-skel .sk-line{background:rgba(226,232,240,.06)}
+[data-theme=dark] .book-menu-btn{background:#0f172a;border-color:rgba(226,232,240,.1);color:rgba(226,232,240,.4)}
+[data-theme=dark] .new-book-opt{background:#1e293b;border-color:rgba(226,232,240,.08)}
+
+@media (max-width:640px){
+  .books-nav{padding:0 16px}
+  .books-wrap{padding:28px 16px 80px}
+  .books-head{align-items:flex-start}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ TOAST ══ -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- ══ AUTH GATE ══ -->
+<div id="authGate" style="position:fixed;inset:0;z-index:900;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--ink);font-family:var(--sans)">
+  <svg class="brand-mark" width="40" height="40" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>
+  <div style="font-size:14px;color:var(--ink-60)">Ачааллаж байна...</div>
+</div>
+
+<nav class="books-nav">
+  <a class="nav-logo" href="index.html"><svg class="brand-mark" width="22" height="22" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></a>
+  <div class="books-nav-right">
+    <a class="btn-ghost" href="index.html#templates">Загварууд</a>
+    <button class="btn-blue" onclick="openNewBookModal()">+ Шинэ ном</button>
+    <button class="btn-ghost" onclick="toggleProfileMenu(event)" aria-haspopup="true" aria-expanded="false" aria-controls="profileMenu">👤 Профайл</button>
+    <div id="profileMenu" class="tools-menu">
+      <div class="tools-menu-item" style="cursor:default" id="navProfileEmail">—</div>
+      <div class="tools-menu-sep"></div>
+      <div class="tools-menu-item" onclick="doLogout()">🚪 Гарах</div>
+    </div>
+  </div>
+</nav>
+
+<div class="books-wrap">
+  <div class="books-head">
+    <h1>Миний номнууд</h1>
+    <button class="btn-hero" onclick="openNewBookModal()">✦ Шинэ ном</button>
+  </div>
+  <div class="books-grid" id="booksGrid">
+    <div class="books-skel"><div class="sk-head"></div><div class="sk-line"></div><div class="sk-line short"></div></div>
+    <div class="books-skel"><div class="sk-head"></div><div class="sk-line"></div><div class="sk-line short"></div></div>
+    <div class="books-skel"><div class="sk-head"></div><div class="sk-line"></div><div class="sk-line short"></div></div>
+  </div>
+</div>
+
+<!-- Shared card ⋯ menu, repositioned per-card via JS -->
+<div id="cardMenu" class="tools-menu" style="display:none;position:fixed;top:0;left:0">
+  <div class="tools-menu-item" onclick="renameActiveBook()">✎ Нэр өөрчлөх</div>
+  <div class="tools-menu-item" onclick="deleteActiveBook()">🗑 Устгах</div>
+</div>
+
+<!-- New book modal -->
+<div class="modal" id="m-new-book">
+  <div class="modal-box">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-new-book')">✕</button>
+    <h3 class="modal-title">Шинэ ном эхлүүлэх</h3>
+    <p class="modal-sub">Хоосноос эхлэх үү, загвар ашиглах уу?</p>
+    <div class="new-book-opts">
+      <button type="button" class="new-book-opt" onclick="createBlankBook()">
+        <span class="nb-icon">📄</span>
+        <span><span class="nb-title" style="display:block">Хоосноос эхлэх</span><span class="nb-desc">Хоосон номоор шууд бичиж эхэл</span></span>
+      </button>
+      <button type="button" class="new-book-opt" onclick="goToTemplates()">
+        <span class="nb-icon">◫</span>
+        <span><span class="nb-title" style="display:block">Загвар сонгох</span><span class="nb-desc">50+ бэлэн загвараас сонгоод эхэл</span></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══ MODAL HELPERS (focus in/out on open/close — matches index.html/editor.html) ══
+let lastFocusedEl=null;
+function openM(id){
+  const el=document.getElementById(id);
+  lastFocusedEl=document.activeElement;
+  el.classList.add('open');
+  document.body.style.overflow='hidden';
+  const target=el.querySelector('input,textarea,select')||el.querySelector('button,[tabindex]');
+  if(target) target.focus();
+}
+function closeM(id){
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow='';
+  if(lastFocusedEl && typeof lastFocusedEl.focus==='function') lastFocusedEl.focus();
+  lastFocusedEl=null;
+}
+document.querySelectorAll('.modal').forEach(m=>{
+  m.addEventListener('click',e=>{ if(e.target===m) closeM(m.id); });
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('.modal.open').forEach(m=>closeM(m.id)); });
+
+// ══ TOAST ══
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+function escapeHtml(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function uid(){
+  if(typeof crypto!=='undefined' && typeof crypto.randomUUID==='function') return crypto.randomUUID();
+  return 'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+}
+
+// ══ PROFILE MENU ══
+function toggleProfileMenu(e){
+  e.stopPropagation();
+  const m=document.getElementById('profileMenu');
+  if(!m) return;
+  const open=m.classList.toggle('open');
+  e.currentTarget?.setAttribute('aria-expanded', open?'true':'false');
+}
+function closeProfileMenu(){
+  document.getElementById('profileMenu')?.classList.remove('open');
+  document.querySelector('[aria-controls="profileMenu"]')?.setAttribute('aria-expanded','false');
+}
+async function doLogout(){
+  try{
+    await window.NBookAuth.logOut();
+    window.location.href='index.html';
+  }catch(err){
+    toast('⚠ Гарахад алдаа гарлаа');
+  }
+}
+
+// ══ CARD ⋯ MENU ══
+let activeCardBook=null;
+function openCardMenu(e, id){
+  e.stopPropagation();
+  const book=currentBooks.find(b=>b.id===id);
+  if(!book) return;
+  activeCardBook={id, title:book.title||'Нэргүй ном'};
+  const menu=document.getElementById('cardMenu');
+  const rect=e.currentTarget.getBoundingClientRect();
+  menu.style.display='block';
+  menu.style.top=(rect.bottom+6)+'px';
+  const left=Math.max(8, rect.right-190);
+  menu.style.left=left+'px';
+}
+function closeCardMenu(){
+  const m=document.getElementById('cardMenu');
+  if(m) m.style.display='none';
+  activeCardBook=null;
+}
+document.addEventListener('click', (e)=>{
+  if(!e.target.closest('#cardMenu')) closeCardMenu();
+  if(!e.target.closest('#profileMenu') && !e.target.closest('[aria-controls="profileMenu"]')) closeProfileMenu();
+});
+
+// ══ BOOKS STATE ══
+let currentBooks=[];
+
+function fmtDate(ts){
+  try{
+    if(!ts) return 'Дөнгөж үүссэн';
+    const d = typeof ts.toDate==='function' ? ts.toDate() : new Date(ts);
+    return d.toLocaleDateString('mn-MN', {year:'numeric', month:'short', day:'numeric'});
+  }catch(e){ return ''; }
+}
+
+function showLoadingState(){
+  document.getElementById('booksGrid').innerHTML =
+    '<div class="books-skel"><div class="sk-head"></div><div class="sk-line"></div><div class="sk-line short"></div></div>'.repeat(3);
+}
+
+function showEmptyState(){
+  document.getElementById('booksGrid').innerHTML =
+    '<div class="books-state">'
+    +'<div class="icon">📖</div>'
+    +'<h3>Анхны номоо эхлүүлээрэй</h3>'
+    +'<p>Одоогоор бичиж эхлээгүй байна. Хоосноос эсвэл 50+ загварын аль нэгээр эхлээд шууд бичиж эхлэх боломжтой.</p>'
+    +'<button class="btn-hero" onclick="openNewBookModal()">✦ Номоо эхлүүлэх</button>'
+    +'</div>';
+}
+
+function showErrorState(err){
+  const msg = (window.NBookAuth && err) ? window.NBookAuth.mapError(err.code, err) : 'Ном ачаалахад алдаа гарлаа';
+  document.getElementById('booksGrid').innerHTML =
+    '<div class="books-state">'
+    +'<div class="icon">⚠️</div>'
+    +'<h3>Ачаалахад алдаа гарлаа</h3>'
+    +'<p>'+escapeHtml(msg)+'</p>'
+    +'<button class="form-btn-outline" style="width:auto;padding:9px 18px" onclick="loadBooks()">Дахин оролдох</button>'
+    +'</div>';
+}
+
+function renderBooksGrid(books){
+  const grid=document.getElementById('booksGrid');
+  grid.innerHTML = books.map((b)=>{
+    const bg = b.coverBg || '#1e3a5f', bg2 = b.coverBg2 || '#2563eb', icon = b.coverIcon || '📖';
+    const title = escapeHtml(b.title || 'Нэргүй ном');
+    const genre = escapeHtml(b.genre || '');
+    return '<div class="lib-card">'
+      +'<div class="lib-card-header" style="background:linear-gradient(135deg,'+bg+','+bg2+')">'
+      +'<span style="font-size:28px">'+icon+'</span>'
+      +'</div>'
+      +'<div class="lib-card-body">'
+      +'<div class="lib-card-genre">'+genre+'</div>'
+      +'<div class="lib-card-title">'+title+'</div>'
+      +'<div class="lib-card-meta">'+(b.chapterCount||0)+' бүлэг · '+(b.totalWords||0).toLocaleString()+' үг<br>Сүүлд зассан: '+fmtDate(b.updatedAt)+'</div>'
+      +'<div class="book-card-actions">'
+      +'<button class="book-continue-btn" onclick="openBook(\''+b.id+'\')">Үргэлжлүүлэн бичих →</button>'
+      +'<button class="book-menu-btn" onclick="openCardMenu(event,\''+b.id+'\')" aria-label="Нэмэлт үйлдэл">⋯</button>'
+      +'</div>'
+      +'</div>'
+      +'</div>';
+  }).join('');
+}
+
+async function loadBooks(){
+  if(!window.NBookUser || !window.NBookStore) return;
+  showLoadingState();
+  try{
+    const books = await window.NBookStore.listBooks(window.NBookUser.uid);
+    currentBooks = books;
+    if(books.length===0){ showEmptyState(); return; }
+    renderBooksGrid(books);
+  }catch(err){
+    console.error('NBook: failed to load books —', err && err.code, err && err.message, err);
+    showErrorState(err);
+  }
+}
+
+async function openBook(bookId){
+  localStorage.setItem('nbook_current_book_'+window.NBookUser.uid, bookId);
+  window.location.href='editor.html';
+}
+
+async function renameActiveBook(){
+  if(!activeCardBook) return;
+  const {id, title} = activeCardBook;
+  closeCardMenu();
+  const newTitle = prompt('Номын шинэ нэр:', title);
+  if(newTitle===null) return;
+  const trimmed = newTitle.trim();
+  if(!trimmed || trimmed===title) return;
+  try{
+    await window.NBookStore.saveBookMeta(window.NBookUser.uid, id, {title:trimmed});
+    toast('Нэр өөрчлөгдлөө ✓');
+    loadBooks();
+  }catch(err){
+    toast('⚠ '+(window.NBookAuth?window.NBookAuth.mapError(err.code, err):'Алдаа гарлаа'));
+  }
+}
+
+async function deleteActiveBook(){
+  if(!activeCardBook) return;
+  const {id, title} = activeCardBook;
+  closeCardMenu();
+  if(!confirm('"'+title+'" номыг бүрмөсөн устгах уу? Энэ үйлдлийг буцаах боломжгүй.')) return;
+  try{
+    await window.NBookStore.deleteBook(window.NBookUser.uid, id);
+    if(localStorage.getItem('nbook_current_book_'+window.NBookUser.uid)===id){
+      localStorage.removeItem('nbook_current_book_'+window.NBookUser.uid);
+    }
+    toast('Ном устгагдлаа');
+    loadBooks();
+  }catch(err){
+    toast('⚠ '+(window.NBookAuth?window.NBookAuth.mapError(err.code, err):'Алдаа гарлаа'));
+  }
+}
+
+// ══ NEW BOOK ══
+function openNewBookModal(){ openM('m-new-book'); }
+
+async function createBlankBook(){
+  closeM('m-new-book');
+  if(!window.NBookUser || !window.NBookStore) return;
+  const uidv = window.NBookUser.uid;
+  try{
+    const meta = {title:'Шинэ ном', author:'Зохиолч нэр', genre:'Роман', goal:500, description:''};
+    const newId = await window.NBookStore.createBook(uidv, meta);
+    const defaults = [
+      {id:uid(), title:'Нэгдүгээр бүлэг', content:'', words:0},
+      {id:uid(), title:'Хоёрдугаар бүлэг', content:'', words:0}
+    ];
+    for(let i=0;i<defaults.length;i++) await window.NBookStore.saveChapter(uidv, newId, defaults[i], i);
+    await window.NBookStore.saveBookMeta(uidv, newId, {totalWords:0, chapterCount:defaults.length});
+    localStorage.setItem('nbook_current_book_'+uidv, newId);
+    window.location.href='editor.html';
+  }catch(err){
+    console.error('NBook: failed to create blank book —', err && err.code, err && err.message, err);
+    toast('⚠ '+(window.NBookAuth?window.NBookAuth.mapError(err.code, err):'Ном үүсгэхэд алдаа гарлаа'));
+  }
+}
+
+function goToTemplates(){
+  closeM('m-new-book');
+  window.location.href='index.html#templates';
+}
+
+// ══ AUTH-GATED BOOTSTRAP ══
+document.addEventListener('DOMContentLoaded', ()=>{
+  if(!window.NBookAuth){
+    window.location.href='index.html';
+    return;
+  }
+  window.NBookAuth.onAuthChange(user=>{
+    if(!user){
+      window.location.href='index.html?auth=required';
+      return;
+    }
+    window.NBookUser = user;
+    document.getElementById('authGate')?.remove();
+    const emailEl=document.getElementById('navProfileEmail');
+    if(emailEl) emailEl.textContent = user.displayName || user.email || '';
+    loadBooks();
+    if(location.hash==='#new'){
+      openNewBookModal();
+      history.replaceState(null,'','books.html');
+    }
+  });
+});
+</script>
+</body>
+</html>

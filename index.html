@@ -67,39 +67,52 @@
 <!-- NAV -->
 <nav>
   <a class="nav-logo" href="#" onclick="event.preventDefault();scrollTop()"><svg class="brand-mark" width="22" height="22" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></a>
-  <ul class="nav-links">
-    <li><a href="#tools" data-section="tools" onclick="event.preventDefault();scrollTo2('tools')">Хэрэгслүүд</a></li>
-    <li><a href="#templates" data-section="templates" onclick="event.preventDefault();scrollTo2('templates')">Template</a></li>
-    <li><a href="#pricing" data-section="pricing" onclick="event.preventDefault();scrollTo2('pricing')">Үнэ</a></li>
-    <li><a href="#blog" data-section="blog" onclick="event.preventDefault();scrollTo2('blog')">Блог</a></li>
-    <li><a href="#faq" data-section="faq" onclick="event.preventDefault();scrollTo2('faq')">Тухай</a></li>
+  <ul class="nav-links" id="navLinksLoggedOut">
+    <li><a href="#" onclick="event.preventDefault();scrollTop()">Нүүр</a></li>
+    <li><a href="#templates" data-section="templates" onclick="event.preventDefault();scrollTo2('templates')">Загварууд</a></li>
+    <li><a href="#faq" data-section="faq" onclick="event.preventDefault();scrollTo2('faq')">Тусламж</a></li>
+  </ul>
+  <ul class="nav-links" id="navLinksLoggedIn" style="display:none">
+    <li><a href="books.html">Миний номнууд</a></li>
+    <li><a href="#templates" data-section="templates" onclick="event.preventDefault();scrollTo2('templates')">Загварууд</a></li>
+    <li><a href="#" onclick="event.preventDefault();goNewBook()">+ Шинэ ном</a></li>
   </ul>
   <div class="nav-right">
     <div id="navLoggedOut" style="display:flex;gap:8px;align-items:center">
       <button class="btn-ghost" onclick="openM('m-login')">Нэвтрэх</button>
-      <button class="btn-blue" onclick="openEditor()">Үнэгүй эхлэх</button>
+      <button class="btn-blue" onclick="openEditor()">Номоо эхлүүлэх</button>
     </div>
-    <div id="navLoggedIn" style="display:none;gap:10px;align-items:center">
-      <span id="navUserEmail" style="font-size:13px;color:var(--ink-60);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
-      <button class="btn-blue" onclick="openEditor()">Editor →</button>
-      <button class="btn-ghost" onclick="doLogout()">Гарах</button>
+    <div id="navLoggedIn" style="display:none;position:relative;align-items:center">
+      <button class="btn-ghost" onclick="toggleProfileMenu(event)" aria-haspopup="true" aria-expanded="false" aria-controls="profileMenu">👤 Профайл</button>
+      <div id="profileMenu" class="tools-menu">
+        <div class="tools-menu-item" style="cursor:default" id="navProfileEmail">—</div>
+        <div class="tools-menu-sep"></div>
+        <a class="tools-menu-item" href="books.html" style="text-decoration:none">📚 Миний номнууд</a>
+        <div class="tools-menu-item" onclick="doLogout();closeProfileMenu()">🚪 Гарах</div>
+      </div>
     </div>
     <button class="nav-hamburger" id="navHamburger" onclick="toggleMobileNav()" aria-expanded="false" aria-controls="navMobilePanel" aria-label="Цэс">☰</button>
   </div>
   <div class="nav-mobile-panel" id="navMobilePanel">
-    <a href="#tools" onclick="event.preventDefault();scrollTo2('tools');toggleMobileNav()">Хэрэгслүүд</a>
-    <a href="#templates" onclick="event.preventDefault();scrollTo2('templates');toggleMobileNav()">Template</a>
-    <a href="#pricing" onclick="event.preventDefault();scrollTo2('pricing');toggleMobileNav()">Үнэ</a>
-    <a href="#blog" onclick="event.preventDefault();scrollTo2('blog');toggleMobileNav()">Блог</a>
-    <a href="#faq" onclick="event.preventDefault();scrollTo2('faq');toggleMobileNav()">Тухай</a>
-    <div class="nav-mobile-sep"></div>
-    <div class="nav-mobile-actions" id="navMobileLoggedOut">
-      <button class="btn-ghost" onclick="toggleMobileNav();openM('m-login')">Нэвтрэх</button>
-      <button class="btn-blue" onclick="toggleMobileNav();openEditor()">Үнэгүй эхлэх</button>
+    <div id="navMobileLoggedOut">
+      <a href="#" onclick="event.preventDefault();scrollTop();toggleMobileNav()">Нүүр</a>
+      <a href="#templates" onclick="event.preventDefault();scrollTo2('templates');toggleMobileNav()">Загварууд</a>
+      <a href="#faq" onclick="event.preventDefault();scrollTo2('faq');toggleMobileNav()">Тусламж</a>
+      <div class="nav-mobile-sep"></div>
+      <div class="nav-mobile-actions">
+        <button class="btn-ghost" onclick="toggleMobileNav();openM('m-login')">Нэвтрэх</button>
+        <button class="btn-blue" onclick="toggleMobileNav();openEditor()">Номоо эхлүүлэх</button>
+      </div>
     </div>
-    <div class="nav-mobile-actions" id="navMobileLoggedIn" style="display:none">
-      <button class="btn-blue" onclick="toggleMobileNav();openEditor()">Editor →</button>
-      <button class="btn-ghost" onclick="toggleMobileNav();doLogout()">Гарах</button>
+    <div id="navMobileLoggedIn" style="display:none">
+      <a href="books.html">Миний номнууд</a>
+      <a href="#templates" onclick="event.preventDefault();scrollTo2('templates');toggleMobileNav()">Загварууд</a>
+      <a href="#" onclick="event.preventDefault();toggleMobileNav();goNewBook()">+ Шинэ ном</a>
+      <div class="nav-mobile-sep"></div>
+      <div class="nav-mobile-actions">
+        <span id="navMobileProfileEmail" style="font-size:12px;color:var(--ink-40);padding:2px 4px"></span>
+        <button class="btn-ghost" onclick="toggleMobileNav();doLogout()">Гарах</button>
+      </div>
     </div>
   </div>
 </nav>
@@ -669,22 +682,54 @@ function openEditor(){
 function updateAuthUI(user){
   const out = document.getElementById('navLoggedOut');
   const inn = document.getElementById('navLoggedIn');
+  const linksOut = document.getElementById('navLinksLoggedOut');
+  const linksIn = document.getElementById('navLinksLoggedIn');
   const mOut = document.getElementById('navMobileLoggedOut');
   const mIn = document.getElementById('navMobileLoggedIn');
   if(!out || !inn) return;
+  const name = user ? (user.displayName || user.email || '') : '';
   if(user){
     out.style.display = 'none';
     inn.style.display = 'flex';
+    if(linksOut) linksOut.style.display = 'none';
+    if(linksIn) linksIn.style.display = 'flex';
     if(mOut) mOut.style.display = 'none';
-    if(mIn) mIn.style.display = 'flex';
-    const emailEl = document.getElementById('navUserEmail');
-    if(emailEl) emailEl.textContent = user.displayName || user.email || '';
+    if(mIn) mIn.style.display = 'block';
+    const emailEl = document.getElementById('navProfileEmail');
+    if(emailEl) emailEl.textContent = name;
+    const mEmailEl = document.getElementById('navMobileProfileEmail');
+    if(mEmailEl) mEmailEl.textContent = name;
   } else {
     out.style.display = 'flex';
     inn.style.display = 'none';
-    if(mOut) mOut.style.display = 'flex';
+    if(linksOut) linksOut.style.display = 'flex';
+    if(linksIn) linksIn.style.display = 'none';
+    if(mOut) mOut.style.display = 'block';
     if(mIn) mIn.style.display = 'none';
   }
+}
+
+// ══ PROFILE MENU ══
+function toggleProfileMenu(e){
+  e.stopPropagation();
+  const m = document.getElementById('profileMenu');
+  if(!m) return;
+  const open = m.classList.toggle('open');
+  e.currentTarget?.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function closeProfileMenu(){
+  document.getElementById('profileMenu')?.classList.remove('open');
+  document.querySelector('[aria-controls="profileMenu"]')?.setAttribute('aria-expanded','false');
+}
+document.addEventListener('click', (e)=>{
+  if(!e.target.closest('#profileMenu') && !e.target.closest('[aria-controls="profileMenu"]')) closeProfileMenu();
+});
+
+// ══ NEW BOOK (from nav) ══
+function goNewBook(){
+  const user = window.NBookAuth && window.NBookAuth.getCurrentUser();
+  if(!user){ toast('Эхлээд нэвтэрнэ үү 🔐'); openM('m-login'); return; }
+  window.location.href = 'books.html#new';
 }
 
 // ══ MOBILE NAV ══
@@ -795,7 +840,7 @@ function showTemplates(){ scrollTo2('templates'); }
 
 // Scroll progress + scroll spy — merged into one rAF-throttled handler instead of
 // two separate unthrottled scroll listeners.
-const spySections=['tools','templates','pricing','blog','faq'];
+const spySections=['templates','faq'];
 let scrollTicking=false;
 function onScrollFrame(){
   scrollTicking=false;
