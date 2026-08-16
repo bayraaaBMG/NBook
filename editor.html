@@ -883,7 +883,7 @@ function markSaving(){
 function markSaveError(err){
   const dot=document.getElementById('savedDot');
   const txt=document.getElementById('savedTxt');
-  const msg=(window.NBookAuth&&window.NBookAuth.mapError)?window.NBookAuth.mapError(err&&err.code):'Хадгалах үед алдаа гарлаа';
+  const msg=(window.NBookAuth&&window.NBookAuth.mapError)?window.NBookAuth.mapError(err&&err.code, err):'Хадгалах үед алдаа гарлаа';
   if(dot) dot.style.background='#ef4444';
   if(txt) txt.textContent='Хадгалах үед алдаа гарлаа';
   toast('⚠ '+msg);
@@ -1455,7 +1455,7 @@ async function openLibrary(){
   try{
     books = await window.NBookStore.listBooks(window.NBookUser.uid);
   }catch(err){
-    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--ink-40)">'+(window.NBookAuth?window.NBookAuth.mapError(err.code):'Алдаа гарлаа')+'</div>';
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--ink-40)">'+(window.NBookAuth?window.NBookAuth.mapError(err.code, err):'Алдаа гарлаа')+'</div>';
     return;
   }
   if(books.length===0){
@@ -1505,7 +1505,7 @@ async function loadLibraryBook(bookId){
     openEditor();
     toast('📖 "'+b.title+'" нээгдлээ');
   }catch(err){
-    toast('⚠ '+(window.NBookAuth?window.NBookAuth.mapError(err.code):'Ном ачаалахад алдаа гарлаа'));
+    toast('⚠ '+(window.NBookAuth?window.NBookAuth.mapError(err.code, err):'Ном ачаалахад алдаа гарлаа'));
   }
 }
 
@@ -1529,7 +1529,7 @@ async function deleteLibraryBook(bookId){
       await bootWithUser(window.NBookUser);
     }
   }catch(err){
-    toast('⚠ '+(window.NBookAuth?window.NBookAuth.mapError(err.code):'Устгахад алдаа гарлаа'));
+    toast('⚠ '+(window.NBookAuth?window.NBookAuth.mapError(err.code, err):'Устгахад алдаа гарлаа'));
   }
 }
 
@@ -2577,7 +2577,7 @@ async function bootWithUser(user){
     openEditor();
   }catch(err){
     console.error('NBook: cloud boot failed —', err);
-    toast('⚠ Ном ачаалахад алдаа гарлаа: ' + (window.NBookAuth?window.NBookAuth.mapError(err.code):err.message));
+    toast('⚠ Ном ачаалахад алдаа гарлаа: ' + (window.NBookAuth?window.NBookAuth.mapError(err.code, err):err.message));
     // Fail open into a local-only session rather than leaving the user stuck on the loading screen.
     chapters = defaultChapterSet(); currentChapter = 0;
     renderChapters(); loadChapter(0, true); markSaved();

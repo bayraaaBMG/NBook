@@ -722,7 +722,7 @@ async function doLogin(){
     toast('Амжилттай нэвтэрлээ! 👋');
     window.location.href = 'editor.html';
   }catch(err){
-    errEl.textContent = window.NBookAuth.mapError(err.code);
+    errEl.textContent = window.NBookAuth.mapError(err.code, err);
     errEl.style.display = 'block';
   }finally{
     btn.disabled = false; btn.textContent = 'Нэвтрэх';
@@ -753,7 +753,7 @@ async function doSignup(){
     toast('Тавтай морилно уу! Номоо бичиж эхэл 🚀');
     window.location.href = 'editor.html';
   }catch(err){
-    errEl.textContent = window.NBookAuth.mapError(err.code);
+    errEl.textContent = window.NBookAuth.mapError(err.code, err);
     errEl.style.display = 'block';
   }finally{
     btn.disabled = false; btn.textContent = 'Бүртгэл үүсгэх — Үнэгүй';
@@ -762,14 +762,20 @@ async function doSignup(){
 
 async function doGoogleAuth(modalId){
   const errEl = document.getElementById(modalId==='m-signup' ? 'signup-error' : 'login-error');
+  if(!window.NBookAuth || typeof window.NBookAuth.signInWithGoogle !== 'function'){
+    console.error('NBook: window.NBookAuth.signInWithGoogle is not available — js/auth.js may have failed to load.');
+    if(errEl){ errEl.textContent = 'Google нэвтрэлтийн модуль ачаалагдсангүй. Хуудсаа дахин ачаалаад (Ctrl+Shift+R) дахин оролдоно уу.'; errEl.style.display='block'; }
+    return;
+  }
   try{
     await window.NBookAuth.signInWithGoogle();
     closeM(modalId);
     toast('Амжилттай нэвтэрлээ! 👋');
     window.location.href = 'editor.html';
   }catch(err){
+    console.error('NBook: Google sign-in failed —', err && err.code, err && err.message, err);
     if(err && err.code === 'auth/popup-closed-by-user') return; // user just cancelled — no need to show an error
-    if(errEl){ errEl.textContent = window.NBookAuth.mapError(err.code); errEl.style.display='block'; }
+    if(errEl){ errEl.textContent = window.NBookAuth.mapError(err && err.code, err); errEl.style.display='block'; }
   }
 }
 

@@ -29,12 +29,29 @@ const ERROR_MAP = {
   'auth/popup-blocked': 'Browser popup цонхыг блоклолоо. Popup зөвшөөрөөд дахин оролдоно уу.',
   'auth/cancelled-popup-request': 'Өмнөх нэвтрэлтийн цонх хараахан хаагдаагүй байна. Дахин оролдоно уу.',
   'auth/account-exists-with-different-credential': 'Энэ имэйл өөр аргаар (имэйл/нууц үг) аль хэдийн бүртгэлтэй байна.',
+  'auth/unauthorized-domain': 'Энэ домэйноос Google-ээр нэвтрэх зөвшөөрөгдөөгүй байна. Firebase Console → Authentication → Settings → Authorized domains шалгана уу.',
+  'auth/operation-not-allowed': 'Google-ээр нэвтрэх идэвхжээгүй байна. Firebase Console-с Google provider-ийг Enable хийнэ үү.',
+  'auth/operation-not-supported-in-this-environment': 'Энэ browser орчинд Google нэвтрэлт дэмжигдэхгүй байна. Өөр browser-оор оролдоно уу.',
+  'auth/web-storage-unsupported': 'Танай browser cookie/storage-ыг блоклож байна. Тохиргоогоо шалгаад дахин оролдоно уу.',
+  'auth/invalid-api-key': 'Firebase тохиргооны алдаа. Админтай холбогдоно уу.',
+  'auth/app-deleted': 'Firebase тохиргооны алдаа. Админтай холбогдоно уу.',
+  'auth/user-token-expired': 'Нэвтрэлтийн хугацаа дууссан байна. Дахин нэвтэрнэ үү.',
+  'auth/timeout': 'Хугацаа хэтэрлээ. Дахин оролдоно уу.',
+  'auth/internal-error': 'Google-той холбогдоход дотоод алдаа гарлаа. Дахин оролдоно уу — үргэлжлүүл алдаа гарвал админд мэдэгдэнэ үү.',
   'permission-denied': 'Энэ үйлдлийг хийх эрхгүй байна.',
   'unavailable': 'Firestore-той холбогдож чадсангүй. Интернет холболтоо шалгана уу.',
 };
 
-function mapError(code) {
-  return ERROR_MAP[code] || 'Тодорхойгүй алдаа гарлаа. Дахин оролдоно уу.';
+function mapError(code, err) {
+  // Always surface the real code/message to the console — the Mongolian text shown to the
+  // user is deliberately generic for unmapped codes, but this line is what actually lets
+  // an unmapped case get diagnosed and added to ERROR_MAP instead of staying a mystery.
+  if (code && !ERROR_MAP[code]) {
+    console.error('NBook: unmapped auth error code —', code, err && err.message, err);
+  } else if (err) {
+    console.error('NBook auth error:', code, err.message, err);
+  }
+  return ERROR_MAP[code] || 'Тодорхойгүй алдаа гарлаа (' + (code || 'алдааны код тодорхойгүй') + '). Дахин оролдоно уу.';
 }
 
 async function signUp(name, email, password) {
