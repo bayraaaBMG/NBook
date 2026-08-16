@@ -7,6 +7,8 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
+<script type="module" src="js/auth.js"></script>
+<script type="module" src="js/store.js"></script>
 <style>
 /* ── New sections ── */
 .for-whom-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:36px}
@@ -73,8 +75,15 @@
     <li><a onclick="scrollTo2('faq')">Тухай</a></li>
   </ul>
   <div class="nav-right">
-    <button class="btn-ghost" onclick="openM('m-login')">Нэвтрэх</button>
-    <button class="btn-blue" onclick="openEditor()">Үнэгүй эхлэх</button>
+    <div id="navLoggedOut" style="display:flex;gap:8px;align-items:center">
+      <button class="btn-ghost" onclick="openM('m-login')">Нэвтрэх</button>
+      <button class="btn-blue" onclick="openEditor()">Үнэгүй эхлэх</button>
+    </div>
+    <div id="navLoggedIn" style="display:none;gap:10px;align-items:center">
+      <span id="navUserEmail" style="font-size:13px;color:var(--ink-60);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+      <button class="btn-blue" onclick="openEditor()">Editor →</button>
+      <button class="btn-ghost" onclick="doLogout()">Гарах</button>
+    </div>
   </div>
 </nav>
 
@@ -494,7 +503,7 @@
         <li>Хавтас дизайн хэрэгсэл</li>
       </ul>
       <button class="btn-hero" style="width:100%;justify-content:center;margin-bottom:12px" onclick="openM('m-signup')">✦ Early Access-д бүртгүүлэх</button>
-      <p style="font-size:12px;color:var(--ink-40)">Бүртгэлгүйгээр редактор туршиж болно → <a href="editor.html" style="color:var(--blue)">Editor нээх</a></p>
+      <p style="font-size:12px;color:var(--ink-40)">Бүртгэлтэй бол шууд орно → <a onclick="openEditor()" style="color:var(--blue);cursor:pointer">Editor нээх</a></p>
     </div>
     <p style="margin-top:24px;font-size:13px;color:var(--ink-40)">Beta дууссаны дараа үнийн мэдээллийг email-ээр мэдэгдэнэ. Та хэзээ ч татгалзах эрхтэй.</p>
   </div>
@@ -565,11 +574,12 @@
     <div class="modal-logo"><svg class="brand-mark" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></div>
     <h3 class="modal-title">Нэвтрэх</h3>
     <p class="modal-sub">Тавтай морилно уу</p>
-    <div class="form-group"><label>Имэйл</label><input type="email" class="form-input" placeholder="name@example.com"></div>
-    <div class="form-group"><label>Нууц үг</label><input type="password" class="form-input" placeholder="••••••••"></div>
-    <button class="form-btn" onclick="closeM('m-login');openEditor();toast('Амжилттай нэвтэрлээ!')">Нэвтрэх</button>
+    <div id="login-error" class="form-error" style="display:none"></div>
+    <div class="form-group"><label>Имэйл</label><input type="email" class="form-input" id="login-email" placeholder="name@example.com" autocomplete="email"></div>
+    <div class="form-group"><label>Нууц үг</label><input type="password" class="form-input" id="login-password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="form-btn" id="login-submit-btn" onclick="doLogin()">Нэвтрэх</button>
     <div class="modal-divider"><span>эсвэл</span></div>
-    <button class="form-btn-outline" onclick="closeM('m-login');openM('m-signup')">Бүртгэл үүсгэх</button>
+    <button class="form-btn-outline" onclick="closeM('m-login');clearAuthErrors();openM('m-signup')">Бүртгэл үүсгэх</button>
   </div>
 </div>
 
@@ -580,12 +590,13 @@
     <div class="modal-logo"><svg class="brand-mark" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></div>
     <h3 class="modal-title">Early Access авах</h3>
     <p class="modal-sub">Beta үед бүх боломж үнэгүй — кредит карт шаардахгүй</p>
-    <div class="form-group"><label>Нэр</label><input type="text" class="form-input" placeholder="Таны нэр"></div>
-    <div class="form-group"><label>Имэйл</label><input type="email" class="form-input" placeholder="name@example.com"></div>
-    <div class="form-group"><label>Нууц үг</label><input type="password" class="form-input" placeholder="••••••••"></div>
-    <button class="form-btn" onclick="closeM('m-signup');openEditor();toast('Тавтай морилно уу! Номоо бичиж эхэл 🚀')">Бүртгэл үүсгэх — Үнэгүй</button>
+    <div id="signup-error" class="form-error" style="display:none"></div>
+    <div class="form-group"><label>Нэр</label><input type="text" class="form-input" id="signup-name" placeholder="Таны нэр" autocomplete="name"></div>
+    <div class="form-group"><label>Имэйл</label><input type="email" class="form-input" id="signup-email" placeholder="name@example.com" autocomplete="email"></div>
+    <div class="form-group"><label>Нууц үг</label><input type="password" class="form-input" id="signup-password" placeholder="••••••••" autocomplete="new-password" onkeydown="if(event.key==='Enter')doSignup()"></div>
+    <button class="form-btn" id="signup-submit-btn" onclick="doSignup()">Бүртгэл үүсгэх — Үнэгүй</button>
     <div class="modal-divider"><span>эсвэл</span></div>
-    <button class="form-btn-outline" onclick="closeM('m-signup');openM('m-login')">Нэвтрэх</button>
+    <button class="form-btn-outline" onclick="closeM('m-signup');clearAuthErrors();openM('m-login')">Нэвтрэх</button>
   </div>
 </div>
 
@@ -660,7 +671,101 @@ function toast(msg){
 
 // ══ NAVIGATION ══
 function openEditor(){
-  window.location.href = 'editor.html';
+  const user = window.NBookAuth && window.NBookAuth.getCurrentUser();
+  if(user){
+    window.location.href = 'editor.html';
+  } else {
+    toast('Эхлээд бүртгүүлнэ үү 📝');
+    openM('m-signup');
+  }
+}
+
+// ══ AUTH ══
+function updateAuthUI(user){
+  const out = document.getElementById('navLoggedOut');
+  const inn = document.getElementById('navLoggedIn');
+  if(!out || !inn) return;
+  if(user){
+    out.style.display = 'none';
+    inn.style.display = 'flex';
+    const emailEl = document.getElementById('navUserEmail');
+    if(emailEl) emailEl.textContent = user.displayName || user.email || '';
+  } else {
+    out.style.display = 'flex';
+    inn.style.display = 'none';
+  }
+}
+
+function clearAuthErrors(){
+  ['login-error','signup-error'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el){ el.style.display='none'; el.textContent=''; }
+  });
+}
+
+async function doLogin(){
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  const errEl = document.getElementById('login-error');
+  const btn = document.getElementById('login-submit-btn');
+  if(!email || !password){
+    errEl.textContent = 'Имэйл болон нууц үгээ оруулна уу.';
+    errEl.style.display = 'block';
+    return;
+  }
+  errEl.style.display = 'none';
+  btn.disabled = true; btn.textContent = 'Нэвтэрж байна...';
+  try{
+    await window.NBookAuth.logIn(email, password);
+    closeM('m-login');
+    toast('Амжилттай нэвтэрлээ! 👋');
+    window.location.href = 'editor.html';
+  }catch(err){
+    errEl.textContent = window.NBookAuth.mapError(err.code);
+    errEl.style.display = 'block';
+  }finally{
+    btn.disabled = false; btn.textContent = 'Нэвтрэх';
+  }
+}
+
+async function doSignup(){
+  const name = document.getElementById('signup-name').value.trim();
+  const email = document.getElementById('signup-email').value.trim();
+  const password = document.getElementById('signup-password').value;
+  const errEl = document.getElementById('signup-error');
+  const btn = document.getElementById('signup-submit-btn');
+  if(!email || !password){
+    errEl.textContent = 'Имэйл болон нууц үгээ оруулна уу.';
+    errEl.style.display = 'block';
+    return;
+  }
+  if(password.length < 6){
+    errEl.textContent = 'Нууц үг хамгийн багадаа 6 тэмдэгт байх ёстой.';
+    errEl.style.display = 'block';
+    return;
+  }
+  errEl.style.display = 'none';
+  btn.disabled = true; btn.textContent = 'Бүртгэж байна...';
+  try{
+    await window.NBookAuth.signUp(name, email, password);
+    closeM('m-signup');
+    toast('Тавтай морилно уу! Номоо бичиж эхэл 🚀');
+    window.location.href = 'editor.html';
+  }catch(err){
+    errEl.textContent = window.NBookAuth.mapError(err.code);
+    errEl.style.display = 'block';
+  }finally{
+    btn.disabled = false; btn.textContent = 'Бүртгэл үүсгэх — Үнэгүй';
+  }
+}
+
+async function doLogout(){
+  try{
+    await window.NBookAuth.logOut();
+    toast('Гарлаа 👋');
+  }catch(err){
+    toast('⚠ Гарахад алдаа гарлаа');
+  }
 }
 
 // ══ LANDING UI ══
@@ -773,11 +878,27 @@ function useTpl(){
   if(selectedTpl===null) return;
   localStorage.setItem('nbook_selected_tpl', String(selectedTpl));
   closeM('m-tpl');
-  window.location.href = 'editor.html';
+  const user = window.NBookAuth && window.NBookAuth.getCurrentUser();
+  if(user){
+    window.location.href = 'editor.html';
+  } else {
+    toast('Загвараа сонголоо — эхлээд бүртгүүлнэ үү 📝');
+    openM('m-signup');
+  }
 }
 
 // Init template grid on page load
-document.addEventListener('DOMContentLoaded', ()=>{ renderTplGrid(); });
+document.addEventListener('DOMContentLoaded', ()=>{
+  renderTplGrid();
+  if(window.NBookAuth){
+    window.NBookAuth.onAuthChange(user=>{ updateAuthUI(user); });
+  }
+  if(new URLSearchParams(location.search).get('auth')==='required'){
+    toast('Эхлээд нэвтэрнэ үү 🔐');
+    openM('m-login');
+    history.replaceState(null,'','index.html');
+  }
+});
 setTimeout(renderTplGrid, 200);
 </script>
 </body>

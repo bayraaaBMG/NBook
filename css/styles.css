@@ -215,6 +215,9 @@ footer{background:var(--ink);border-top:1px solid rgba(255,255,255,.08);padding:
 .form-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-mid)}
 .form-btn{width:100%;padding:11px;background:var(--blue);border:none;border-radius:8px;font-size:14px;font-family:var(--sans);color:#fff;font-weight:500;cursor:pointer;transition:all .15s;margin-bottom:0}
 .form-btn:hover{opacity:.88;transform:translateY(-1px)}
+.form-btn:disabled{opacity:.6;cursor:default;transform:none}
+.form-error{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);color:#dc2626;font-size:12.5px;line-height:1.5;padding:9px 12px;border-radius:8px;margin-bottom:14px}
+[data-theme=dark] .form-error{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.3);color:#f87171}
 .form-btn-outline{width:100%;padding:10px;background:transparent;border:1px solid var(--border-strong);border-radius:8px;font-size:14px;font-family:var(--sans);color:var(--ink);cursor:pointer;transition:all .15s}
 .form-btn-outline:hover{background:var(--ink-08)}
 .modal-divider{text-align:center;margin:14px 0;position:relative}

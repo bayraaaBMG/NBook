@@ -1,0 +1,15 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Every piece of NBook user data — the book itself, its chapters, anything added
+    // later — lives under users/{uid}/... . One recursive rule is enough: a request can
+    // only read/create/update/delete documents whose uid segment matches their own auth
+    // uid, so there is no path that reaches another user's data.
+    match /users/{userId}/{document=**} {
+      allow read, create, update, delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Everything else is denied by default (no matching rule = no access).
+  }
+}

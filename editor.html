@@ -7,9 +7,10 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
+<script type="module" src="js/auth.js"></script>
+<script type="module" src="js/store.js"></script>
 <style>
 body { overflow: hidden; }
-#editor-app { display: flex !important; }
 
 /* Dark mode: writing area */
 [data-theme=dark] .ed-writing { background: #0a0f1e; }
@@ -54,6 +55,12 @@ body { overflow: hidden; }
 <!-- ══ TOAST ══ -->
 <div class="toast" id="toast"></div>
 
+<!-- ══ AUTH GATE ══ (removed once the signed-in user's book has loaded; see bootstrap script) -->
+<div id="authGate" style="position:fixed;inset:0;z-index:900;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--ink);font-family:var(--sans)">
+  <svg class="brand-mark" width="40" height="40" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>
+  <div style="font-size:14px;color:var(--ink-60)">Ачааллаж байна...</div>
+</div>
+
 <!-- ══ EDITOR APP ══ -->
 <div id="editor-app">
   <div class="ed-nav">
@@ -91,6 +98,9 @@ body { overflow: hidden; }
           <div class="tools-menu-item" onclick="openBookSettingsModal();closeToolsMenu()">⚙ Номын тохиргоо</div>
           <div class="tools-menu-sep"></div>
           <div class="tools-menu-item" onclick="newBook();closeToolsMenu()">＋ Шинэ ном эхлэх</div>
+          <div class="tools-menu-sep"></div>
+          <div class="tools-menu-item" style="cursor:default" id="toolsMenuUserEmail">👤 —</div>
+          <div class="tools-menu-item" onclick="doLogout();closeToolsMenu()">🚪 Гарах</div>
         </div>
       </div>
       <button class="ed-btn ed-btn-ghost ed-mobile-essential" onclick="openM('m-export')">↑ Export</button>
@@ -677,13 +687,27 @@ body { overflow: hidden; }
 <script src="js/data.js"></script>
 <script>
 // ══ STATE ══
-let chapters = [
-  {id:1, title:'Танилцуулга', content:'', words:0},
-  {id:2, title:'1-р бүлэг: Гол санаа', content:'', words:0},
-  {id:3, title:'2-р бүлэг: Зөрчил', content:'', words:0},
-  {id:4, title:'3-р бүлэг: Шийдэл', content:'', words:0},
-  {id:5, title:'Дүгнэлт', content:'', words:0},
-];
+// Chapter ids must be stable + globally unique — they double as Firestore document ids
+// for that chapter (users/{uid}/books/{bookId}/chapters/{id}). crypto.randomUUID() needs
+// a secure context (https/localhost); the fallback covers any other preview environment.
+function uid(){
+  if(typeof crypto!=='undefined' && typeof crypto.randomUUID==='function') return crypto.randomUUID();
+  return 'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+}
+// Per-user localStorage keys for the still-local-only features (version snapshots, daily
+// word-count log) — keeps them from leaking between accounts that share a browser.
+function snapKey(){ return 'nbook_snapshots_'+(window.NBookUser?window.NBookUser.uid:'anon'); }
+function dailyKey(){ return 'nbook_daily_'+(window.NBookUser?window.NBookUser.uid:'anon'); }
+function defaultChapterSet(){
+  return [
+    {id:uid(), title:'Танилцуулга', content:'', words:0},
+    {id:uid(), title:'1-р бүлэг: Гол санаа', content:'', words:0},
+    {id:uid(), title:'2-р бүлэг: Зөрчил', content:'', words:0},
+    {id:uid(), title:'3-р бүлэг: Шийдэл', content:'', words:0},
+    {id:uid(), title:'Дүгнэлт', content:'', words:0},
+  ];
+}
+let chapters = defaultChapterSet();
 let currentChapter = 0;
 let todayWords = 0;
 let saveTimer = null;
@@ -797,8 +821,10 @@ function downloadBlob(blob, filename){
 
 // ══ EDITOR NAVIGATION ══
 function openEditor(){
-  // Already on editor page — just ensure editor is visible
-  document.getElementById('editor-app').style.display='flex';
+  // Reveal the editor UI. By the time anything calls this, the auth-gated cloud
+  // bootstrap (bottom of this script) has already resolved the signed-in user's book.
+  document.getElementById('editor-app').classList.add('open');
+  document.getElementById('authGate')?.remove();
 }
 function closeEditor(){
   window.location.href = 'index.html';
@@ -864,6 +890,7 @@ function loadChapter(idx, skipSave){
 function deleteChapter(idx){
   if(chapters.length<=1){toast('Хамгийн багадаа 1 бүлэг байх ёстой'); return;}
   if(!confirm(`"${chapters[idx].title}" бүлгийг устгах уу?`)) return;
+  const removedId = chapters[idx].id;
   const deletingOpenChapter = idx===currentChapter;
   chapters.splice(idx,1);
   if(deletingOpenChapter){
@@ -878,6 +905,7 @@ function deleteChapter(idx){
     renderChapters();
   }
   toast('Бүлэг устгагдлаа');
+  cloudDeleteChapter(removedId);
 }
 
 function saveCurrentChapter(){
@@ -934,6 +962,21 @@ function markUnsaved(){
   document.getElementById('savedDot').style.background='#f59e0b';
   document.getElementById('savedTxt').textContent='Хадгалагдаагүй...';
 }
+function markSaving(){
+  const dot=document.getElementById('savedDot');
+  const txt=document.getElementById('savedTxt');
+  if(dot) dot.style.background='#3b82f6';
+  if(txt) txt.textContent='Хадгалж байна...';
+}
+function markSaveError(err){
+  const dot=document.getElementById('savedDot');
+  const txt=document.getElementById('savedTxt');
+  const msg=(window.NBookAuth&&window.NBookAuth.mapError)?window.NBookAuth.mapError(err&&err.code):'Хадгалах үед алдаа гарлаа';
+  if(dot) dot.style.background='#ef4444';
+  if(txt) txt.textContent='Хадгалах үед алдаа гарлаа';
+  toast('⚠ '+msg);
+  console.error('NBook save error:', err);
+}
 function markSaved(){
   lastSavedTime = new Date();
   const h = lastSavedTime.getHours().toString().padStart(2,'0');
@@ -950,18 +993,44 @@ function scheduleSave(){
 function saveNow(){
   saveCurrentChapter();
   renderChapters();
-  markSaved();
+  saveToLibrary(); // async cloud sync — owns the saving/saved/error status indicator
 }
 
 function addChapter(){
   saveCurrentChapter();
   const n=chapters.length+1;
-  chapters.push({id:n,title:`${n}-р бүлэг`,content:'',words:0});
+  const newCh={id:uid(),title:`${n}-р бүлэг`,content:'',words:0};
+  chapters.push(newCh);
   currentChapter=chapters.length-1;
   renderChapters();
   loadChapter(currentChapter);
   document.getElementById('chapterTitleInput').focus();
   toast(`${n}-р бүлэг нэмэгдлээ`);
+  cloudSaveChapter(newCh, currentChapter);
+}
+
+// ══ CLOUD SYNC HELPERS (Firestore) ══
+async function cloudSaveChapter(ch, order){
+  if(!window.NBookUser || !window.NBookCurrentBookId || !window.NBookStore) return;
+  try{
+    await window.NBookStore.saveChapter(window.NBookUser.uid, window.NBookCurrentBookId, ch, order);
+  }catch(err){ markSaveError(err); }
+}
+async function cloudDeleteChapter(chapterId){
+  if(!window.NBookUser || !window.NBookCurrentBookId || !window.NBookStore) return;
+  try{
+    await window.NBookStore.deleteChapterDoc(window.NBookUser.uid, window.NBookCurrentBookId, chapterId);
+    await window.NBookStore.reorderChapters(window.NBookUser.uid, window.NBookCurrentBookId, chapters.map(c=>c.id));
+    await window.NBookStore.saveBookMeta(window.NBookUser.uid, window.NBookCurrentBookId, {
+      totalWords: chapters.reduce((s,c)=>s+c.words,0), chapterCount: chapters.length
+    });
+  }catch(err){ markSaveError(err); }
+}
+async function cloudResyncOrder(){
+  if(!window.NBookUser || !window.NBookCurrentBookId || !window.NBookStore) return;
+  try{
+    await window.NBookStore.reorderChapters(window.NBookUser.uid, window.NBookCurrentBookId, chapters.map(c=>c.id));
+  }catch(err){ markSaveError(err); }
 }
 
 // Toolbar
@@ -1378,6 +1447,7 @@ function saveBookSettings(){
   closeM('m-book-settings');
   toast('Тохиргоо хадгалагдлаа ✓');
   renderChapters();
+  saveToLibrary();
 }
 
 // ── PATCH updateStats: live-update the sidebar goal bar while typing ──
@@ -1460,13 +1530,22 @@ setTimeout(renderTplGrid, 300);
   }
 })();
 
-// ── LIBRARY DASHBOARD ──
-const LIBRARY_BOOKS = JSON.parse(localStorage.getItem('nbook_library')||'[]');
-
-function openLibrary(){
+// ── LIBRARY DASHBOARD (Firestore-backed) ──
+async function openLibrary(){
   const grid = document.getElementById('lib-grid');
   if(!grid) return;
-  const books = JSON.parse(localStorage.getItem('nbook_library')||'[]');
+  if(!window.NBookUser || !window.NBookStore){
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--ink-40)">Нэвтрээгүй байна</div>';
+    return;
+  }
+  grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--ink-40)">Ачааллаж байна...</div>';
+  let books;
+  try{
+    books = await window.NBookStore.listBooks(window.NBookUser.uid);
+  }catch(err){
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--ink-40)">'+(window.NBookAuth?window.NBookAuth.mapError(err.code):'Алдаа гарлаа')+'</div>';
+    return;
+  }
   if(books.length===0){
     grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--ink-40)">'
       +'<div style="font-size:32px;margin-bottom:12px">📚</div>'
@@ -1475,87 +1554,127 @@ function openLibrary(){
       +'</div>';
     return;
   }
-  grid.innerHTML = books.map((b,i)=>'<div class="lib-card">'
+  grid.innerHTML = books.map((b)=>'<div class="lib-card">'
     +'<div class="lib-card-header" style="background:linear-gradient(135deg,#1e3a5f,#2563eb)">'
-    +'<span style="font-size:28px">'+(b.icon||'📖')+'</span>'
-    +'<div class="lib-card-pct">'+Math.round((b.words||0)/((b.targetWords||50000)/100))+'%</div>'
+    +'<span style="font-size:28px">📖</span>'
+    +'<div class="lib-card-pct">'+Math.round((b.totalWords||0)/(50000/100))+'%</div>'
     +'</div>'
     +'<div class="lib-card-body">'
-    +'<div class="lib-card-genre">'+b.genre+'</div>'
-    +'<div class="lib-card-title">'+b.title+'</div>'
-    +'<div class="lib-card-meta">'+b.chapters+' бүлэг · '+(b.words||0).toLocaleString()+' үг</div>'
-    +'<div class="lib-prog-bar"><div class="lib-prog-fill" style="width:'+Math.min(100,Math.round((b.words||0)/500*100))+'%"></div></div>'
+    +'<div class="lib-card-genre">'+(b.genre||'')+'</div>'
+    +'<div class="lib-card-title">'+(b.title||'Нэргүй ном')+'</div>'
+    +'<div class="lib-card-meta">'+(b.chapterCount||0)+' бүлэг · '+(b.totalWords||0).toLocaleString()+' үг</div>'
+    +'<div class="lib-prog-bar"><div class="lib-prog-fill" style="width:'+Math.min(100,Math.round((b.totalWords||0)/500*100))+'%"></div></div>'
     +'<div style="display:flex;gap:6px;margin-top:10px">'
-    +'<button onclick="loadLibraryBook('+i+')" style="flex:1;padding:7px;background:var(--blue);border:none;color:#fff;border-radius:6px;font-size:12px;cursor:pointer;font-family:var(--sans)">Нээх →</button>'
-    +'<button onclick="deleteLibraryBook('+i+')" style="width:32px;padding:7px;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:11px;cursor:pointer;color:var(--ink-40)" title="Устгах">✕</button>'
+    +'<button onclick="loadLibraryBook(\''+b.id+'\')" style="flex:1;padding:7px;background:var(--blue);border:none;color:#fff;border-radius:6px;font-size:12px;cursor:pointer;font-family:var(--sans)">Нээх →</button>'
+    +'<button onclick="deleteLibraryBook(\''+b.id+'\')" style="width:32px;padding:7px;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:11px;cursor:pointer;color:var(--ink-40)" title="Устгах">✕</button>'
     +'</div>'
     +'</div>'
     +'</div>').join('');
 }
 
-function loadLibraryBook(idx){
-  const books = JSON.parse(localStorage.getItem('nbook_library')||'[]');
-  const b = books[idx];
-  if(!b) return;
-  chapters = b.chapterData || [{id:1,title:'Нэгдүгээр бүлэг',content:'',words:0}];
-  currentChapter = 0;
-  bookSettings.title = b.title;
-  bookSettings.genre = b.genre;
-  closeM('m-library');
-  renderChapters();
-  loadChapter(0, true); // don't let the previous book's on-screen content bleed into this one
-  openEditor();
-  toast('📖 "'+b.title+'" нэмэгдлээ');
+async function loadLibraryBook(bookId){
+  if(!window.NBookUser || !window.NBookStore) return;
+  if(bookId === window.NBookCurrentBookId){ closeM('m-library'); return; }
+  await saveToLibrary(); // persist whatever is currently open before switching away from it
+  try{
+    const books = await window.NBookStore.listBooks(window.NBookUser.uid);
+    const b = books.find(x=>x.id===bookId);
+    if(!b){ toast('Ном олдсонгүй'); return; }
+    let loaded = await window.NBookStore.listChapters(window.NBookUser.uid, bookId);
+    if(loaded.length===0) loaded=[{id:uid(),title:'Нэгдүгээр бүлэг',content:'',words:0}];
+    chapters = loaded;
+    currentChapter = 0;
+    bookSettings = { title:b.title, author:b.author, genre:b.genre, goal:b.goal||500, description:b.description||'' };
+    window.NBookCurrentBookId = bookId;
+    localStorage.setItem('nbook_current_book_'+window.NBookUser.uid, bookId);
+    closeM('m-library');
+    renderChapters();
+    loadChapter(0, true); // don't let the previous book's on-screen content bleed into this one
+    openEditor();
+    toast('📖 "'+b.title+'" нээгдлээ');
+  }catch(err){
+    toast('⚠ '+(window.NBookAuth?window.NBookAuth.mapError(err.code):'Ном ачаалахад алдаа гарлаа'));
+  }
 }
 
-function deleteLibraryBook(idx){
-  if(!confirm('Энэ номыг устгах уу?')) return;
-  const books = JSON.parse(localStorage.getItem('nbook_library')||'[]');
-  books.splice(idx,1);
-  localStorage.setItem('nbook_library', JSON.stringify(books));
-  openLibrary();
-  toast('Ном устгагдлаа');
+async function deleteLibraryBook(bookId){
+  if(!confirm('Энэ номыг бүрмөсөн устгах уу? Энэ үйлдлийг буцаах боломжгүй.')) return;
+  if(!window.NBookUser || !window.NBookStore) return;
+  try{
+    await window.NBookStore.deleteBook(window.NBookUser.uid, bookId);
+    const wasCurrent = window.NBookCurrentBookId === bookId;
+    if(wasCurrent){
+      localStorage.removeItem('nbook_current_book_'+window.NBookUser.uid);
+      window.NBookCurrentBookId = null;
+    }
+    toast('Ном устгагдлаа');
+    openLibrary();
+    if(wasCurrent){
+      // The book that was just open in the editor no longer exists — reboot into
+      // whatever book is now current, instead of leaving the editor writing into a
+      // deleted book id (a save would silently resurrect it under Firestore's merge).
+      closeM('m-library');
+      await bootWithUser(window.NBookUser);
+    }
+  }catch(err){
+    toast('⚠ '+(window.NBookAuth?window.NBookAuth.mapError(err.code):'Устгахад алдаа гарлаа'));
+  }
 }
 
-function saveToLibrary(){
+async function saveToLibrary(){
   saveCurrentChapter();
-  const books = JSON.parse(localStorage.getItem('nbook_library')||'[]');
-  const totalW = chapters.reduce((s,c)=>s+c.words,0);
-  const existing = books.findIndex(b=>b.title===bookSettings.title);
-  const entry = {
-    title: bookSettings.title,
-    genre: bookSettings.genre,
-    icon: '📖',
-    words: totalW,
-    chapters: chapters.length,
-    targetWords: 50000,
-    chapterData: chapters,
-    updatedAt: new Date().toISOString()
-  };
-  if(existing>=0) books[existing]=entry;
-  else books.unshift(entry);
-  localStorage.setItem('nbook_library', JSON.stringify(books));
-  toast('📚 Номын санд хадгалагдлаа ✓');
+  if(!window.NBookUser || !window.NBookCurrentBookId || !window.NBookStore) return;
+  markSaving();
+  try{
+    await window.NBookStore.saveChapter(window.NBookUser.uid, window.NBookCurrentBookId, chapters[currentChapter], currentChapter);
+    await window.NBookStore.saveBookMeta(window.NBookUser.uid, window.NBookCurrentBookId, {
+      title: bookSettings.title, author: bookSettings.author, genre: bookSettings.genre,
+      goal: bookSettings.goal, description: bookSettings.description,
+      totalWords: chapters.reduce((s,c)=>s+c.words,0), chapterCount: chapters.length
+    });
+    markSaved();
+  }catch(err){
+    markSaveError(err);
+  }
 }
 
-function newBook(){
+async function newBook(){
   if(!confirm('Шинэ ном эхлэх үү? Одоогийн ном хадгалагдана.')) return;
-  saveToLibrary();
-  chapters = [{id:1,title:'Нэгдүгээр бүлэг',content:'',words:0},{id:2,title:'Хоёрдугаар бүлэг',content:'',words:0}];
-  currentChapter=0; todayWords=0;
-  bookSettings={title:'Шинэ ном',author:'Зохиолч нэр',genre:'Роман',goal:500,description:''};
-  renderChapters(); loadChapter(0, true);
-  const t=document.querySelector('.ed-book-title');
-  if(t) t.innerHTML='N<span style="color:#60a5fa;font-style:italic">Book</span> — Шинэ ном';
-  toast('✦ Шинэ ном эхэллээ!');
+  if(!window.NBookUser || !window.NBookStore){ toast('Нэвтрээгүй байна'); return; }
+  await saveToLibrary();
+  const meta = {title:'Шинэ ном',author:'Зохиолч нэр',genre:'Роман',goal:500,description:''};
+  markSaving();
+  try{
+    const newId = await window.NBookStore.createBook(window.NBookUser.uid, meta);
+    const defaults = [
+      {id:uid(), title:'Нэгдүгээр бүлэг', content:'', words:0},
+      {id:uid(), title:'Хоёрдугаар бүлэг', content:'', words:0}
+    ];
+    for(let i=0;i<defaults.length;i++) await window.NBookStore.saveChapter(window.NBookUser.uid, newId, defaults[i], i);
+    await window.NBookStore.saveBookMeta(window.NBookUser.uid, newId, {totalWords:0, chapterCount:defaults.length});
+    window.NBookCurrentBookId = newId;
+    localStorage.setItem('nbook_current_book_'+window.NBookUser.uid, newId);
+    chapters = defaults; currentChapter=0; todayWords=0;
+    bookSettings = meta;
+    renderChapters(); loadChapter(0, true);
+    markSaved();
+    const t=document.querySelector('.ed-book-title');
+    if(t) t.innerHTML='N<span style="color:#60a5fa;font-style:italic">Book</span> — Шинэ ном';
+    toast('✦ Шинэ ном эхэллээ!');
+  }catch(err){
+    markSaveError(err);
+  }
 }
 
-// Patch saveNow to also save to library
-const _origSaveNow = saveNow;
-saveNow = function(){
-  _origSaveNow();
-  saveToLibrary();
-};
+// ══ AUTH: LOGOUT ══
+async function doLogout(){
+  try{
+    await window.NBookAuth.logOut();
+    window.location.href = 'index.html';
+  }catch(err){
+    toast('⚠ Гарахад алдаа гарлаа');
+  }
+}
 
 
 
@@ -1717,6 +1836,7 @@ function enableChapterDragDrop(){
       else if(dragIdx > currentChapter && idx <= currentChapter) currentChapter++;
       renderChapters();
       toast('Бүлгийн дараалал өөрчлөгдлөө ✓');
+      cloudResyncOrder();
       dragIdx = null;
     });
   });
@@ -1746,22 +1866,6 @@ document.addEventListener('dblclick', (e)=>{
   }
 });
 
-// ── AUTO-LOAD library on startup ──
-window.addEventListener('load', ()=>{
-  try{
-    const books = JSON.parse(localStorage.getItem('nbook_library') || '[]');
-    if(books.length > 0){
-      // Show a hint that library has books
-      setTimeout(()=>{
-        const last = books[0];
-        if(last && last.chapterData){
-          console.log('Last saved book:', last.title);
-        }
-      }, 500);
-    }
-  }catch(err){}
-});
-
 // ── FIX: ensure editor tools work even when nav is empty ──
 window.addEventListener('error', (e)=>{
   // Silent — prevent any uncaught errors from breaking UX
@@ -1774,10 +1878,13 @@ window.addEventListener('error', (e)=>{
 // ══════════════════════════════════════════
 
 // ── 1. RESEARCH NOTES (Characters, Places, Notes) ──
-let notes = JSON.parse(localStorage.getItem('nbook_notes') || '{"characters":[],"places":[],"notes":[]}');
+// Loaded per-user once auth resolves (see bootWithUser) so notes never leak across accounts
+// that share a browser.
+let notes = {characters:[],places:[],notes:[]};
 
 function saveNotes(){
-  localStorage.setItem('nbook_notes', JSON.stringify(notes));
+  if(!window.NBookUser) return;
+  localStorage.setItem('nbook_notes_'+window.NBookUser.uid, JSON.stringify(notes));
 }
 
 function openNotesPanel(){
@@ -1957,7 +2064,7 @@ function injectPomoMini(){
 // ── 4. VERSION HISTORY / SNAPSHOTS ──
 function saveSnapshot(){
   if(typeof saveCurrentChapter==='function') saveCurrentChapter();
-  const snapshots = JSON.parse(localStorage.getItem('nbook_snapshots') || '[]');
+  const snapshots = JSON.parse(localStorage.getItem(snapKey()) || '[]');
   snapshots.unshift({
     timestamp: new Date().toISOString(),
     title: bookSettings?.title || 'Ном',
@@ -1966,7 +2073,7 @@ function saveSnapshot(){
   });
   // Keep only last 20 snapshots
   while(snapshots.length > 20) snapshots.pop();
-  localStorage.setItem('nbook_snapshots', JSON.stringify(snapshots));
+  localStorage.setItem(snapKey(), JSON.stringify(snapshots));
   toast('📸 Хувилбар хадгалагдлаа');
   renderSnapshots();
 }
@@ -1979,7 +2086,7 @@ function openHistory(){
 function renderSnapshots(){
   const list = document.getElementById('snap-list');
   if(!list) return;
-  const snapshots = JSON.parse(localStorage.getItem('nbook_snapshots') || '[]');
+  const snapshots = JSON.parse(localStorage.getItem(snapKey()) || '[]');
   if(snapshots.length === 0){
     list.innerHTML = '<div style="padding:30px;text-align:center;color:var(--ink-40);font-size:13px">Хувилбар хадгалаагүй байна.<br>"Хувилбар хадгалах" товч дар.</div>';
     return;
@@ -2003,7 +2110,7 @@ function renderSnapshots(){
 function restoreSnapshot(i){
   if(!confirm('Энэ хувилбар руу буцах уу? Одоогийн ажил автоматаар хадгалагдана.')) return;
   saveSnapshot(); // back up current first
-  const snapshots = JSON.parse(localStorage.getItem('nbook_snapshots') || '[]');
+  const snapshots = JSON.parse(localStorage.getItem(snapKey()) || '[]');
   const s = snapshots[i];
   if(!s) return;
   chapters = s.chapters;
@@ -2016,9 +2123,9 @@ function restoreSnapshot(i){
 
 function deleteSnapshot(i){
   if(!confirm('Устгах уу?')) return;
-  const snapshots = JSON.parse(localStorage.getItem('nbook_snapshots') || '[]');
+  const snapshots = JSON.parse(localStorage.getItem(snapKey()) || '[]');
   snapshots.splice(i,1);
-  localStorage.setItem('nbook_snapshots', JSON.stringify(snapshots));
+  localStorage.setItem(snapKey(), JSON.stringify(snapshots));
   renderSnapshots();
 }
 
@@ -2193,14 +2300,14 @@ function statRow(label, val){
 // ══ WRITING STREAK & PROGRESS CHART ══
 function recordDailyProgress(){
   const today = new Date().toISOString().slice(0,10);
-  let log = JSON.parse(localStorage.getItem('nbook_daily') || '{}');
+  let log = JSON.parse(localStorage.getItem(dailyKey()) || '{}');
   const totalNow = chapters.reduce((a,c)=>a+c.words,0);
   log[today] = totalNow;
-  localStorage.setItem('nbook_daily', JSON.stringify(log));
+  localStorage.setItem(dailyKey(), JSON.stringify(log));
 }
 
 function getStreak(){
-  const log = JSON.parse(localStorage.getItem('nbook_daily') || '{}');
+  const log = JSON.parse(localStorage.getItem(dailyKey()) || '{}');
   const days = Object.keys(log).sort();
   let streak = 0;
   let d = new Date();
@@ -2214,7 +2321,7 @@ function getStreak(){
 
 function openProgress(){
   recordDailyProgress();
-  const log = JSON.parse(localStorage.getItem('nbook_daily') || '{}');
+  const log = JSON.parse(localStorage.getItem(dailyKey()) || '{}');
   const streak = getStreak();
   document.getElementById('streak-num').textContent = streak;
   // Last 14 days bar chart
@@ -2483,39 +2590,98 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight){
 }
 
 
-// ── On load: apply template from landing page or init default ──
-(function(){
-  const savedTpl = localStorage.getItem('nbook_selected_tpl');
-  if(savedTpl !== null){
-    localStorage.removeItem('nbook_selected_tpl');
-    const idx = parseInt(savedTpl, 10);
-    if(!isNaN(idx) && idx >= 0 && idx < TEMPLATES.length){
-      const t = TEMPLATES[idx];
-      chapters = [
-        ...t.chapters.map((c,i)=>({id:i+1, title:c, content:i===0?t.content:'', words:i===0?countWords(t.content):0})),
-        {id:t.chapters.length+1, title:'Шинэ бүлэг', content:'', words:0}
-      ];
-      currentChapter = 0;
-      bookSettings = { title:t.title, author:'Зохиолч нэр', genre:t.genre||'Роман', goal:500, description:t.desc||'' };
-      window.addEventListener('load', ()=>{
-        const ttl = document.querySelector('.ed-book-title');
-        if(ttl) ttl.innerHTML = 'N<span style="color:#60a5fa;font-style:italic">Book</span> — ' + t.title;
-        renderChapters();
-        loadChapter(0);
+// ══ AUTH-GATED CLOUD BOOTSTRAP ══
+// Nothing in this file is shown (see #editor-app / #authGate in the markup) until a signed-in
+// user's book has actually loaded from Firestore. No user → straight back to the landing page.
+async function bootWithUser(user){
+  window.NBookUser = user;
+  const store = window.NBookStore;
+  const emailEl = document.getElementById('toolsMenuUserEmail');
+  if(emailEl) emailEl.textContent = '👤 ' + (user.displayName || user.email || '');
+
+  // Per-user local-only features (notes, snapshots) load now that we know who's signed in.
+  notes = JSON.parse(localStorage.getItem('nbook_notes_'+user.uid) || '{"characters":[],"places":[],"notes":[]}');
+
+  try{
+    // Came here from "Энэ template-аар эхлэх" on the landing page — create that book now.
+    const savedTpl = localStorage.getItem('nbook_selected_tpl');
+    if(savedTpl !== null){
+      localStorage.removeItem('nbook_selected_tpl');
+      const idx = parseInt(savedTpl, 10);
+      if(!isNaN(idx) && idx>=0 && idx<TEMPLATES.length){
+        const t = TEMPLATES[idx];
+        const tplChapters = [
+          ...t.chapters.map((c,i)=>({id:uid(), title:c, content:i===0?t.content:'', words:i===0?countWords(t.content):0})),
+          {id:uid(), title:'Шинэ бүлэг', content:'', words:0}
+        ];
+        const meta = { title:t.title, author:'Зохиолч нэр', genre:t.genre||'Роман', goal:500, description:t.desc||'' };
+        const bookId = await store.createBook(user.uid, meta);
+        for(let i=0;i<tplChapters.length;i++) await store.saveChapter(user.uid, bookId, tplChapters[i], i);
+        await store.saveBookMeta(user.uid, bookId, { totalWords: tplChapters.reduce((s,c)=>s+c.words,0), chapterCount: tplChapters.length });
+        window.NBookCurrentBookId = bookId;
+        localStorage.setItem('nbook_current_book_'+user.uid, bookId);
+        chapters = tplChapters; currentChapter = 0; bookSettings = meta;
+        renderChapters(); loadChapter(0, true); markSaved();
         toast('✦ "' + t.title + '" template ашигласан!');
         openEditor();
-      }, {once:true});
+        return;
+      }
+    }
+
+    // Otherwise: reopen whichever book was open last, or the most recently updated one,
+    // or — for a brand-new account — create a starter book so the editor isn't empty.
+    const store2 = store;
+    let books = await store2.listBooks(user.uid);
+    const rememberedId = localStorage.getItem('nbook_current_book_'+user.uid);
+    let book = rememberedId ? books.find(b=>b.id===rememberedId) : null;
+    if(!book && books.length>0) book = books[0];
+    if(!book){
+      const meta = {title:'Миний ном', author:'Зохиолч нэр', genre:'Роман', goal:500, description:''};
+      const defaults = defaultChapterSet();
+      const newId = await store2.createBook(user.uid, meta);
+      for(let i=0;i<defaults.length;i++) await store2.saveChapter(user.uid, newId, defaults[i], i);
+      await store2.saveBookMeta(user.uid, newId, { totalWords:0, chapterCount:defaults.length });
+      book = { id:newId, ...meta, totalWords:0, chapterCount:defaults.length };
+    }
+
+    window.NBookCurrentBookId = book.id;
+    localStorage.setItem('nbook_current_book_'+user.uid, book.id);
+    bookSettings = { title:book.title, author:book.author, genre:book.genre, goal:book.goal||500, description:book.description||'' };
+    let loadedChapters = await store2.listChapters(user.uid, book.id);
+    if(loadedChapters.length===0){
+      loadedChapters = defaultChapterSet();
+      for(let i=0;i<loadedChapters.length;i++) await store2.saveChapter(user.uid, book.id, loadedChapters[i], i);
+    }
+    chapters = loadedChapters;
+    currentChapter = 0;
+    renderChapters(); loadChapter(0, true); markSaved();
+    const ttl = document.querySelector('.ed-book-title');
+    if(ttl) ttl.innerHTML = 'N<span style="color:#60a5fa;font-style:italic">Book</span> — ' + (book.title||'Миний ном');
+    openEditor();
+  }catch(err){
+    console.error('NBook: cloud boot failed —', err);
+    toast('⚠ Ном ачаалахад алдаа гарлаа: ' + (window.NBookAuth?window.NBookAuth.mapError(err.code):err.message));
+    // Fail open into a local-only session rather than leaving the user stuck on the loading screen.
+    chapters = defaultChapterSet(); currentChapter = 0;
+    renderChapters(); loadChapter(0, true); markSaved();
+    openEditor();
+  }
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  if(!window.NBookAuth){
+    // Firebase failed to load at all (e.g. blocked script) — don't strand the user on a spinner.
+    window.location.href = 'index.html';
+    return;
+  }
+  window.NBookAuth.onAuthChange(user=>{
+    if(!user){
+      window.location.href = 'index.html?auth=required';
       return;
     }
-  }
-  // Default: render initial chapters on DOM ready
-  document.addEventListener('DOMContentLoaded', ()=>{
-    renderChapters();
-    loadChapter(0);
-    markSaved();
-    openEditor();
+    bootWithUser(user);
   });
-})();
+});
 </script>
 </body>
 </html>
