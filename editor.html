@@ -9,6 +9,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <script type="module" src="js/auth.js"></script>
 <script type="module" src="js/store.js"></script>
+<script type="module" src="js/storage.js"></script>
 <style>
 body { overflow: hidden; }
 
@@ -102,6 +103,7 @@ body { overflow: hidden; }
           <div class="tools-menu-item" onclick="openHistory();closeToolsMenu()">🕐 Хувилбарын түүх <span class="kbd">Ctrl+H</span></div>
           <div class="tools-menu-item" onclick="openLibrary();openM('m-library');closeToolsMenu()">📚 Номын сан</div>
           <div class="tools-menu-item" onclick="openBookSettingsModal();closeToolsMenu()">⚙ Номын тохиргоо</div>
+          <div class="tools-menu-item" onclick="openPageSettingsModal();closeToolsMenu()">📐 Хуудасны тохиргоо</div>
           <div class="tools-menu-item" onclick="newBook();closeToolsMenu()">＋ Шинэ ном эхлэх</div>
           <div class="tools-menu-sep"></div>
           <div class="tools-menu-item" style="cursor:default" id="toolsMenuUserEmail">👤 —</div>
@@ -152,33 +154,71 @@ body { overflow: hidden; }
           <option value="h3">Гарчиг 2</option>
           <option value="blockquote">Иш таталт</option>
         </select>
+        <select class="tb-select" id="tbFontFamily" title="Фонт" onchange="applyFontFamily(this.value)">
+          <option value="Lora">Lora</option>
+          <option value="Georgia">Georgia</option>
+          <option value="DM Sans">DM Sans</option>
+          <option value="Courier New">Courier New</option>
+          <option value="Times New Roman">Times New Roman</option>
+        </select>
+        <input class="tb-select" id="tbFontSize" type="number" min="8" max="72" value="16" style="width:48px" title="Үсгийн хэмжээ" onchange="applyFontSize(this.value)">
         <div class="tb-sep"></div>
-        <button class="tb-btn" title="Тод" onclick="fmt('bold')"><b>B</b></button>
-        <button class="tb-btn" title="Налуу" onclick="fmt('italic')"><i>I</i></button>
-        <button class="tb-btn" title="Доогуур зур" onclick="fmt('underline')"><u>U</u></button>
+        <button class="tb-btn" title="Тод (Ctrl+B)" onclick="fmt('bold')"><b>B</b></button>
+        <button class="tb-btn" title="Налуу (Ctrl+I)" onclick="fmt('italic')"><i>I</i></button>
+        <button class="tb-btn" title="Доогуур зур (Ctrl+U)" onclick="fmt('underline')"><u>U</u></button>
+        <label class="tb-btn" title="Бичвэрийн өнгө" style="position:relative;padding:0">
+          <span style="pointer-events:none">A</span>
+          <input type="color" id="tbTextColor" value="#0b0f1a" oninput="applyTextColor(this.value)" style="position:absolute;inset:0;opacity:0;cursor:pointer">
+        </label>
+        <label class="tb-btn" title="Онцлох (highlight)" style="position:relative;padding:0">
+          <span style="pointer-events:none;background:#fef08a;border-radius:2px">H</span>
+          <input type="color" id="tbHighlight" value="#fef08a" oninput="applyHighlight(this.value)" style="position:absolute;inset:0;opacity:0;cursor:pointer">
+        </label>
         <div class="tb-sep"></div>
         <button class="tb-btn" title="Зүүн" onclick="fmt('justifyLeft')">≡</button>
         <button class="tb-btn" title="Төв" onclick="fmt('justifyCenter')">≡</button>
         <button class="tb-btn" title="Баруун" onclick="fmt('justifyRight')">≡</button>
+        <button class="tb-btn" title="Тэгшлэх (justify)" onclick="fmt('justifyFull')">☰</button>
         <div class="tb-sep"></div>
-        <button class="tb-btn" title="Буцаах" onclick="fmt('undo')">↩</button>
-        <button class="tb-btn" title="Давтах" onclick="fmt('redo')">↪</button>
+        <button class="tb-btn" title="Догол мөр багасгах" onclick="indentSelection(-1)">⇤</button>
+        <button class="tb-btn" title="Догол мөр нэмэх" onclick="indentSelection(1)">⇥</button>
+        <select class="tb-select" id="tbLineSpacing" title="Мөр хоорондын зай" onchange="applyLineSpacing(this.value)">
+          <option value="">Мөрийн зай</option>
+          <option value="1">1.0</option>
+          <option value="1.5">1.5</option>
+          <option value="1.95">1.95</option>
+          <option value="2.5">2.5</option>
+        </select>
+        <select class="tb-select" id="tbParaSpacing" title="Догол мөрийн зай" onchange="applyParaSpacing(this.value)">
+          <option value="">Догол зай</option>
+          <option value="0">Байхгүй</option>
+          <option value="0.5em">Жижиг</option>
+          <option value="1em">Дунд</option>
+          <option value="1.6em">Том</option>
+        </select>
         <div class="tb-sep"></div>
         <button class="tb-btn" title="Жагсаалт" onclick="fmt('insertUnorderedList')">•</button>
         <button class="tb-btn" title="Дугаарлалт" onclick="fmt('insertOrderedList')">1.</button>
+        <div class="tb-sep"></div>
+        <button class="tb-btn" title="Зураг оруулах" onclick="document.getElementById('imgFileInput').click()">🖼</button>
+        <input type="file" id="imgFileInput" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none" onchange="handleImageFileSelect(this.files);this.value=''">
+        <button class="tb-btn" title="Хайх & Солих (Ctrl+F)" onclick="openM('m-find')">⌕</button>
+        <div class="tb-sep"></div>
+        <button class="tb-btn" title="Буцаах (Ctrl+Z)" onclick="fmt('undo')">↩</button>
+        <button class="tb-btn" title="Давтах (Ctrl+Y)" onclick="fmt('redo')">↪</button>
       </div>
 
       <!-- Writing area -->
-      <div class="ed-writing">
-        <div class="ed-page">
+      <div class="ed-writing" id="edWriting">
+        <div class="ed-doc-header">
           <input class="ed-chapter-title-input" id="chapterTitleInput" placeholder="Бүлгийн гарчиг..." oninput="updateChapterTitle(this.value)">
           <div class="ed-chapter-meta">
             <span id="chapterWordCount">0 үг</span>
             <span id="chapterReadTime">0 мин уншлага</span>
+            <span id="pageCountLbl">1 хуудас</span>
           </div>
-          <div class="ed-content" id="editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Бүлгийн эхийн текст"
-            data-placeholder="Энд бүлгийн эхний догол мөрөө бичиж эхэлнэ үү..."></div>
         </div>
+        <div class="ed-pages-flow" id="editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Бүлгийн эхийн текст"></div>
       </div>
 
       <!-- Statusbar -->
@@ -187,7 +227,19 @@ body { overflow: hidden; }
         <span class="ed-status-item">Тэмдэгт: <span id="sb-chars">0</span></span>
         <span class="ed-status-item">⏱ <span id="sb-read">0</span> мин уншлага</span>
         <span class="ed-status-item">📑 Бүлэг <span id="sb-chapter">1</span></span>
-        <span class="ed-status-item" style="margin-left:auto;color:var(--green)" id="sb-autosave">● Автоматаар хадгалагдана</span>
+        <div class="ed-zoom-controls" style="margin-left:auto;display:flex;align-items:center;gap:4px">
+          <button class="tb-btn" style="width:22px;height:22px;font-size:12px" title="Жижигрүүлэх" onclick="stepZoom(-1)">−</button>
+          <select id="zoomSelect" style="height:22px;border:1px solid var(--border);border-radius:4px;font-size:11px;background:transparent;color:var(--ink-60)" onchange="setZoom(parseFloat(this.value))">
+            <option value="0.5">50%</option>
+            <option value="0.75">75%</option>
+            <option value="1" selected>100%</option>
+            <option value="1.25">125%</option>
+            <option value="fitw">Fit width</option>
+            <option value="fitp">Fit page</option>
+          </select>
+          <button class="tb-btn" style="width:22px;height:22px;font-size:12px" title="Томруулах" onclick="stepZoom(1)">+</button>
+        </div>
+        <span class="ed-status-item" style="color:var(--green)" id="sb-autosave">● Автоматаар хадгалагдана</span>
       </div>
     </div>
 
@@ -298,6 +350,83 @@ body { overflow: hidden; }
     <div class="form-group"><label>Өдрийн зорилго (үг)</label><input type="number" class="form-input" id="bs-goal" placeholder="500" min="100" max="10000"></div>
     <div class="form-group"><label>Тайлбар</label><textarea class="form-input" id="bs-desc" rows="3" placeholder="Номын товч тайлбар..."></textarea></div>
     <button class="form-btn" onclick="saveBookSettings()">Хадгалах ✓</button>
+  </div>
+</div>
+
+<!-- PAGE SETTINGS MODAL -->
+<div class="modal" id="m-page-settings">
+  <div class="modal-box" style="max-width:460px">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-page-settings')">✕</button>
+    <h3 class="modal-title">Хуудасны тохиргоо</h3>
+    <p class="modal-sub">Энэ ном даяар хэрэглэгдэнэ — PDF export-д мөн адил хэрэглэгдэнэ</p>
+    <div class="form-group">
+      <label>Хуудасны хэмжээ</label>
+      <select class="form-input" id="ps-size" onchange="onPageSizeChange()">
+        <option value="A4">A4 (210 × 297 мм)</option>
+        <option value="A5">A5 (148 × 210 мм)</option>
+        <option value="B5">B5 (176 × 250 мм)</option>
+        <option value="Letter">Letter (216 × 279 мм)</option>
+        <option value="custom">Custom…</option>
+      </select>
+    </div>
+    <div class="form-group" id="ps-custom-wrap" style="display:none">
+      <label>Custom хэмжээ (мм)</label>
+      <div style="display:flex;gap:8px">
+        <input type="number" class="form-input" id="ps-custom-w" placeholder="Өргөн" min="60" max="600">
+        <input type="number" class="form-input" id="ps-custom-h" placeholder="Өндөр" min="60" max="600">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Чиглэл</label>
+      <select class="form-input" id="ps-orientation">
+        <option value="portrait">Босоо (Portrait)</option>
+        <option value="landscape">Хэвтээ (Landscape)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Захын зай (мм) — дээд / доод / зүүн / баруун</label>
+      <div style="display:flex;gap:6px">
+        <input type="number" class="form-input" id="ps-mt" placeholder="25" min="0" max="80">
+        <input type="number" class="form-input" id="ps-mb" placeholder="25" min="0" max="80">
+        <input type="number" class="form-input" id="ps-ml" placeholder="25" min="0" max="80">
+        <input type="number" class="form-input" id="ps-mr" placeholder="25" min="0" max="80">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Мөр хоорондын зай</label>
+      <select class="form-input" id="ps-lineheight">
+        <option value="1.4">1.4</option>
+        <option value="1.6">1.6</option>
+        <option value="1.95">1.95 (үндсэн)</option>
+        <option value="2.2">2.2</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Догол мөр хоорондын зай</label>
+      <select class="form-input" id="ps-paragap">
+        <option value="0">Байхгүй</option>
+        <option value="0.5em">Жижиг</option>
+        <option value="1em">Дунд (үндсэн)</option>
+        <option value="1.6em">Том</option>
+      </select>
+    </div>
+    <div class="form-group" style="display:flex;gap:20px">
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-80);cursor:pointer">
+        <input type="checkbox" id="ps-header" style="width:auto"> Header харуулах
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-80);cursor:pointer">
+        <input type="checkbox" id="ps-footer" style="width:auto"> Footer харуулах
+      </label>
+    </div>
+    <div class="form-group">
+      <label>Хуудасны дугаарлалт</label>
+      <select class="form-input" id="ps-numbering">
+        <option value="none">Дугаарлахгүй</option>
+        <option value="bottom-center">Доод, төвд</option>
+        <option value="bottom-right">Доод, баруунд</option>
+      </select>
+    </div>
+    <button class="form-btn" onclick="savePageSettings()">Хадгалах ✓</button>
   </div>
 </div>
 
@@ -448,7 +577,7 @@ body { overflow: hidden; }
   <div class="modal-box" style="max-width:440px">
     <button class="modal-close" aria-label="Хаах" onclick="closeM('m-appearance')">✕</button>
     <h3 class="modal-title">🅰 Харагдацын тохиргоо</h3>
-    <p class="modal-sub">Бичих орчныг тохь тухтай болго</p>
+    <p class="modal-sub">Үндсэн фонт (энэ төхөөрөмж дээр л хадгалагдана) — хуудасны хэмжээ, зай зэргийг Хуудасны тохиргооноос тохируулна уу</p>
     <div class="form-group">
       <label>Фонт</label>
       <select class="form-input" id="ap-font" onchange="updatePref('fontFamily', this.value)">
@@ -459,17 +588,10 @@ body { overflow: hidden; }
       </select>
     </div>
     <div class="form-group">
-      <label>Үсгийн хэмжээ: <span id="ap-fontsize-val">16px</span></label>
+      <label>Үндсэн үсгийн хэмжээ: <span id="ap-fontsize-val">16px</span></label>
       <input type="range" class="ap-slider" id="ap-fontsize" min="13" max="26" value="16" oninput="updatePref('fontSize', parseInt(this.value), 'ap-fontsize-val', 'px')">
     </div>
-    <div class="form-group">
-      <label>Мөр хоорондын зай: <span id="ap-lineheight-val">1.85</span></label>
-      <input type="range" class="ap-slider" id="ap-lineheight" min="120" max="250" value="185" oninput="updatePref('lineHeight', parseInt(this.value)/100, 'ap-lineheight-val', '')">
-    </div>
-    <div class="form-group">
-      <label>Бичих талбарын өргөн: <span id="ap-width-val">680px</span></label>
-      <input type="range" class="ap-slider" id="ap-width" min="500" max="900" value="680" oninput="updatePref('width', parseInt(this.value), 'ap-width-val', 'px')">
-    </div>
+    <button class="form-btn-outline" style="width:100%" onclick="closeM('m-appearance');openPageSettingsModal()">📐 Хуудасны тохиргоо руу очих</button>
   </div>
 </div>
 
@@ -675,28 +797,43 @@ function buildBookHTML(title, author){
 }
 
 function exportAsPDF(title, author){
-  // Open print-ready window → user can "Save as PDF"
-  const w = window.open('', '_blank');
+  // Open a print-ready window configured with the SAME page size/margins/typography as the
+  // live editor (pageSetup + editorPrefs) so the browser's print pagination lands on very
+  // close to the same page breaks the user sees while writing — the user then "Save as PDF"
+  // from the native print dialog. Images are already real <img src="https://firebasestorage
+  // .../..."> URLs in the saved HTML, so they render in the print window with no extra work.
+  const dims = getPageDims();
+  const fontMap = {'Lora':"'Lora', Georgia, serif",'DM Sans':"'DM Sans', sans-serif",'Georgia':"Georgia, serif",'Courier':"'Courier New', monospace"};
+  const fontFamily = (typeof editorPrefs!=='undefined') ? editorPrefs.fontFamily : 'Lora';
+  const fontCss = fontMap[fontFamily] || fontMap['Lora'];
+  const fontSize = (typeof editorPrefs!=='undefined' && editorPrefs.fontSize) ? editorPrefs.fontSize : 16;
+  const lineHeight = (typeof pageSetup!=='undefined' && pageSetup.lineHeight) ? pageSetup.lineHeight : 1.95;
+  const paraGap = (typeof pageSetup!=='undefined' && pageSetup.paraGap) ? pageSetup.paraGap : '1em';
+  const mt = pageSetup.marginTop, mb = pageSetup.marginBottom, ml = pageSetup.marginLeft, mr = pageSetup.marginRight;
+  const printWin = window.open('', '_blank');
   const body = buildBookHTML(title, author);
-  w.document.write(`
+  printWin.document.write(`
     <html><head><meta charset="utf-8"><title>${title}</title>
     <style>
-      @page { margin: 2.5cm; }
-      body { font-family: 'Georgia', serif; font-size: 12pt; line-height: 1.8; color: #1a1a1a; max-width: 700px; margin: 0 auto; padding: 40px 20px; }
-      .cover { text-align: center; padding: 200px 0; page-break-after: always; }
-      .cover h1 { font-size: 32pt; margin-bottom: 20px; }
-      .cover .author { font-size: 16pt; color: #555; }
+      @page { size: ${dims.w}mm ${dims.h}mm; margin: ${mt}mm ${mr}mm ${mb}mm ${ml}mm; }
+      body { font-family: ${fontCss}; font-size: ${fontSize}pt; line-height: ${lineHeight}; color: #1a1a1a; margin: 0; }
+      .cover { text-align: center; padding: 35vh 0 0; page-break-after: always; }
+      .cover h1 { font-size: 28pt; margin-bottom: 16px; }
+      .cover .author { font-size: 14pt; color: #555; }
       .chapter { page-break-before: always; }
-      .chapter h2 { font-size: 18pt; margin: 0 0 24px; padding-bottom: 8px; }
-      p { margin: 0 0 1em; text-indent: 1.5em; text-align: justify; }
+      .chapter h2 { font-size: 16pt; margin: 0 0 20px; padding-bottom: 8px; }
+      p { margin: 0 0 ${paraGap}; text-indent: 1.5em; text-align: justify; }
       p:first-of-type { text-indent: 0; }
+      figure { margin: 1em auto; text-align: center; page-break-inside: avoid; max-width: 100%; }
+      figure img { max-width: 100%; height: auto; }
+      figure figcaption { font-size: 9pt; color: #666; margin-top: 4px; }
       @media print { .no-print { display: none; } }
     </style></head><body>
-    <div class="no-print" style="position:fixed;top:10px;right:10px;background:#2563eb;color:#fff;padding:10px 18px;border-radius:8px;font-family:sans-serif;cursor:pointer" onclick="window.print()">🖨️ PDF болгон хадгалах (Ctrl+P)</div>
+    <div class="no-print" style="position:fixed;top:10px;right:10px;background:#2563eb;color:#fff;padding:10px 18px;border-radius:8px;font-family:sans-serif;cursor:pointer;z-index:999" onclick="window.print()">🖨️ PDF болгон хадгалах (Ctrl+P)</div>
     <div class="cover"><h1>${title}</h1><div class="author">${author}</div></div>
     ${body}
     </body></html>`);
-  w.document.close();
+  printWin.document.close();
   toast('PDF цонх нээгдлээ — Ctrl+P дарж хадгална уу ✓');
 }
 
@@ -779,19 +916,23 @@ function loadChapter(idx, skipSave){
   currentChapter=idx;
   const ch=chapters[idx];
   document.getElementById('chapterTitleInput').value=ch.title;
-  document.getElementById('editor').innerHTML=ch.content;
+  loadContentIntoPages(ch.content);
   updateStats();
   renderChapters();
   document.getElementById('sb-chapter').textContent=idx+1;
-  // Move cursor to end and focus
+  // Move cursor to end of the last page's content and focus
   const ed=document.getElementById('editor');
   ed.focus();
-  const range=document.createRange();
-  const sel=window.getSelection();
-  range.selectNodeContents(ed);
-  range.collapse(false);
-  sel.removeAllRanges();
-  sel.addRange(range);
+  const contentsForCursor=getPageContents();
+  const lastContent=contentsForCursor[contentsForCursor.length-1];
+  if(lastContent){
+    const range=document.createRange();
+    const sel=window.getSelection();
+    range.selectNodeContents(lastContent);
+    range.collapse(false);
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
   // Update nav title
   const ttl=document.querySelector('.ed-book-title');
   if(ttl && typeof bookSettings!=='undefined'){
@@ -822,8 +963,10 @@ function deleteChapter(idx){
 
 function saveCurrentChapter(){
   if(!chapters[currentChapter]) return;
-  const content=document.getElementById('editor').innerHTML;
-  const text=document.getElementById('editor').innerText;
+  const contents=getPageContents();
+  const rawContent=contents.map(c=>c.innerHTML).join('');
+  const content=stripEditorChrome(rawContent);
+  const text=contents.map(c=>c.innerText).join('\n');
   const words=countWords(text);
   const prev=chapters[currentChapter].words;
   todayWords+=Math.max(0,words-prev);
@@ -835,7 +978,7 @@ function saveCurrentChapter(){
 function countWords(txt){ return txt.trim()===''?0:txt.trim().split(/\s+/).length; }
 
 function updateStats(){
-  const text=document.getElementById('editor').innerText;
+  const text=getPageContents().map(c=>c.innerText).join('\n');
   const w=countWords(text);
   const r=Math.max(1,Math.ceil(w/200));
   const chars=text.replace(/\s/g,'').length;
@@ -847,13 +990,579 @@ function updateStats(){
   if(sbChars) sbChars.textContent=chars.toLocaleString();
 }
 
+// ══════════════════════════════════════════════════════════════════
+// PAGE SYSTEM — real, fixed-size pages inside one shared contenteditable
+// (#editor). chapter.content stays a single flat HTML string in Firestore
+// (no schema change, fully backward-compatible) — pagination is a pure
+// view-layer concern computed from it on load, and flattened back to one
+// string on save. Reflow physically MOVES existing block nodes between
+// page-content divs (never destroys/recreates them), so the browser's own
+// Selection/Range stays valid across a reflow with no manual cursor hack.
+// ══════════════════════════════════════════════════════════════════
+const PAGE_SIZES_MM = { A4:{w:210,h:297}, A5:{w:148,h:210}, B5:{w:176,h:250}, Letter:{w:215.9,h:279.4} };
+const DEFAULT_PAGE_SETUP = {
+  size:'A4', customW:210, customH:297, orientation:'portrait',
+  marginTop:25, marginBottom:25, marginLeft:25, marginRight:25,
+  lineHeight:1.95, paraGap:'1em', showHeader:false, showFooter:false, numbering:'none'
+};
+let pageSetup = Object.assign({}, DEFAULT_PAGE_SETUP);
+let currentZoom = 1;
+
+function getPageDims(){
+  let w, h;
+  if(pageSetup.size==='custom'){ w=pageSetup.customW||210; h=pageSetup.customH||297; }
+  else { const d=PAGE_SIZES_MM[pageSetup.size]||PAGE_SIZES_MM.A4; w=d.w; h=d.h; }
+  if(pageSetup.orientation==='landscape'){ const t=w; w=h; h=t; }
+  return {w,h};
+}
+function isSimplifiedMode(){ return window.innerWidth < 900; }
+function getPageSheets(){ const el=document.getElementById('editor'); return el ? Array.from(el.children).filter(c=>c.classList.contains('ed-page')) : []; }
+function getPageContents(){ const el=document.getElementById('editor'); return el ? Array.from(el.querySelectorAll(':scope > .ed-page .ed-content')) : []; }
+
+function applyPageGeometry(){
+  const root = document.getElementById('edWriting');
+  if(!root) return;
+  const {w,h} = getPageDims();
+  const z = currentZoom;
+  root.style.setProperty('--pg-w', (w*z)+'mm');
+  root.style.setProperty('--pg-h', (h*z)+'mm');
+  root.style.setProperty('--pg-mt', (pageSetup.marginTop*z)+'mm');
+  root.style.setProperty('--pg-mb', (pageSetup.marginBottom*z)+'mm');
+  root.style.setProperty('--pg-ml', (pageSetup.marginLeft*z)+'mm');
+  root.style.setProperty('--pg-mr', (pageSetup.marginRight*z)+'mm');
+  root.style.setProperty('--pg-zoom', z);
+  const fs = (typeof editorPrefs!=='undefined' && editorPrefs.fontSize) ? editorPrefs.fontSize : 16;
+  root.style.setProperty('--content-fs', (fs*z)+'px');
+  root.style.setProperty('--content-lh', pageSetup.lineHeight);
+  root.style.setProperty('--p-gap', pageSetup.paraGap);
+  const fonts = {'Lora':"'Lora', Georgia, serif",'DM Sans':"'DM Sans', sans-serif",'Georgia':"Georgia, serif",'Courier':"'Courier New', monospace"};
+  const fam = (typeof editorPrefs!=='undefined') ? (fonts[editorPrefs.fontFamily] || fonts['Lora']) : fonts['Lora'];
+  root.style.setProperty('--content-font', fam);
+}
+
+function createPageSheet(){
+  const sheet=document.createElement('div');
+  sheet.className='ed-page';
+  const frame=document.createElement('div');
+  frame.className='ed-page-frame';
+  if(pageSetup.showHeader){ const h=document.createElement('div'); h.className='ed-page-header'; frame.appendChild(h); }
+  const content=document.createElement('div');
+  content.className='ed-content';
+  frame.appendChild(content);
+  if(pageSetup.showFooter || pageSetup.numbering!=='none'){
+    const f=document.createElement('div'); f.className='ed-page-footer';
+    if(pageSetup.numbering!=='none'){ const num=document.createElement('span'); num.className='ed-page-num'; f.appendChild(num); }
+    frame.appendChild(f);
+  }
+  sheet.appendChild(frame);
+  return sheet;
+}
+
+function ensurePageAt(index){
+  const flow=document.getElementById('editor');
+  let sheets=getPageSheets();
+  while(sheets.length<=index){ flow.appendChild(createPageSheet()); sheets=getPageSheets(); }
+  return getPageContents()[index];
+}
+
+function isContentBlockEmpty(content){
+  if(!content || content.children.length===0) return true;
+  if(content.children.length===1){
+    const c=content.children[0];
+    if(c.tagName==='P' && c.textContent.trim()==='' && !c.querySelector('img,figure')) return true;
+  }
+  return false;
+}
+
+function removeEmptyTrailingPages(){
+  const sheets=getPageSheets();
+  for(let i=sheets.length-1;i>0;i--){
+    const content=sheets[i].querySelector('.ed-content');
+    if(isContentBlockEmpty(content)) sheets[i].remove();
+    else break;
+  }
+}
+
+// Chapter-opening typographic convention (no first-line indent) belongs only to the very
+// first paragraph of the whole chapter — not to whatever paragraph happens to land first on
+// pages 2/3/4 after reflow, which are just continuation flow.
+function fixFirstParaIndent(){
+  getPageContents().forEach((c,i)=>{
+    const first=c.firstElementChild;
+    if(!first || first.tagName!=='P') return;
+    if(i===0) first.classList.add('ed-no-indent');
+    else first.classList.remove('ed-no-indent');
+  });
+}
+
+function updatePageNumbers(){
+  const sheets=getPageSheets();
+  sheets.forEach((sheet,i)=>{
+    const num=sheet.querySelector('.ed-page-num');
+    if(num) num.textContent='Хуудас '+(i+1);
+  });
+  const lbl=document.getElementById('pageCountLbl');
+  if(lbl) lbl.textContent=sheets.length+' хуудас';
+}
+
+// Fast path: only pushes overflow forward starting at the page being actively edited — runs
+// on every input event, so it must be cheap (usually 0 DOM moves per keystroke).
+function quickReflowFrom(startIndex){
+  if(isSimplifiedMode()) return;
+  let i=Math.max(0,startIndex), guard=0;
+  while(guard++<3000){
+    const content=getPageContents()[i];
+    if(!content) break;
+    let moved=false;
+    while(content.scrollHeight>content.clientHeight+1 && content.children.length>1 && guard++<3000){
+      const next=ensurePageAt(i+1);
+      next.insertBefore(content.lastElementChild, next.firstChild);
+      moved=true;
+    }
+    if(!moved) break;
+    i++;
+  }
+  removeEmptyTrailingPages();
+  fixFirstParaIndent();
+  updatePageNumbers();
+}
+
+// Full pass: push-forward over the whole chapter + pull-forward normalization (a page that
+// has room pulls the next page's first block back) — debounced, not correctness-critical on
+// every keystroke, just keeps pages tidy after edits/deletes shrink earlier pages.
+function fullReflow(){
+  if(isSimplifiedMode()){ removeEmptyTrailingPages(); fixFirstParaIndent(); updatePageNumbers(); return; }
+  let i=0, guard=0;
+  while(i<getPageContents().length && guard++<3000){
+    const content=getPageContents()[i];
+    while(content.scrollHeight>content.clientHeight+1 && content.children.length>1 && guard++<3000){
+      const next=ensurePageAt(i+1);
+      next.insertBefore(content.lastElementChild, next.firstChild);
+    }
+    i++;
+  }
+  let changed=true, guard2=0;
+  while(changed && guard2++<2000){
+    changed=false;
+    const list=getPageContents();
+    for(let j=0;j<list.length-1;j++){
+      const content=list[j], next=list[j+1];
+      if(!next || !next.firstElementChild) continue;
+      const candidate=next.firstElementChild;
+      content.appendChild(candidate);
+      if(content.scrollHeight>content.clientHeight+1){ next.insertBefore(candidate, next.firstChild); }
+      else { changed=true; }
+    }
+  }
+  removeEmptyTrailingPages();
+  fixFirstParaIndent();
+  updatePageNumbers();
+}
+
+let fullReflowTimer=null;
+function scheduleFullReflow(){
+  clearTimeout(fullReflowTimer);
+  fullReflowTimer=setTimeout(fullReflow, 600);
+}
+
+function getActivePageIndex(){
+  const sel=window.getSelection();
+  if(!sel || !sel.rangeCount) return 0;
+  let node=sel.getRangeAt(0).startContainer;
+  while(node && !(node.nodeType===1 && node.classList && node.classList.contains('ed-content'))) node=node.parentNode;
+  if(!node) return 0;
+  const idx=getPageContents().indexOf(node);
+  return idx===-1?0:idx;
+}
+
+// Loads a chapter's flat saved HTML into the page-flow, splitting it into block-level nodes
+// and letting fullReflow() distribute them across as many pages as needed.
+function loadContentIntoPages(html){
+  const flow=document.getElementById('editor');
+  flow.innerHTML='';
+  const sheet=createPageSheet();
+  flow.appendChild(sheet);
+  const content=sheet.querySelector('.ed-content');
+  content.setAttribute('data-placeholder','Энд бүлгийн эхний догол мөрөө бичиж эхэлнэ үү...');
+  const tmp=document.createElement('div');
+  tmp.innerHTML=html||'';
+  const frag=document.createDocumentFragment();
+  let looseInline=null;
+  const blockTagRe=/^(P|H1|H2|H3|H4|UL|OL|BLOCKQUOTE|FIGURE|DIV)$/;
+  Array.from(tmp.childNodes).forEach(node=>{
+    const isBlock=node.nodeType===1 && blockTagRe.test(node.tagName);
+    if(isBlock){
+      if(looseInline){ frag.appendChild(looseInline); looseInline=null; }
+      frag.appendChild(node);
+    } else {
+      if(!looseInline) looseInline=document.createElement('p');
+      looseInline.appendChild(node);
+    }
+  });
+  if(looseInline) frag.appendChild(looseInline);
+  if(!frag.childNodes.length) frag.appendChild(document.createElement('p'));
+  content.appendChild(frag);
+  applyPageGeometry();
+  fullReflow();
+  rehydrateImageChrome();
+  // The very first reflow right after a fresh page load can measure against layout that
+  // hasn't fully settled yet (webfonts/stylesheet application race) — a confirmation pass
+  // once the browser has actually painted catches and corrects that silently, instead of
+  // leaving stale pagination/word-count on screen until the next edit.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    fullReflow();
+    updateStats();
+  }));
+}
+
+// Content that gets SAVED (Firestore + export) must never include editor-only UI chrome that
+// got embedded live inside .ed-img-block figures (toolbar buttons, resize handle) — this
+// strips it from a detached copy, the live DOM (with chrome, for active editing) is untouched.
+function stripEditorChrome(html){
+  const tmp=document.createElement('div');
+  tmp.innerHTML=html;
+  tmp.querySelectorAll('mark[data-nb-find]').forEach(mk=>{
+    const parent=mk.parentNode;
+    while(mk.firstChild) parent.insertBefore(mk.firstChild, mk);
+    parent.removeChild(mk);
+  });
+  tmp.querySelectorAll('.ed-img-toolbar,.ed-img-resize-handle').forEach(el=>el.remove());
+  return tmp.innerHTML;
+}
+
+// ── ZOOM ──
+function setZoom(z){
+  if(z==='fitw'||z==='fitp'){ fitZoom(z); return; }
+  currentZoom=z;
+  const sel=document.getElementById('zoomSelect');
+  if(sel) sel.value=String(z);
+  applyPageGeometry();
+  quickReflowFrom(0);
+  scheduleFullReflow();
+}
+function stepZoom(dir){
+  const steps=[0.5,0.75,1,1.25,1.5];
+  let idx=steps.findIndex(s=>Math.abs(s-currentZoom)<0.01);
+  if(idx===-1) idx=2;
+  idx=Math.min(steps.length-1,Math.max(0,idx+dir));
+  setZoom(steps[idx]);
+}
+function fitZoom(mode){
+  const writing=document.getElementById('edWriting');
+  if(!writing) return;
+  const {w,h}=getPageDims();
+  const mmToPx=96/25.4;
+  const naturalWpx=w*mmToPx, naturalHpx=h*mmToPx;
+  const availW=writing.clientWidth-48;
+  let z;
+  if(mode==='fitw'){ z=availW/naturalWpx; }
+  else { const availH=writing.clientHeight-80; z=Math.min(availW/naturalWpx, availH/naturalHpx); }
+  z=Math.max(0.25,Math.min(2,z));
+  currentZoom=z;
+  applyPageGeometry();
+  quickReflowFrom(0);
+  scheduleFullReflow();
+}
+
+// ── WORD-LIKE FORMATTING ──
+function withFocusedSelection(fn){
+  const ed=document.getElementById('editor');
+  ed.focus();
+  fn();
+  markUnsaved(); scheduleSave();
+  quickReflowFrom(getActivePageIndex());
+  scheduleFullReflow();
+}
+function applyFontFamily(val){ withFocusedSelection(()=>{ document.execCommand('fontName', false, val); }); }
+function applyFontSize(px){
+  px=parseInt(px)||16;
+  withFocusedSelection(()=>{
+    document.execCommand('fontSize', false, '7');
+    document.getElementById('editor').querySelectorAll('font[size="7"]').forEach(f=>{
+      const span=document.createElement('span');
+      span.style.fontSize=px+'px';
+      while(f.firstChild) span.appendChild(f.firstChild);
+      f.replaceWith(span);
+    });
+  });
+}
+function applyTextColor(hex){
+  withFocusedSelection(()=>{
+    document.execCommand('styleWithCSS', false, true);
+    document.execCommand('foreColor', false, hex);
+  });
+}
+function applyHighlight(hex){
+  withFocusedSelection(()=>{
+    document.execCommand('styleWithCSS', false, true);
+    try{ document.execCommand('hiliteColor', false, hex); }
+    catch(e){ document.execCommand('backColor', false, hex); }
+  });
+}
+function getSelectedBlockElements(){
+  const sel=window.getSelection();
+  if(!sel || !sel.rangeCount) return [];
+  const range=sel.getRangeAt(0);
+  const blockTags=['P','H1','H2','H3','H4','LI','BLOCKQUOTE'];
+  function closestBlock(node){
+    while(node && !(node.nodeType===1 && blockTags.includes(node.tagName))) node=node.parentNode;
+    return node;
+  }
+  if(range.collapsed){ const b=closestBlock(range.startContainer); return b?[b]:[]; }
+  const blocks=[];
+  getPageContents().forEach(content=>{
+    Array.from(content.children).forEach(child=>{
+      if(!blockTags.includes(child.tagName)) return;
+      const br=document.createRange();
+      br.selectNodeContents(child);
+      const intersects=range.compareBoundaryPoints(Range.END_TO_START, br)<0 && range.compareBoundaryPoints(Range.START_TO_END, br)>0;
+      if(intersects) blocks.push(child);
+    });
+  });
+  return blocks;
+}
+function applyLineSpacing(val){
+  if(!val) return;
+  withFocusedSelection(()=>{ getSelectedBlockElements().forEach(b=>{ b.style.lineHeight=val; }); });
+}
+function applyParaSpacing(val){
+  if(val===''||val===undefined||val===null) return;
+  withFocusedSelection(()=>{ getSelectedBlockElements().forEach(b=>{ b.style.marginBottom=val; }); });
+}
+function indentSelection(dir){
+  withFocusedSelection(()=>{
+    const step=24;
+    getSelectedBlockElements().forEach(b=>{
+      const cur=parseInt(b.style.marginLeft)||0;
+      b.style.marginLeft=Math.max(0,cur+dir*step)+'px';
+    });
+  });
+}
+
+// ── IMAGES ──
+const MAX_IMAGE_MB=8;
+let pendingReplaceFig=null;
+async function handleImageFileSelect(files){
+  if(!files || !files.length) return;
+  if(pendingReplaceFig){
+    const fig=pendingReplaceFig; pendingReplaceFig=null;
+    await replaceImageInFigure(fig, files[0]);
+    return;
+  }
+  for(const file of Array.from(files)) await insertImageFile(file);
+}
+function buildImageFigureHtml(url, path){
+  return '<figure class="ed-img-block align-center" contenteditable="false" data-storage-path="'+String(path).replace(/"/g,'&quot;')+'">'
+    +imageToolbarHtml()
+    +'<img src="'+url+'" alt="">'
+    +'<div class="ed-img-resize-handle"></div>'
+    +'<figcaption contenteditable="true"></figcaption>'
+    +'</figure>';
+}
+function imageToolbarHtml(){
+  return '<div class="ed-img-toolbar">'
+    +'<button onclick="setImgAlign(this,\'left\')" title="Зүүн">⬅</button>'
+    +'<button onclick="setImgAlign(this,\'center\')" title="Төв">↔</button>'
+    +'<button onclick="setImgAlign(this,\'right\')" title="Баруун">➡</button>'
+    +'<button onclick="replaceImgBlock(this)" title="Солих">⭯</button>'
+    +'<button onclick="deleteImgBlock(this)" title="Устгах">🗑</button>'
+    +'</div>';
+}
+function rehydrateImageChrome(){
+  document.querySelectorAll('#editor .ed-img-block').forEach(fig=>{
+    if(!fig.querySelector('.ed-img-toolbar')){
+      const tmp=document.createElement('div'); tmp.innerHTML=imageToolbarHtml();
+      fig.insertBefore(tmp.firstElementChild, fig.firstChild);
+    }
+    if(!fig.querySelector('.ed-img-resize-handle')){
+      const handle=document.createElement('div'); handle.className='ed-img-resize-handle';
+      fig.appendChild(handle);
+    }
+    if(!fig.querySelector('figcaption')){
+      const cap=document.createElement('figcaption'); cap.setAttribute('contenteditable','true');
+      fig.appendChild(cap);
+    }
+  });
+}
+async function insertImageFile(file){
+  if(!file.type || !file.type.startsWith('image/')){ toast('⚠ Зөвхөн зураг оруулна уу'); return; }
+  if(file.size>MAX_IMAGE_MB*1024*1024){ toast('⚠ Зураг '+MAX_IMAGE_MB+'MB-ээс бага байх ёстой'); return; }
+  if(!window.NBookStorage || !window.NBookUser || !window.NBookCurrentBookId){
+    toast('⚠ Зураг оруулахын тулд эхлээд номоо нэг удаа хадгална уу');
+    return;
+  }
+  const ed=document.getElementById('editor');
+  ed.focus();
+  const placeholderId='imgph-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
+  document.execCommand('insertHTML', false, '<div class="ed-img-uploading" id="'+placeholderId+'" contenteditable="false">⏳ Зураг ачааллаж байна...</div>');
+  try{
+    const {url, path} = await window.NBookStorage.uploadImage(window.NBookUser.uid, window.NBookCurrentBookId, file);
+    const ph=document.getElementById(placeholderId);
+    if(ph){
+      const tmp=document.createElement('div'); tmp.innerHTML=buildImageFigureHtml(url, path);
+      ph.replaceWith(tmp.firstElementChild);
+    }
+    updateStats(); markUnsaved(); scheduleSave();
+    quickReflowFrom(getActivePageIndex()); scheduleFullReflow();
+    toast('Зураг нэмэгдлээ ✓');
+  }catch(err){
+    console.error('NBook: image upload failed —', err);
+    const ph=document.getElementById(placeholderId);
+    if(ph) ph.remove();
+    toast('⚠ Зураг байршуулахад алдаа гарлаа');
+  }
+}
+async function replaceImageInFigure(fig, file){
+  if(!file || !file.type || !file.type.startsWith('image/')){ toast('⚠ Зөвхөн зураг оруулна уу'); return; }
+  if(!window.NBookStorage || !window.NBookUser || !window.NBookCurrentBookId) return;
+  const oldPath=fig.getAttribute('data-storage-path');
+  const img=fig.querySelector('img');
+  img.style.opacity='.4';
+  try{
+    const {url, path} = await window.NBookStorage.uploadImage(window.NBookUser.uid, window.NBookCurrentBookId, file);
+    img.src=url;
+    img.style.opacity='';
+    fig.setAttribute('data-storage-path', path);
+    if(oldPath) window.NBookStorage.deleteImage(oldPath);
+    markUnsaved(); scheduleSave(); scheduleFullReflow();
+    toast('Зураг солигдлоо ✓');
+  }catch(err){
+    img.style.opacity='';
+    toast('⚠ Зураг солиход алдаа гарлаа');
+  }
+}
+function setImgAlign(btn, align){
+  const fig=btn.closest('.ed-img-block');
+  fig.classList.remove('align-left','align-center','align-right');
+  fig.classList.add('align-'+align);
+  markUnsaved(); scheduleSave(); scheduleFullReflow();
+}
+function replaceImgBlock(btn){
+  pendingReplaceFig=btn.closest('.ed-img-block');
+  document.getElementById('imgFileInput').click();
+}
+function deleteImgBlock(btn){
+  const fig=btn.closest('.ed-img-block');
+  const path=fig.getAttribute('data-storage-path');
+  fig.remove();
+  if(path && window.NBookStorage) window.NBookStorage.deleteImage(path);
+  updateStats(); markUnsaved(); scheduleSave();
+  quickReflowFrom(0); scheduleFullReflow();
+  toast('Зураг устгагдлаа');
+}
+document.addEventListener('click',(e)=>{
+  const fig=e.target.closest('.ed-img-block');
+  document.querySelectorAll('.ed-img-block.selected').forEach(f=>{ if(f!==fig) f.classList.remove('selected'); });
+  if(fig && !e.target.closest('figcaption')) fig.classList.add('selected');
+});
+document.addEventListener('mousedown',(e)=>{
+  if(!e.target.classList || !e.target.classList.contains('ed-img-resize-handle')) return;
+  e.preventDefault();
+  const fig=e.target.closest('.ed-img-block');
+  const startX=e.clientX;
+  const startWidth=fig.getBoundingClientRect().width;
+  const parentWidth=fig.parentElement.getBoundingClientRect().width || startWidth;
+  function onMove(ev){
+    const delta=ev.clientX-startX;
+    const newW=Math.max(60, startWidth+delta);
+    const pct=Math.min(100, Math.max(10, (newW/parentWidth)*100));
+    fig.style.width=pct+'%';
+  }
+  function onUp(){
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    markUnsaved(); scheduleSave(); scheduleFullReflow();
+  }
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+});
+(function setupImageDragDrop(){
+  const writing=document.getElementById('edWriting');
+  if(!writing) return;
+  const hint=document.createElement('div');
+  hint.className='ed-drop-hint';
+  hint.textContent='Зургаа энд буулгана уу';
+  writing.appendChild(hint);
+  let dragCounter=0;
+  writing.addEventListener('dragenter',(e)=>{
+    if(!e.dataTransfer.types.includes('Files')) return;
+    e.preventDefault(); dragCounter++;
+    writing.classList.add('dragging');
+  });
+  writing.addEventListener('dragover',(e)=>{ if(e.dataTransfer.types.includes('Files')) e.preventDefault(); });
+  writing.addEventListener('dragleave',()=>{ dragCounter=Math.max(0,dragCounter-1); if(dragCounter===0) writing.classList.remove('dragging'); });
+  writing.addEventListener('drop',(e)=>{
+    if(!e.dataTransfer.files || !e.dataTransfer.files.length) return;
+    e.preventDefault();
+    dragCounter=0;
+    writing.classList.remove('dragging');
+    Array.from(e.dataTransfer.files).forEach(f=>{ if(f.type && f.type.startsWith('image/')) insertImageFile(f); });
+  });
+})();
+
+// ── PAGE SETTINGS MODAL ──
+function openPageSettingsModal(){
+  document.getElementById('ps-size').value=pageSetup.size;
+  document.getElementById('ps-custom-w').value=pageSetup.customW;
+  document.getElementById('ps-custom-h').value=pageSetup.customH;
+  document.getElementById('ps-custom-wrap').style.display=pageSetup.size==='custom'?'block':'none';
+  document.getElementById('ps-orientation').value=pageSetup.orientation;
+  document.getElementById('ps-mt').value=pageSetup.marginTop;
+  document.getElementById('ps-mb').value=pageSetup.marginBottom;
+  document.getElementById('ps-ml').value=pageSetup.marginLeft;
+  document.getElementById('ps-mr').value=pageSetup.marginRight;
+  document.getElementById('ps-lineheight').value=String(pageSetup.lineHeight);
+  document.getElementById('ps-paragap').value=pageSetup.paraGap;
+  document.getElementById('ps-header').checked=!!pageSetup.showHeader;
+  document.getElementById('ps-footer').checked=!!pageSetup.showFooter;
+  document.getElementById('ps-numbering').value=pageSetup.numbering;
+  openM('m-page-settings');
+}
+function onPageSizeChange(){
+  document.getElementById('ps-custom-wrap').style.display=document.getElementById('ps-size').value==='custom'?'block':'none';
+}
+function savePageSettings(){
+  pageSetup.size=document.getElementById('ps-size').value;
+  pageSetup.customW=parseFloat(document.getElementById('ps-custom-w').value)||210;
+  pageSetup.customH=parseFloat(document.getElementById('ps-custom-h').value)||297;
+  pageSetup.orientation=document.getElementById('ps-orientation').value;
+  pageSetup.marginTop=parseFloat(document.getElementById('ps-mt').value)||0;
+  pageSetup.marginBottom=parseFloat(document.getElementById('ps-mb').value)||0;
+  pageSetup.marginLeft=parseFloat(document.getElementById('ps-ml').value)||0;
+  pageSetup.marginRight=parseFloat(document.getElementById('ps-mr').value)||0;
+  pageSetup.lineHeight=parseFloat(document.getElementById('ps-lineheight').value)||1.95;
+  pageSetup.paraGap=document.getElementById('ps-paragap').value;
+  pageSetup.showHeader=document.getElementById('ps-header').checked;
+  pageSetup.showFooter=document.getElementById('ps-footer').checked;
+  pageSetup.numbering=document.getElementById('ps-numbering').value;
+  closeM('m-page-settings');
+  saveCurrentChapter();
+  loadContentIntoPages(chapters[currentChapter].content);
+  updateStats(); renderChapters();
+  cloudSavePageSetup();
+  toast('Хуудасны тохиргоо хадгалагдлаа ✓');
+}
+async function cloudSavePageSetup(){
+  if(!window.NBookUser || !window.NBookCurrentBookId || !window.NBookStore) return;
+  try{ await window.NBookStore.saveBookMeta(window.NBookUser.uid, window.NBookCurrentBookId, { pageSetup: Object.assign({}, pageSetup) }); }
+  catch(err){ markSaveError(err); }
+}
+window.addEventListener('resize', ()=>{
+  clearTimeout(window._nbResizeT);
+  window._nbResizeT=setTimeout(()=>{ quickReflowFrom(0); scheduleFullReflow(); }, 300);
+});
+
 function updateChapterTitle(val){
   chapters[currentChapter].title=val;
   markUnsaved();
 }
 
 // Editor events
-document.getElementById('editor').addEventListener('input',()=>{ updateStats(); markUnsaved(); scheduleSave(); });
+document.getElementById('editor').addEventListener('input',()=>{
+  updateStats(); markUnsaved(); scheduleSave();
+  quickReflowFrom(getActivePageIndex());
+  scheduleFullReflow();
+});
 
 // Keyboard shortcuts
 document.addEventListener('keydown',(e)=>{
@@ -946,14 +1655,27 @@ async function cloudResyncOrder(){
 }
 
 // Toolbar
-function fmt(cmd){ document.getElementById('editor').focus(); document.execCommand(cmd,false,null); }
-function formatBlock(tag){ if(tag){ document.getElementById('editor').focus(); document.execCommand('formatBlock',false,tag); } }
+function fmt(cmd){
+  document.getElementById('editor').focus();
+  document.execCommand(cmd,false,null);
+  markUnsaved(); scheduleSave();
+  quickReflowFrom(getActivePageIndex());
+  scheduleFullReflow();
+}
+function formatBlock(tag){
+  if(!tag) return;
+  document.getElementById('editor').focus();
+  document.execCommand('formatBlock',false,tag);
+  markUnsaved(); scheduleSave();
+  quickReflowFrom(getActivePageIndex());
+  scheduleFullReflow();
+}
 
 // ══ AI PANEL ══
 // ══ SMART AI ENGINE ══
 function getEditorContext(){
   const title = document.getElementById('chapterTitleInput')?.value || '';
-  const text = document.getElementById('editor')?.innerText || '';
+  const text = getPageContents().map(c=>c.innerText).join('\n');
   const words = text.trim().split(/\s+/).filter(Boolean);
   const lastPara = text.trim().split('\n').filter(s=>s.trim()).slice(-1)[0] || '';
   const genre = (typeof bookSettings !== 'undefined') ? bookSettings.genre : 'Роман';
@@ -1279,43 +2001,44 @@ function toggleFocus(){
 // Find/Replace work on text nodes only — never on raw innerHTML — so a search
 // term can't split a tag apart and a replacement string can never be parsed as HTML.
 function clearFindMarks(){
-  const ed=document.getElementById('editor');
-  if(!ed) return;
-  ed.querySelectorAll('mark[data-nb-find]').forEach(mk=>{
-    const parent=mk.parentNode;
-    while(mk.firstChild) parent.insertBefore(mk.firstChild, mk);
-    parent.removeChild(mk);
+  getPageContents().forEach(ed=>{
+    ed.querySelectorAll('mark[data-nb-find]').forEach(mk=>{
+      const parent=mk.parentNode;
+      while(mk.firstChild) parent.insertBefore(mk.firstChild, mk);
+      parent.removeChild(mk);
+    });
+    ed.normalize();
   });
-  ed.normalize();
 }
 function doFind(){
   const q=document.getElementById('findInput').value.trim();
   if(!q){toast('Хайх үг оруул');return;}
   clearFindMarks();
-  const ed=document.getElementById('editor');
   const re=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');
   let cnt=0;
-  const walker=document.createTreeWalker(ed, NodeFilter.SHOW_TEXT);
-  const nodes=[]; let n; while(n=walker.nextNode()) nodes.push(n);
-  nodes.forEach(node=>{
-    const text=node.nodeValue;
-    re.lastIndex=0;
-    if(!re.test(text)) return;
-    re.lastIndex=0;
-    const frag=document.createDocumentFragment();
-    let last=0, m;
-    while((m=re.exec(text))){
-      if(m.index>last) frag.appendChild(document.createTextNode(text.slice(last,m.index)));
-      const mark=document.createElement('mark');
-      mark.setAttribute('data-nb-find','1');
-      mark.style.cssText='background:#fef08a;border-radius:2px';
-      mark.textContent=m[0];
-      frag.appendChild(mark);
-      cnt++;
-      last=m.index+m[0].length;
-    }
-    if(last<text.length) frag.appendChild(document.createTextNode(text.slice(last)));
-    node.parentNode.replaceChild(frag,node);
+  getPageContents().forEach(ed=>{
+    const walker=document.createTreeWalker(ed, NodeFilter.SHOW_TEXT);
+    const nodes=[]; let n; while(n=walker.nextNode()) nodes.push(n);
+    nodes.forEach(node=>{
+      const text=node.nodeValue;
+      re.lastIndex=0;
+      if(!re.test(text)) return;
+      re.lastIndex=0;
+      const frag=document.createDocumentFragment();
+      let last=0, m;
+      while((m=re.exec(text))){
+        if(m.index>last) frag.appendChild(document.createTextNode(text.slice(last,m.index)));
+        const mark=document.createElement('mark');
+        mark.setAttribute('data-nb-find','1');
+        mark.style.cssText='background:#fef08a;border-radius:2px';
+        mark.textContent=m[0];
+        frag.appendChild(mark);
+        cnt++;
+        last=m.index+m[0].length;
+      }
+      if(last<text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+      node.parentNode.replaceChild(frag,node);
+    });
   });
   document.getElementById('findCount').textContent=cnt?cnt+' илэрц олдлоо':'Илэрц олдсонгүй';
 }
@@ -1324,21 +2047,23 @@ function doReplace(){
   const r=document.getElementById('replaceInput').value;
   if(!q){toast('Хайх үг оруул');return;}
   clearFindMarks();
-  const ed=document.getElementById('editor');
   const re=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');
   let cnt=0;
-  const walker=document.createTreeWalker(ed, NodeFilter.SHOW_TEXT);
-  const nodes=[]; let n; while(n=walker.nextNode()) nodes.push(n);
-  nodes.forEach(node=>{
-    const text=node.nodeValue;
-    re.lastIndex=0;
-    if(!re.test(text)) return;
-    re.lastIndex=0;
-    node.nodeValue=text.replace(re, ()=>{ cnt++; return r; });
+  getPageContents().forEach(ed=>{
+    const walker=document.createTreeWalker(ed, NodeFilter.SHOW_TEXT);
+    const nodes=[]; let n; while(n=walker.nextNode()) nodes.push(n);
+    nodes.forEach(node=>{
+      const text=node.nodeValue;
+      re.lastIndex=0;
+      if(!re.test(text)) return;
+      re.lastIndex=0;
+      node.nodeValue=text.replace(re, ()=>{ cnt++; return r; });
+    });
+    ed.normalize();
   });
-  ed.normalize();
   document.getElementById('findCount').textContent=cnt?cnt+' үг солигдлоо ✓':'Илэрц олдсонгүй';
   updateStats(); scheduleSave();
+  scheduleFullReflow();
 }
 function clearFind(){
   clearFindMarks();
@@ -1498,6 +2223,7 @@ async function loadLibraryBook(bookId){
     currentChapter = 0;
     bookSettings = { title:b.title, author:b.author, genre:b.genre, goal:b.goal||500, description:b.description||'' };
     coverState = { bg:b.coverBg||'#1e3a5f', bg2:b.coverBg2||'#2563eb', icon:b.coverIcon||'📖', font:'serif' };
+    pageSetup = Object.assign({}, DEFAULT_PAGE_SETUP, b.pageSetup||{});
     window.NBookCurrentBookId = bookId;
     localStorage.setItem('nbook_current_book_'+window.NBookUser.uid, bookId);
     closeM('m-library');
@@ -1543,7 +2269,8 @@ async function saveToLibrary(){
     await window.NBookStore.saveBookMeta(window.NBookUser.uid, window.NBookCurrentBookId, {
       title: bookSettings.title, author: bookSettings.author, genre: bookSettings.genre,
       goal: bookSettings.goal, description: bookSettings.description,
-      totalWords: chapters.reduce((s,c)=>s+c.words,0), chapterCount: chapters.length
+      totalWords: chapters.reduce((s,c)=>s+c.words,0), chapterCount: chapters.length,
+      pageSetup: Object.assign({}, pageSetup)
     });
     markSaved();
   }catch(err){
@@ -1570,6 +2297,7 @@ async function newBook(){
     chapters = defaults; currentChapter=0; todayWords=0;
     bookSettings = meta;
     coverState = { bg:'#1e3a5f', bg2:'#2563eb', icon:'📖', font:'serif' };
+    pageSetup = Object.assign({}, DEFAULT_PAGE_SETUP);
     renderChapters(); loadChapter(0, true);
     markSaved();
     const t=document.querySelector('.ed-book-title');
@@ -1673,7 +2401,9 @@ function insertAiTextToEditor(text){
   // Insert at cursor or append
   document.execCommand('insertHTML', false, html);
   updateStats();
-  scheduleSave();
+  markUnsaved(); scheduleSave();
+  quickReflowFrom(getActivePageIndex());
+  scheduleFullReflow();
   toast('AI текст editor-т нэмэгдлээ ✓');
 }
 
@@ -2148,26 +2878,20 @@ document.addEventListener('keydown', (e)=>{
 
 
 // ══ EDITOR APPEARANCE SETTINGS ══
-let editorPrefs = JSON.parse(localStorage.getItem('nbook_prefs') || '{"fontSize":16,"fontFamily":"Lora","lineHeight":1.85,"width":680}');
+let editorPrefs = JSON.parse(localStorage.getItem('nbook_prefs') || '{"fontSize":16,"fontFamily":"Lora"}');
 
+// Base ("Normal style") typography — per-book page size/margins/line-height/paragraph-gap
+// live in pageSetup (Firestore-backed, see the PAGE SYSTEM block above); this is only the
+// device-local default font before any per-selection toolbar formatting is applied.
 function applyEditorPrefs(){
-  const ed = document.getElementById('editor');
-  if(!ed) return;
-  ed.style.fontSize = editorPrefs.fontSize + 'px';
-  ed.style.lineHeight = editorPrefs.lineHeight;
-  const fonts = {'Lora':"'Lora', Georgia, serif",'DM Sans':"'DM Sans', sans-serif",'Georgia':"Georgia, serif",'Courier':"'Courier New', monospace"};
-  ed.style.fontFamily = fonts[editorPrefs.fontFamily] || fonts['Lora'];
-  const page = document.querySelector('.ed-page');
-  if(page) page.style.maxWidth = editorPrefs.width + 'px';
+  applyPageGeometry();
+  quickReflowFrom(0);
+  scheduleFullReflow();
 }
 
 function openAppearance(){
   document.getElementById('ap-fontsize').value = editorPrefs.fontSize;
   document.getElementById('ap-fontsize-val').textContent = editorPrefs.fontSize + 'px';
-  document.getElementById('ap-lineheight').value = editorPrefs.lineHeight * 100;
-  document.getElementById('ap-lineheight-val').textContent = editorPrefs.lineHeight;
-  document.getElementById('ap-width').value = editorPrefs.width;
-  document.getElementById('ap-width-val').textContent = editorPrefs.width + 'px';
   document.getElementById('ap-font').value = editorPrefs.fontFamily;
   openM('m-appearance');
 }
@@ -2181,7 +2905,7 @@ function updatePref(key, val, label, suffix){
 
 // ══ DETAILED TEXT STATISTICS ══
 function getDetailedStats(){
-  const text = (document.getElementById('editor')?.innerText || '');
+  const text = getPageContents().map(c=>c.innerText).join('\n');
   const words = (text.match(/\S+/g) || []).length;
   const chars = text.length;
   const charsNoSpace = text.replace(/\s/g,'').length;
@@ -2554,6 +3278,7 @@ async function bootWithUser(user){
         localStorage.setItem('nbook_current_book_'+user.uid, bookId);
         chapters = tplChapters; currentChapter = 0; bookSettings = meta;
         coverState = { bg:'#1e3a5f', bg2:'#2563eb', icon:'📖', font:'serif' };
+        pageSetup = Object.assign({}, DEFAULT_PAGE_SETUP);
         renderChapters(); loadChapter(0, true); markSaved();
         toast('✦ "' + t.title + '" template ашигласан!');
         openEditor();
@@ -2581,6 +3306,7 @@ async function bootWithUser(user){
     localStorage.setItem('nbook_current_book_'+user.uid, book.id);
     bookSettings = { title:book.title, author:book.author, genre:book.genre, goal:book.goal||500, description:book.description||'' };
     coverState = { bg:book.coverBg||'#1e3a5f', bg2:book.coverBg2||'#2563eb', icon:book.coverIcon||'📖', font:'serif' };
+    pageSetup = Object.assign({}, DEFAULT_PAGE_SETUP, book.pageSetup||{});
     let loadedChapters = await store2.listChapters(user.uid, book.id);
     if(loadedChapters.length===0){
       loadedChapters = defaultChapterSet();

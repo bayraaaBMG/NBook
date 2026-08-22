@@ -319,43 +319,67 @@ footer{background:var(--ink);border-top:1px solid rgba(255,255,255,.08);padding:
 .tb-sep{width:1px;height:20px;background:var(--border);margin:0 4px;flex-shrink:0}
 .tb-select{height:28px;border:1px solid var(--border);border-radius:5px;font-size:12px;font-family:var(--sans);color:var(--ink-60);background:transparent;cursor:pointer;padding:0 6px;outline:none}
 
-/* Writing area */
+/* Writing area — real, fixed-size paginated pages (A4/A5/B5/custom), not an endless canvas.
+   Page geometry lives in mm via CSS custom properties (--pg-*), set by JS from the book's
+   pageSetup. Zoom scales those same mm values (and the content font-size) by one factor —
+   the pagination stays identical at any zoom, only the on-screen size changes. */
 .ed-writing{
-  flex:1;overflow-y:auto;
-  display:flex;justify-content:center;
-  padding:40px 24px;
+  flex:1;overflow-y:auto;overflow-x:auto;
+  display:flex;flex-direction:column;align-items:center;
+  padding:28px 24px 160px;
   background:#e8e6e1; /* parchment desk */
 }
-.ed-page{
-  width:100%;max-width:700px;
-  background:#fff;
-  border-radius:2px;
-  box-shadow:0 2px 8px rgba(0,0,0,.08),0 8px 32px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
-  padding:72px 80px 96px;
-  min-height:calc(100vh - 160px);
-  position:relative;
+.ed-doc-header{
+  width:var(--pg-w);flex-shrink:0;
+  margin:0 auto 14px;
 }
 .ed-chapter-title-input{
-  font-family:var(--serif);font-size:30px;color:var(--ink);
+  font-family:var(--serif);font-size:calc(24px * var(--pg-zoom,1));color:var(--ink);
   border:none;outline:none;background:transparent;
-  width:100%;margin-bottom:10px;letter-spacing:-.4px;
+  width:100%;margin-bottom:6px;letter-spacing:-.4px;
   line-height:1.25;
 }
 .ed-chapter-title-input::placeholder{color:var(--ink-20)}
 .ed-chapter-meta{
-  font-size:12px;color:var(--ink-40);
-  margin-bottom:32px;padding-bottom:20px;
-  border-bottom:2px solid var(--ink-08);
-  display:flex;gap:16px;align-items:center;
+  font-size:calc(12px * var(--pg-zoom,1));color:var(--ink-40);
+  padding-bottom:10px;
+  display:flex;gap:16px;align-items:center;flex-wrap:wrap;
+}
+.ed-pages-flow{
+  display:flex;flex-direction:column;align-items:center;gap:calc(28px * var(--pg-zoom,1));
+  outline:none;
+}
+.ed-page{
+  background:#fff;flex-shrink:0;position:relative;
+  box-shadow:0 2px 8px rgba(0,0,0,.08),0 8px 32px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  width:var(--pg-w);height:var(--pg-h);
+  overflow:hidden; /* safety clip between reflow passes — the reflow engine keeps this empty in steady state */
+}
+.ed-page-frame{
+  position:absolute;inset:0;
+  padding:var(--pg-mt) var(--pg-mr) var(--pg-mb) var(--pg-ml);
+  display:flex;flex-direction:column;
+}
+.ed-page-header{
+  flex-shrink:0;font-size:calc(10.5px * var(--pg-zoom,1));color:var(--ink-40);
+  text-align:center;padding-bottom:calc(8px * var(--pg-zoom,1));min-height:1em;
+}
+.ed-page-footer{
+  flex-shrink:0;font-size:calc(10.5px * var(--pg-zoom,1));color:var(--ink-40);
+  text-align:center;padding-top:calc(8px * var(--pg-zoom,1));min-height:1em;
 }
 .ed-content{
-  font-family:var(--body-font);
-  font-size:16.5px;
-  line-height:1.95;
+  flex:1 1 auto;
+  min-height:0; /* flex items default to min-height:auto, which lets them grow to fit their
+    content instead of respecting the page's fixed height — this is what actually makes
+    clientHeight report the real available space so overflow can be measured and reflowed */
+  font-family:var(--content-font, var(--body-font));
+  font-size:var(--content-fs,16.5px);
+  line-height:var(--content-lh,1.95);
   color:var(--ink);
-  min-height:420px;
   outline:none;
   caret-color:var(--blue);
+  overflow:visible; /* true overflow is measured via scrollHeight, then reflowed to the next page */
 }
 .ed-content:empty::before{
   content:attr(data-placeholder);
@@ -365,18 +389,17 @@ footer{background:var(--ink);border-top:1px solid rgba(255,255,255,.08);padding:
 }
 /* Book-style paragraph formatting */
 .ed-content p{
-  margin:0;
+  margin:0 0 var(--p-gap,0);
   text-indent:1.6em;
   text-align:justify;
   hyphens:auto;
 }
-.ed-content p:first-child,
+.ed-content p.ed-no-indent,
 .ed-content p + h2 + p,
 .ed-content p + h3 + p{
   text-indent:0;
 }
-.ed-content br + p,
-.ed-content p:first-of-type{ text-indent:0; }
+.ed-content br + p{ text-indent:0; }
 .ed-content h2{
   font-family:var(--serif);font-size:22px;color:var(--ink);
   margin:2em 0 .6em;letter-spacing:-.2px;
@@ -394,6 +417,50 @@ footer{background:var(--ink);border-top:1px solid rgba(255,255,255,.08);padding:
   margin:1.4em 0;
   text-indent:0;
 }
+.ed-content ul,.ed-content ol{ margin:0 0 var(--p-gap,0); padding-left:1.6em; text-align:left; }
+.ed-content li{ margin-bottom:.3em; }
+
+/* Images */
+.ed-img-block{ display:block; margin:1em auto; max-width:100%; position:relative; }
+.ed-img-block.align-left{ float:left; margin:.2em 16px 10px 0; }
+.ed-img-block.align-right{ float:right; margin:.2em 0 10px 16px; }
+.ed-img-block.align-center{ float:none; margin-left:auto; margin-right:auto; }
+.ed-img-block img{ display:block; width:100%; height:auto; border-radius:3px; }
+.ed-img-block figcaption{
+  font-family:var(--sans);font-size:12px;color:var(--ink-40);
+  text-align:center;margin-top:6px;outline:none;
+}
+.ed-img-block figcaption:empty::before{ content:'Зургийн тайлбар (заавал биш)'; color:var(--ink-20); }
+.ed-img-block.selected img{ outline:2px solid var(--blue); outline-offset:2px; }
+.ed-img-resize-handle{
+  position:absolute;right:-6px;bottom:-6px;width:14px;height:14px;
+  background:var(--blue);border:2px solid #fff;border-radius:50%;cursor:nwse-resize;
+  display:none;
+}
+.ed-img-block.selected .ed-img-resize-handle{ display:block; }
+.ed-img-toolbar{
+  position:absolute;top:-34px;left:50%;transform:translateX(-50%);
+  background:var(--ink);border-radius:8px;padding:4px;display:none;gap:2px;z-index:5;white-space:nowrap;
+}
+.ed-img-block.selected .ed-img-toolbar{ display:flex; }
+.ed-img-toolbar button{
+  background:none;border:none;color:rgba(255,255,255,.8);font-size:12px;padding:5px 7px;
+  border-radius:5px;cursor:pointer;font-family:var(--sans);
+}
+.ed-img-toolbar button:hover{ background:rgba(255,255,255,.15);color:#fff; }
+.ed-img-uploading{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  height:120px;background:var(--ink-04);border:1px dashed var(--border-strong);border-radius:6px;
+  color:var(--ink-40);font-size:12px;font-family:var(--sans);margin:1em 0;
+}
+.ed-drop-hint{
+  position:absolute;inset:0;z-index:10;background:rgba(37,99,235,.06);
+  border:2px dashed var(--blue);display:none;align-items:center;justify-content:center;
+  font-size:13px;color:var(--blue);font-weight:500;pointer-events:none;
+}
+.ed-writing.dragging .ed-drop-hint{ display:flex; }
+
+[data-theme=dark] .ed-img-uploading{ background:rgba(226,232,240,.04); }
 
 /* AI panel */
 .ed-ai-panel{width:280px;flex-shrink:0;background:var(--white);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
@@ -507,10 +574,17 @@ footer{background:var(--ink);border-top:1px solid rgba(255,255,255,.08);padding:
   .ed-ai-panel{position:fixed;right:0;top:52px;bottom:0;z-index:50;transform:translateX(100%);transition:transform .25s ease;width:280px}
   .ed-ai-panel.mobile-open{transform:translateX(0)}
   .ed-main{width:100%}
-  .ed-writing{padding:12px 8px;background:#1a1a2e}
-  .ed-page{max-width:100%;padding:32px 22px 60px;min-height:0}
+  .ed-writing{padding:12px 8px 100px;background:#1a1a2e}
+  /* Simplified mobile writing mode: real page geometry (mm-accurate A4/A5/etc.) needs a
+     desktop-size screen to be usable without pinch-zoom — on phones/tablets pages just
+     become full-width, auto-height flow blocks (JS also skips the strict page-fit reflow
+     below this breakpoint; see isSimplifiedMode() in the editor script). */
+  .ed-doc-header,.ed-page{width:100%!important;max-width:100%}
+  .ed-page{height:auto!important;min-height:0;overflow:visible;box-shadow:none;border-bottom:1px dashed var(--ink-20)}
+  .ed-page:last-child{border-bottom:none}
+  .ed-page-frame{position:static;padding:24px 18px}
   .ed-chapter-title-input{font-size:22px}
-  .ed-content{font-size:15px;line-height:1.8}
+  .ed-content{font-size:15px;line-height:1.8;overflow:visible}
   .ed-content p{text-indent:1em}
 
   /* Mobile nav: collapse buttons */
@@ -523,6 +597,11 @@ footer{background:var(--ink);border-top:1px solid rgba(255,255,255,.08);padding:
 
   /* Mobile toggle buttons for sidebar/AI */
   .ed-mobile-toggle{display:flex!important}
+
+  /* Zoom is a desktop print-fidelity control — simplified mobile mode doesn't enforce
+     strict page-fit, and the statusbar has no room for it alongside word count etc. */
+  .ed-zoom-controls{display:none!important}
+  .ed-statusbar{overflow-x:auto}
 
   /* Landing mobile */
   nav{padding:0 16px}
