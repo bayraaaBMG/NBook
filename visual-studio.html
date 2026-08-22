@@ -8,118 +8,131 @@
 <link rel="stylesheet" href="css/styles.css">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <script type="module" src="js/auth.js"></script>
+<script type="module" src="js/store.js"></script>
+<script type="module" src="js/storage.js"></script>
 <script src="js/tripo.js"></script>
 <style>
-.vs-wrap{max-width:760px;margin:0 auto;padding:64px 24px 100px;text-align:center}
-.vs-badge{display:inline-flex;align-items:center;gap:7px;padding:5px 14px;border-radius:20px;background:var(--blue-mid);border:1px solid rgba(37,99,235,.2);font-size:12px;color:var(--blue);font-weight:500;margin-bottom:20px}
-.vs-wrap h1{font-family:var(--serif);font-size:clamp(28px,4vw,40px);color:var(--ink);margin-bottom:14px;letter-spacing:-.5px}
-.vs-wrap>p{font-size:15px;color:var(--ink-40);max-width:520px;margin:0 auto 40px;line-height:1.7}
-.vs-features{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-bottom:48px;text-align:left}
-.vs-feat{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:18px}
-.vs-feat .ic{font-size:20px;margin-bottom:8px}
-.vs-feat h4{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:4px}
-.vs-feat p{font-size:12px;color:var(--ink-40);line-height:1.5}
-.vs-demo{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:28px;text-align:left}
-.vs-demo h3{font-size:15px;font-weight:600;color:var(--ink);margin-bottom:6px}
-.vs-demo p{font-size:12.5px;color:var(--ink-40);margin-bottom:16px}
-.vs-demo-row{display:flex;gap:8px}
-.vs-demo-row input{flex:1;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:var(--sans);background:var(--surface);color:var(--ink);outline:none}
-.vs-demo-row input:focus{border-color:var(--blue)}
-.vs-demo-status{margin-top:14px;font-size:13px;color:var(--ink-60);min-height:20px}
-.vs-demo-status.err{color:#dc2626}
-.vs-demo-status.ok{color:var(--green)}
-.vs-model-link{display:inline-block;margin-top:10px;color:var(--blue);font-size:13px;font-weight:500}
+body{overflow:hidden}
+.vs-app{height:100vh;display:flex;flex-direction:column}
+.vs-topbar{height:52px;flex-shrink:0;background:var(--ink);display:flex;align-items:center;gap:12px;padding:0 16px}
+.vs-back{background:none;border:none;color:rgba(255,255,255,.5);cursor:pointer;font-size:13px;display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:5px;transition:all .15s;font-family:var(--sans)}
+.vs-back:hover{background:rgba(255,255,255,.08);color:#fff}
+.vs-topbar-title{font-family:var(--serif);font-size:15px;color:#fff;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vs-topbar-title span{color:#60a5fa;font-style:italic}
+.vs-topbar-book{font-size:12px;color:rgba(255,255,255,.4);font-family:var(--sans)}
+
+.vs-body{flex:1;display:flex;overflow:hidden;background:var(--surface)}
+.vs-left,.vs-right{width:250px;flex-shrink:0;background:var(--white);display:flex;flex-direction:column;overflow:hidden}
+.vs-left{border-right:1px solid var(--border)}
+.vs-right{border-left:1px solid var(--border);padding:16px;overflow-y:auto}
+.vs-center{flex:1;overflow-y:auto;padding:20px}
+
+.vs-left-tabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0}
+.vs-tab{flex:1;padding:10px 4px;background:none;border:none;font-size:11.5px;font-family:var(--sans);color:var(--ink-40);cursor:pointer;border-bottom:2px solid transparent}
+.vs-tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:500}
+.vs-left-add{margin:10px 12px;padding:8px;background:var(--ink-04);border:1px dashed var(--border-strong);border-radius:6px;font-size:12px;color:var(--ink-60);cursor:pointer;font-family:var(--sans);text-align:center}
+.vs-left-add:hover{background:var(--blue-mid);color:var(--blue);border-color:var(--blue)}
+.vs-asset-list{flex:1;overflow-y:auto;padding:0 8px 8px}
+.vs-asset-item{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;cursor:pointer;margin-bottom:2px}
+.vs-asset-item:hover{background:var(--ink-04)}
+.vs-asset-item.selected{background:var(--blue-mid)}
+.vs-asset-thumb{width:30px;height:30px;border-radius:6px;background:var(--surface);flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--ink-20)}
+.vs-asset-thumb img{width:100%;height:100%;object-fit:cover}
+.vs-asset-name{font-size:12.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vs-empty-list{padding:24px 14px;text-align:center;color:var(--ink-40);font-size:12px}
+
+.vs-center-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.vs-center-hdr h3{font-family:var(--serif);font-size:18px;color:var(--ink)}
+.vs-card{display:flex;gap:12px;background:var(--white);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px;cursor:pointer;transition:border-color .15s}
+.vs-card:hover{border-color:var(--border-strong)}
+.vs-card.selected{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-mid)}
+.vs-card.dragging{opacity:.4}
+.vs-card-drag{cursor:grab;color:var(--ink-20);font-size:14px;display:flex;align-items:center;padding:0 2px}
+.vs-card-thumb{width:70px;height:70px;border-radius:7px;background:var(--surface);flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--ink-20)}
+.vs-card-thumb img{width:100%;height:100%;object-fit:cover}
+.vs-card-body{flex:1;min-width:0}
+.vs-card-num{font-size:10px;color:var(--ink-40);margin-bottom:2px}
+.vs-card-title{font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vs-card-dialogue{font-size:12px;color:var(--ink-60);line-height:1.4;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+.vs-props-empty{color:var(--ink-40);font-size:13px;text-align:center;padding:40px 10px}
+.vs-props h4{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.vs-img-drop{width:100%;height:140px;border:1px dashed var(--border-strong);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;color:var(--ink-40);font-size:12px;cursor:pointer;overflow:hidden;background:var(--surface);margin-bottom:12px;position:relative}
+.vs-img-drop img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.vs-img-drop.dragging{border-color:var(--blue);background:var(--blue-mid)}
+.vs-3d-status{font-size:11.5px;color:var(--ink-60);margin-top:8px;min-height:16px}
+.vs-del-btn{background:none;border:none;color:var(--ink-40);cursor:pointer;font-size:12px}
+.vs-del-btn:hover{color:#dc2626}
+
+.vs-mobile-tabs{display:none}
+.vs-mobile-toggle{display:none}
+
+@media (max-width:900px){
+  .vs-left,.vs-right{position:fixed;top:52px;bottom:0;z-index:50;transition:transform .25s ease;width:260px}
+  .vs-left{left:0;transform:translateX(-100%)}
+  .vs-left.mobile-open{transform:translateX(0)}
+  .vs-right{right:0;transform:translateX(100%)}
+  .vs-right.mobile-open{transform:translateX(0)}
+  .vs-center{width:100%}
+  .vs-mobile-tabs{display:flex;gap:6px;padding:8px 12px;background:var(--white);border-bottom:1px solid var(--border);flex-shrink:0}
+  .vs-mobile-tabs button{flex:1;padding:7px;font-size:12px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--ink-60);cursor:pointer;font-family:var(--sans)}
+}
+[data-theme=dark] .vs-left,[data-theme=dark] .vs-right,[data-theme=dark] .vs-card,[data-theme=dark] .vs-mobile-tabs{background:#1e293b;border-color:rgba(226,232,240,.08)}
+[data-theme=dark] .vs-asset-thumb,[data-theme=dark] .vs-card-thumb,[data-theme=dark] .vs-img-drop{background:#0f172a}
 </style>
 </head>
 <body>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<nav class="site-nav">
-  <a class="nav-logo" href="index.html"><svg class="brand-mark" width="22" height="22" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></a>
-  <ul class="site-nav-links">
-    <li><a href="index.html">Нүүр</a></li>
-    <li><a href="library.html">Номууд</a></li>
-    <li><a href="library.html#authors">Зохиолчид</a></li>
-    <li><a href="index.html#templates">Загварууд</a></li>
-    <li><a href="#" onclick="event.preventDefault();goWrite()">Бичих</a></li>
-    <li><a href="visual-studio.html" class="active">Visual Studio</a></li>
-    <li><a href="#" onclick="event.preventDefault();goMyBooks()">Миний номнууд</a></li>
-  </ul>
-  <div class="nav-right">
-    <div id="navLoggedOut" style="display:flex;gap:8px;align-items:center">
-      <button class="btn-ghost" onclick="openM('m-login')">Нэвтрэх</button>
-    </div>
-    <div id="navLoggedIn" style="display:none;position:relative;align-items:center">
-      <button class="btn-ghost" onclick="toggleProfileMenu(event)" aria-haspopup="true" aria-expanded="false" aria-controls="profileMenu">Профайл ▾</button>
-      <div id="profileMenu" class="tools-menu">
-        <div class="tools-menu-item" style="cursor:default" id="navProfileEmail">—</div>
-        <div class="tools-menu-sep"></div>
-        <a class="tools-menu-item" href="books.html" style="text-decoration:none">Миний номнууд</a>
-        <div class="tools-menu-item" onclick="doLogout()">Гарах</div>
-      </div>
-    </div>
-    <button class="nav-hamburger" id="navHamburger" onclick="toggleMobileNav()" aria-expanded="false" aria-controls="navMobilePanel" aria-label="Цэс">☰</button>
-  </div>
-  <div class="nav-mobile-panel" id="navMobilePanel">
-    <a href="index.html">Нүүр</a>
-    <a href="library.html">Номууд</a>
-    <a href="library.html#authors">Зохиолчид</a>
-    <a href="index.html#templates">Загварууд</a>
-    <a href="#" onclick="event.preventDefault();toggleMobileNav();goWrite()">Бичих</a>
-    <a href="visual-studio.html">Visual Studio</a>
-    <a href="#" onclick="event.preventDefault();toggleMobileNav();goMyBooks()">Миний номнууд</a>
-    <div class="nav-mobile-sep"></div>
-    <div class="nav-mobile-actions">
-      <div id="navMobileLoggedOut">
-        <button class="btn-ghost" onclick="toggleMobileNav();openM('m-login')">Нэвтрэх</button>
-      </div>
-      <div id="navMobileLoggedIn" style="display:none">
-        <span id="navMobileProfileEmail" style="font-size:12px;color:var(--ink-40);padding:2px 4px;display:block;margin-bottom:8px"></span>
-        <button class="btn-ghost" onclick="toggleMobileNav();doLogout()">Гарах</button>
-      </div>
-    </div>
-  </div>
-</nav>
+<div id="authGate" style="position:fixed;inset:0;z-index:900;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--ink);font-family:var(--sans)">
+  <svg class="brand-mark" width="40" height="40" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>
+  <div style="font-size:14px;color:var(--ink-60)">Ачааллаж байна...</div>
+</div>
 
-<!-- Login (matches library.html/index.html) -->
-<div class="modal" id="m-login">
-  <div class="modal-box">
-    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-login')">✕</button>
-    <div class="modal-logo"><svg class="brand-mark" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></div>
-    <h3 class="modal-title">Нэвтрэх</h3>
-    <p class="modal-sub">Тавтай морилно уу</p>
-    <div id="login-error" class="form-error" style="display:none"></div>
-    <button type="button" class="form-btn-outline google-btn" onclick="doGoogleAuth('m-login')"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20.4H24v7.2h11.3c-1.6 4.6-6 7.9-11.3 7.9-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.1-5.1C33.6 6.1 29 4.4 24 4.4 13.2 4.4 4.4 13.2 4.4 24S13.2 43.6 24 43.6 43.6 34.8 43.6 24c0-1.2-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l5.9 4.3C13.8 15.5 18.5 12.4 24 12.4c3.1 0 5.9 1.2 8 3.1l5.1-5.1C33.6 6.1 29 4.4 24 4.4c-7.6 0-14.1 4.3-17.7 10.3z"/><path fill="#4CAF50" d="M24 43.6c4.9 0 9.4-1.9 12.8-4.9l-5.9-5c-2 1.5-4.5 2.4-6.9 2.4-5.3 0-9.7-3.3-11.3-7.9l-5.9 4.5C10 39.4 16.5 43.6 24 43.6z"/><path fill="#1976D2" d="M43.6 20.5H42V20.4H24v7.2h11.3c-.8 2.2-2.2 4.1-4.1 5.4l5.9 5C40.5 35 43.6 30 43.6 24c0-1.2-.1-2.4-.4-3.5z"/></svg>Google-ээр нэвтрэх</button>
-    <div class="modal-divider"><span>эсвэл имэйлээр</span></div>
-    <div class="form-group"><label for="login-email">Имэйл</label><input type="email" class="form-input" id="login-email" placeholder="name@example.com" autocomplete="email"></div>
-    <div class="form-group"><label for="login-password">Нууц үг</label><input type="password" class="form-input" id="login-password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
-    <button class="form-btn" id="login-submit-btn" onclick="doLogin()">Нэвтрэх</button>
+<div class="vs-app">
+  <div class="vs-topbar">
+    <button class="vs-back" onclick="window.location.href='books.html'">← Буцах</button>
+    <svg class="brand-mark brand-mark--light" width="18" height="18" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>
+    <div class="vs-topbar-title">N<span>Book</span> Visual Studio <span class="vs-topbar-book" id="vsBookLabel"></span></div>
+    <button class="ed-mobile-toggle" id="vsLeftToggle" style="display:none" onclick="toggleVsPanel('left')" aria-label="Assets">☰</button>
+    <button class="ed-mobile-toggle" id="vsRightToggle" style="display:none" onclick="toggleVsPanel('right')" aria-label="Properties">⚙</button>
+  </div>
+
+  <div class="vs-body" id="vsBody" style="display:none">
+    <div class="vs-left" id="vsLeft">
+      <div class="vs-left-tabs">
+        <button class="vs-tab active" data-type="character" onclick="setAssetTab('character')">👤 Character</button>
+        <button class="vs-tab" data-type="location" onclick="setAssetTab('location')">🏞 Location</button>
+        <button class="vs-tab" data-type="prop" onclick="setAssetTab('prop')">🗝 Prop</button>
+      </div>
+      <div class="vs-left-add" onclick="vsAddAsset()">+ Шинэ нэмэх</div>
+      <div class="vs-asset-list" id="vsAssetList"></div>
+    </div>
+
+    <div class="vs-center">
+      <div class="vs-center-hdr">
+        <h3>Storyboard</h3>
+        <button class="btn-hero" style="padding:8px 16px;font-size:12.5px" onclick="vsAddStoryboardCard()">+ Шинэ хуудас</button>
+      </div>
+      <div id="vsStoryboardList"></div>
+    </div>
+
+    <div class="vs-right" id="vsRight">
+      <div id="vsPropsBody" class="vs-props-empty">Зүүн эсвэл дунд талаас зүйл сонгож дэлгэрэнгүйг харна уу</div>
+    </div>
+  </div>
+
+  <div id="vsNoBook" style="display:none;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:40px;text-align:center">
+    <div style="font-size:32px">📖</div>
+    <h3 style="font-family:var(--serif);font-size:20px;color:var(--ink)">Эхлээд ном сонгоно уу</h3>
+    <p style="font-size:13px;color:var(--ink-40);max-width:380px">Visual Studio нь тухайн номынхоо дүр, орчин, эд зүйл, storyboard-ыг зохион байгуулдаг хэсэг. Эхлээд "Миний номнууд"-с ном нээнэ үү.</p>
+    <a href="books.html" class="btn-hero">Миний номнууд руу очих</a>
   </div>
 </div>
 
-<div class="vs-wrap">
-  <div class="vs-badge"><span>●</span> Хөгжүүлж байгаа онцлог</div>
-  <h1>Visual Studio</h1>
-  <p>Номынхоо дүр, орчин, эд зүйлийг харагдуулж, storyboard-оор зохион байгуулах хэсэг удахгүй нэмэгдэнэ. AI 3D загвар үүсгэх суурь архитектур (Tripo) аль хэдийн бэлэн боллоо — доор туршиж үзнэ үү.</p>
-
-  <div class="vs-features">
-    <div class="vs-feat"><div class="ic">👤</div><h4>Character</h4><p>Дүрийн харагдац, тодорхойлолт</p></div>
-    <div class="vs-feat"><div class="ic">🏞</div><h4>Location</h4><p>Орчин, газар зүйл</p></div>
-    <div class="vs-feat"><div class="ic">🗝</div><h4>Prop</h4><p>Чухал эд зүйлс</p></div>
-    <div class="vs-feat"><div class="ic">🎬</div><h4>Storyboard</h4><p>Үзэгдлийн дараалал</p></div>
-  </div>
-
-  <div class="vs-demo">
-    <h3>✦ Text → 3D загвар (туршилт)</h3>
-    <p>Энэ талбар NBook-ийн Tripo AI proxy архитектурыг шууд ашигладаг — жинхэнэ үйлдэл. Тайлбар бичээд 3D загвар үүсгэж үзнэ үү.</p>
-    <div class="vs-demo-row">
-      <input type="text" id="vsPrompt" placeholder="жнь: дундад зууны цайз, чулуун гүүр" maxlength="200">
-      <button class="btn-hero" onclick="runTripoDemo()" id="vsGenBtn">Үүсгэх</button>
-    </div>
-    <div class="vs-demo-status" id="vsStatus"></div>
-  </div>
-</div>
+<!-- Mobile backdrop (shared class from styles.css) -->
+<div class="mobile-backdrop" id="vsBackdrop"></div>
 
 <script>
 function toast(msg){
@@ -127,139 +140,364 @@ function toast(msg){
   t.textContent=msg; t.classList.add('show');
   setTimeout(()=>t.classList.remove('show'),3000);
 }
+function escapeHtml(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function uid(){
+  if(typeof crypto!=='undefined' && typeof crypto.randomUUID==='function') return crypto.randomUUID();
+  return 'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+}
 
-// ══ MODAL HELPERS ══
-let lastFocusedEl=null;
-function openM(id){
-  const el=document.getElementById(id);
-  lastFocusedEl=document.activeElement;
-  el.classList.add('open');
-  document.body.style.overflow='hidden';
-  const target=el.querySelector('input,textarea,select')||el.querySelector('button,[tabindex]');
-  if(target) target.focus();
-}
-function closeM(id){
-  document.getElementById(id).classList.remove('open');
-  document.body.style.overflow='';
-  if(lastFocusedEl && typeof lastFocusedEl.focus==='function') lastFocusedEl.focus();
-  lastFocusedEl=null;
-}
-document.querySelectorAll('.modal').forEach(m=>{
-  m.addEventListener('click',e=>{ if(e.target===m) closeM(m.id); });
-});
-document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('.modal.open').forEach(m=>closeM(m.id)); });
+// ══ STATE ══
+let currentBookId = null;
+let vsAssets = [];
+let vsStoryboard = [];
+let activeAssetTab = 'character';
+let selectedItem = null; // {kind:'asset'|'card', id}
 
-// ══ NAV: AUTH STATE ══
-function updateAuthUI(user){
-  const out=document.getElementById('navLoggedOut'), inn=document.getElementById('navLoggedIn');
-  const mOut=document.getElementById('navMobileLoggedOut'), mIn=document.getElementById('navMobileLoggedIn');
-  if(!out||!inn) return;
-  const name = user ? (user.displayName||user.email||'') : '';
-  if(user){
-    out.style.display='none'; inn.style.display='flex';
-    if(mOut) mOut.style.display='none'; if(mIn) mIn.style.display='block';
-    const e1=document.getElementById('navProfileEmail'); if(e1) e1.textContent=name;
-    const e2=document.getElementById('navMobileProfileEmail'); if(e2) e2.textContent=name;
-  } else {
-    out.style.display='flex'; inn.style.display='none';
-    if(mOut) mOut.style.display='block'; if(mIn) mIn.style.display='none';
-  }
+const ASSET_LABELS = { character:'Character', location:'Location', prop:'Prop' };
+
+// ══ MOBILE PANEL TOGGLE ══
+function openVsRightMobile(){
+  if(window.innerWidth>900) return;
+  document.getElementById('vsLeft').classList.remove('mobile-open');
+  document.getElementById('vsRight').classList.add('mobile-open');
+  document.getElementById('vsBackdrop').classList.add('show');
 }
-function toggleProfileMenu(e){
-  e.stopPropagation();
-  const m=document.getElementById('profileMenu');
-  if(!m) return;
-  const open=m.classList.toggle('open');
-  e.currentTarget?.setAttribute('aria-expanded', open?'true':'false');
+function toggleVsPanel(which){
+  const panel = document.getElementById(which==='left' ? 'vsLeft' : 'vsRight');
+  const backdrop = document.getElementById('vsBackdrop');
+  const otherPanel = document.getElementById(which==='left' ? 'vsRight' : 'vsLeft');
+  otherPanel.classList.remove('mobile-open');
+  const open = panel.classList.toggle('mobile-open');
+  backdrop.classList.toggle('show', open);
 }
-function closeProfileMenu(){
-  document.getElementById('profileMenu')?.classList.remove('open');
-  document.querySelector('[aria-controls="profileMenu"]')?.setAttribute('aria-expanded','false');
+document.getElementById('vsBackdrop').onclick = ()=>{
+  document.getElementById('vsLeft').classList.remove('mobile-open');
+  document.getElementById('vsRight').classList.remove('mobile-open');
+  document.getElementById('vsBackdrop').classList.remove('show');
+};
+function injectVsMobileToggles(){
+  if(window.innerWidth > 900) return;
+  document.getElementById('vsLeftToggle').style.display='flex';
+  document.getElementById('vsRightToggle').style.display='flex';
 }
-document.addEventListener('click',(e)=>{
-  if(!e.target.closest('#profileMenu') && !e.target.closest('[aria-controls="profileMenu"]')) closeProfileMenu();
-});
-function toggleMobileNav(){
-  const panel=document.getElementById('navMobilePanel');
-  const btn=document.getElementById('navHamburger');
-  if(!panel||!btn) return;
-  const open=panel.classList.toggle('open');
-  btn.setAttribute('aria-expanded', open?'true':'false');
-  btn.textContent = open ? '✕' : '☰';
+
+// ══ ASSETS ══
+function setAssetTab(type){
+  activeAssetTab = type;
+  document.querySelectorAll('.vs-tab').forEach(t=>t.classList.toggle('active', t.dataset.type===type));
+  renderAssetList();
 }
-function goWrite(){
-  const user = window.NBookAuth && window.NBookAuth.getCurrentUser();
-  if(!user){ toast('Эхлээд нэвтэрнэ үү'); openM('m-login'); return; }
-  window.location.href='books.html#new';
-}
-function goMyBooks(){
-  const user = window.NBookAuth && window.NBookAuth.getCurrentUser();
-  if(!user){ toast('Эхлээд нэвтэрнэ үү'); openM('m-login'); return; }
-  window.location.href='books.html';
-}
-async function doLogout(){
-  try{ await window.NBookAuth.logOut(); toast('Гарлаа'); }
-  catch(err){ toast('⚠ Гарахад алдаа гарлаа'); }
-}
-async function doLogin(){
-  const email=document.getElementById('login-email').value.trim();
-  const password=document.getElementById('login-password').value;
-  const errEl=document.getElementById('login-error');
-  const btn=document.getElementById('login-submit-btn');
-  if(!email||!password){ errEl.textContent='Имэйл болон нууц үгээ оруулна уу.'; errEl.style.display='block'; return; }
-  errEl.style.display='none'; btn.disabled=true; btn.textContent='Нэвтэрж байна...';
-  try{ await window.NBookAuth.logIn(email,password); closeM('m-login'); toast('Амжилттай нэвтэрлээ!'); }
-  catch(err){ errEl.textContent=window.NBookAuth.mapError(err.code, err); errEl.style.display='block'; }
-  finally{ btn.disabled=false; btn.textContent='Нэвтрэх'; }
-}
-async function doGoogleAuth(modalId){
-  const errEl=document.getElementById('login-error');
-  if(!window.NBookAuth || typeof window.NBookAuth.signInWithGoogle!=='function'){
-    if(errEl){ errEl.textContent='Google нэвтрэлтийн модуль ачаалагдсангүй. Хуудсаа дахин ачаалаад дахин оролдоно уу.'; errEl.style.display='block'; }
+function renderAssetList(){
+  const list = document.getElementById('vsAssetList');
+  const filtered = vsAssets.filter(a=>a.type===activeAssetTab);
+  if(!filtered.length){
+    list.innerHTML = `<div class="vs-empty-list">${ASSET_LABELS[activeAssetTab]} алга байна.<br>Дээрх "+ Шинэ нэмэх"-ээр эхлүүлнэ үү.</div>`;
     return;
   }
-  try{ await window.NBookAuth.signInWithGoogle(); closeM(modalId); toast('Амжилттай нэвтэрлээ!'); }
-  catch(err){
-    if(err && err.code==='auth/popup-closed-by-user') return;
-    if(errEl){ errEl.textContent=window.NBookAuth.mapError(err && err.code, err); errEl.style.display='block'; }
-  }
+  list.innerHTML = filtered.map(a=>`
+    <div class="vs-asset-item ${selectedItem && selectedItem.kind==='asset' && selectedItem.id===a.id ? 'selected':''}" onclick="selectAsset('${a.id}')">
+      <div class="vs-asset-thumb">${a.imageUrl?`<img src="${a.imageUrl}" alt="">`:'◈'}</div>
+      <div class="vs-asset-name">${escapeHtml(a.name||'Нэргүй')}</div>
+    </div>`).join('');
 }
-document.addEventListener('DOMContentLoaded', ()=>{
-  if(window.NBookAuth) window.NBookAuth.onAuthChange(user=>updateAuthUI(user));
-});
-
-let vsRunning = false;
-async function runTripoDemo(){
-  if(vsRunning) return;
-  const prompt = document.getElementById('vsPrompt').value.trim();
-  const status = document.getElementById('vsStatus');
-  const btn = document.getElementById('vsGenBtn');
-  status.className = 'vs-demo-status';
-  if(!prompt){ status.textContent='Эхлээд тайлбар бичнэ үү.'; status.className='vs-demo-status err'; return; }
-  if(!window.NBookTripo){ status.textContent='Tripo модуль ачаалагдсангүй.'; status.className='vs-demo-status err'; return; }
-  vsRunning = true;
-  btn.disabled = true; btn.textContent = 'Үүсгэж байна...';
-  status.innerHTML = '<span class="lib-spinner" style="width:12px;height:12px"></span> Даалгавар илгээж байна...';
+async function vsAddAsset(){
+  if(!currentBookId){ toast('Эхлээд ном сонгоно уу'); return; }
+  const asset = { id: uid(), type: activeAssetTab, name: '', description: '', imageUrl:'', imagePath:'', tripoModelUrl:'', tripoTaskId:'' };
+  const order = vsAssets.filter(a=>a.type===activeAssetTab).length;
   try{
-    const taskId = await window.NBookTripo.generateFromText(prompt);
-    const output = await window.NBookTripo.waitForResult(taskId, {
-      onProgress: (s)=>{ status.textContent = 'Үүсгэж байна... ' + (s.progress||0) + '%'; }
-    });
-    status.innerHTML = '✓ Загвар бэлэн боллоо! <a class="vs-model-link" href="'+output.model_url+'" target="_blank" rel="noopener">3D загвар татаж авах →</a>';
-    status.className = 'vs-demo-status ok';
+    await window.NBookStore.saveVsAsset(window.NBookUser.uid, currentBookId, asset, order);
+    vsAssets.push(Object.assign({order}, asset));
+    renderAssetList();
+    selectAsset(asset.id);
   }catch(err){
-    console.error('NBook: Tripo demo failed —', err);
-    if(err && err.notConfigured){
-      status.textContent = 'Tripo API key тохируулагдаагүй байна — энэ бол архитектурын урьдчилсан бэлтгэл, хараахан идэвхжээгүй.';
-    } else {
-      status.textContent = '⚠ Алдаа гарлаа: ' + (err && err.message ? err.message : 'тодорхойгүй алдаа');
-    }
-    status.className = 'vs-demo-status err';
-  }finally{
-    vsRunning = false;
-    btn.disabled = false; btn.textContent = 'Үүсгэх';
+    console.error('NBook: failed to add asset —', err);
+    toast('⚠ '+(window.NBookAuth?window.NBookAuth.mapError(err.code, err):'Алдаа гарлаа'));
   }
 }
+function selectAsset(id){
+  selectedItem = { kind:'asset', id };
+  renderAssetList();
+  renderStoryboard();
+  renderProps();
+  openVsRightMobile();
+}
+async function vsSaveAssetField(id, field, value){
+  const asset = vsAssets.find(a=>a.id===id);
+  if(!asset) return;
+  asset[field] = value;
+  try{ await window.NBookStore.saveVsAsset(window.NBookUser.uid, currentBookId, asset); }
+  catch(err){ console.error('NBook: failed to save asset field —', err); toast('⚠ Хадгалахад алдаа гарлаа'); }
+  if(field==='name') renderAssetList();
+}
+async function vsDeleteAsset(id){
+  if(!confirm('Устгах уу?')) return;
+  const asset = vsAssets.find(a=>a.id===id);
+  try{
+    await window.NBookStore.deleteVsAsset(window.NBookUser.uid, currentBookId, id);
+    if(asset && asset.imagePath && window.NBookStorage) window.NBookStorage.deleteImage(asset.imagePath);
+    vsAssets = vsAssets.filter(a=>a.id!==id);
+    if(selectedItem && selectedItem.id===id) selectedItem=null;
+    renderAssetList(); renderProps();
+    toast('Устгагдлаа');
+  }catch(err){
+    console.error('NBook: failed to delete asset —', err);
+    toast('⚠ Устгахад алдаа гарлаа');
+  }
+}
+
+// ══ STORYBOARD ══
+function renderStoryboard(){
+  const list = document.getElementById('vsStoryboardList');
+  if(!vsStoryboard.length){
+    list.innerHTML = `<div class="vs-empty-list" style="padding:40px 14px">Storyboard хоосон байна.<br>"+ Шинэ хуудас"-аар эхний үзэгдлээ нэмнэ үү.</div>`;
+    return;
+  }
+  list.innerHTML = vsStoryboard.map((c,i)=>`
+    <div class="vs-card ${selectedItem && selectedItem.kind==='card' && selectedItem.id===c.id ? 'selected':''}" draggable="true" data-id="${c.id}" onclick="selectCard('${c.id}')">
+      <div class="vs-card-drag" title="Чирж дараалал өөрчлөх">⠿</div>
+      <div class="vs-card-thumb">${c.imageUrl?`<img src="${c.imageUrl}" alt="">`:'🎬'}</div>
+      <div class="vs-card-body">
+        <div class="vs-card-num">Хуудас ${i+1}</div>
+        <div class="vs-card-title">${escapeHtml(c.title||'Нэргүй хуудас')}</div>
+        <div class="vs-card-dialogue">${escapeHtml(c.dialogue||c.notes||'')}</div>
+      </div>
+    </div>`).join('');
+  enableStoryboardDragDrop();
+}
+async function vsAddStoryboardCard(){
+  if(!currentBookId){ toast('Эхлээд ном сонгоно уу'); return; }
+  const card = { id: uid(), title:'', dialogue:'', notes:'', imageUrl:'', imagePath:'' };
+  try{
+    await window.NBookStore.saveStoryboardCard(window.NBookUser.uid, currentBookId, card, vsStoryboard.length);
+    vsStoryboard.push(Object.assign({order:vsStoryboard.length}, card));
+    renderStoryboard();
+    selectCard(card.id);
+  }catch(err){
+    console.error('NBook: failed to add storyboard card —', err);
+    toast('⚠ '+(window.NBookAuth?window.NBookAuth.mapError(err.code, err):'Алдаа гарлаа'));
+  }
+}
+function selectCard(id){
+  selectedItem = { kind:'card', id };
+  renderStoryboard();
+  renderAssetList();
+  renderProps();
+  openVsRightMobile();
+}
+async function vsSaveCardField(id, field, value){
+  const card = vsStoryboard.find(c=>c.id===id);
+  if(!card) return;
+  card[field] = value;
+  try{ await window.NBookStore.saveStoryboardCard(window.NBookUser.uid, currentBookId, card); }
+  catch(err){ console.error('NBook: failed to save card field —', err); toast('⚠ Хадгалахад алдаа гарлаа'); }
+  if(field==='title' || field==='dialogue') renderStoryboard();
+}
+async function vsDeleteCard(id){
+  if(!confirm('Устгах уу?')) return;
+  const card = vsStoryboard.find(c=>c.id===id);
+  try{
+    await window.NBookStore.deleteStoryboardCard(window.NBookUser.uid, currentBookId, id);
+    if(card && card.imagePath && window.NBookStorage) window.NBookStorage.deleteImage(card.imagePath);
+    vsStoryboard = vsStoryboard.filter(c=>c.id!==id);
+    if(selectedItem && selectedItem.id===id) selectedItem=null;
+    renderStoryboard(); renderProps();
+    toast('Устгагдлаа');
+  }catch(err){
+    console.error('NBook: failed to delete card —', err);
+    toast('⚠ Устгахад алдаа гарлаа');
+  }
+}
+function enableStoryboardDragDrop(){
+  const list = document.getElementById('vsStoryboardList');
+  let dragId = null;
+  list.querySelectorAll('.vs-card').forEach(card=>{
+    card.addEventListener('dragstart', (e)=>{ dragId = card.dataset.id; card.classList.add('dragging'); e.dataTransfer.effectAllowed='move'; });
+    card.addEventListener('dragend', ()=>{ card.classList.remove('dragging'); });
+    card.addEventListener('dragover', (e)=>{ e.preventDefault(); });
+    card.addEventListener('drop', async (e)=>{
+      e.preventDefault();
+      const targetId = card.dataset.id;
+      if(!dragId || dragId===targetId) return;
+      const fromIdx = vsStoryboard.findIndex(c=>c.id===dragId);
+      const toIdx = vsStoryboard.findIndex(c=>c.id===targetId);
+      if(fromIdx===-1||toIdx===-1) return;
+      const [moved] = vsStoryboard.splice(fromIdx,1);
+      vsStoryboard.splice(toIdx,0,moved);
+      renderStoryboard();
+      try{ await window.NBookStore.reorderStoryboard(window.NBookUser.uid, currentBookId, vsStoryboard.map(c=>c.id)); }
+      catch(err){ console.error('NBook: reorder failed —', err); }
+    });
+  });
+}
+
+// ══ PROPERTIES PANEL ══
+function renderProps(){
+  const body = document.getElementById('vsPropsBody');
+  if(!selectedItem){
+    body.className='vs-props-empty';
+    body.innerHTML = 'Зүүн эсвэл дунд талаас зүйл сонгож дэлгэрэнгүйг харна уу';
+    return;
+  }
+  body.className='vs-props';
+  if(selectedItem.kind==='asset'){
+    const a = vsAssets.find(x=>x.id===selectedItem.id);
+    if(!a){ selectedItem=null; renderProps(); return; }
+    body.innerHTML = `
+      <h4>${ASSET_LABELS[a.type]} <button class="vs-del-btn" onclick="vsDeleteAsset('${a.id}')">🗑 Устгах</button></h4>
+      <div class="vs-img-drop" id="vsImgDrop" onclick="document.getElementById('vsImgInput').click()">
+        ${a.imageUrl?`<img src="${a.imageUrl}" alt="">`:'<span>Зураг оруулах эсвэл чирж буулгах</span>'}
+      </div>
+      <input type="file" id="vsImgInput" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="vsUploadAssetImage('${a.id}', this.files[0])">
+      <div class="form-group"><label>Нэр</label><input type="text" class="form-input" value="${escapeHtml(a.name)}" onchange="vsSaveAssetField('${a.id}','name',this.value)"></div>
+      <div class="form-group"><label>Тайлбар</label><textarea class="form-input" rows="4" onchange="vsSaveAssetField('${a.id}','description',this.value)">${escapeHtml(a.description)}</textarea></div>
+      <button class="form-btn" onclick="vsGenerate3D('${a.id}')">◆ 3D болгох (Tripo)</button>
+      <div class="vs-3d-status" id="vs3dStatus">${a.tripoModelUrl?`✓ Бэлэн. <a href="${a.tripoModelUrl}" target="_blank" rel="noopener">Татаж авах →</a>`:''}</div>
+    `;
+    setupAssetImageDrop(a.id);
+  } else {
+    const c = vsStoryboard.find(x=>x.id===selectedItem.id);
+    if(!c){ selectedItem=null; renderProps(); return; }
+    body.innerHTML = `
+      <h4>Storyboard хуудас <button class="vs-del-btn" onclick="vsDeleteCard('${c.id}')">🗑 Устгах</button></h4>
+      <div class="vs-img-drop" id="vsImgDrop" onclick="document.getElementById('vsImgInput').click()">
+        ${c.imageUrl?`<img src="${c.imageUrl}" alt="">`:'<span>Зураг оруулах эсвэл чирж буулгах</span>'}
+      </div>
+      <input type="file" id="vsImgInput" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="vsUploadCardImage('${c.id}', this.files[0])">
+      <div class="form-group"><label>Үзэгдлийн гарчиг</label><input type="text" class="form-input" value="${escapeHtml(c.title)}" onchange="vsSaveCardField('${c.id}','title',this.value)"></div>
+      <div class="form-group"><label>Диалог / өгүүлэл</label><textarea class="form-input" rows="4" onchange="vsSaveCardField('${c.id}','dialogue',this.value)">${escapeHtml(c.dialogue)}</textarea></div>
+      <div class="form-group"><label>Тэмдэглэл</label><textarea class="form-input" rows="3" onchange="vsSaveCardField('${c.id}','notes',this.value)">${escapeHtml(c.notes)}</textarea></div>
+    `;
+    setupCardImageDrop(c.id);
+  }
+}
+
+// ══ IMAGE UPLOAD (Firebase Storage via js/storage.js) ══
+const MAX_VS_IMAGE_MB = 8;
+async function vsUploadImage(file, onDone){
+  if(!file || !file.type || !file.type.startsWith('image/')){ toast('⚠ Зөвхөн зураг оруулна уу'); return; }
+  if(file.size > MAX_VS_IMAGE_MB*1024*1024){ toast('⚠ Зураг '+MAX_VS_IMAGE_MB+'MB-ээс бага байх ёстой'); return; }
+  if(!window.NBookStorage || !window.NBookUser || !currentBookId){ toast('⚠ Зураг оруулж чадсангүй'); return; }
+  try{
+    const {url, path} = await window.NBookStorage.uploadImage(window.NBookUser.uid, currentBookId, file);
+    onDone(url, path);
+  }catch(err){
+    console.error('NBook: image upload failed —', err);
+    toast('⚠ Зураг байршуулахад алдаа гарлаа');
+  }
+}
+async function vsUploadAssetImage(id, file){
+  if(!file) return;
+  await vsUploadImage(file, async (url, path)=>{
+    const a = vsAssets.find(x=>x.id===id);
+    const oldPath = a.imagePath;
+    a.imageUrl = url; a.imagePath = path;
+    await window.NBookStore.saveVsAsset(window.NBookUser.uid, currentBookId, a);
+    if(oldPath) window.NBookStorage.deleteImage(oldPath);
+    renderAssetList(); renderProps();
+    toast('Зураг нэмэгдлээ ✓');
+  });
+}
+async function vsUploadCardImage(id, file){
+  if(!file) return;
+  await vsUploadImage(file, async (url, path)=>{
+    const c = vsStoryboard.find(x=>x.id===id);
+    const oldPath = c.imagePath;
+    c.imageUrl = url; c.imagePath = path;
+    await window.NBookStore.saveStoryboardCard(window.NBookUser.uid, currentBookId, c);
+    if(oldPath) window.NBookStorage.deleteImage(oldPath);
+    renderStoryboard(); renderProps();
+    toast('Зураг нэмэгдлээ ✓');
+  });
+}
+function setupAssetImageDrop(id){
+  const drop = document.getElementById('vsImgDrop');
+  if(!drop) return;
+  drop.addEventListener('dragover', e=>{ e.preventDefault(); drop.classList.add('dragging'); });
+  drop.addEventListener('dragleave', ()=>drop.classList.remove('dragging'));
+  drop.addEventListener('drop', e=>{ e.preventDefault(); drop.classList.remove('dragging'); if(e.dataTransfer.files[0]) vsUploadAssetImage(id, e.dataTransfer.files[0]); });
+}
+function setupCardImageDrop(id){
+  const drop = document.getElementById('vsImgDrop');
+  if(!drop) return;
+  drop.addEventListener('dragover', e=>{ e.preventDefault(); drop.classList.add('dragging'); });
+  drop.addEventListener('dragleave', ()=>drop.classList.remove('dragging'));
+  drop.addEventListener('drop', e=>{ e.preventDefault(); drop.classList.remove('dragging'); if(e.dataTransfer.files[0]) vsUploadCardImage(id, e.dataTransfer.files[0]); });
+}
+
+// ══ TRIPO 3D GENERATION ══
+async function vsGenerate3D(assetId){
+  const asset = vsAssets.find(a=>a.id===assetId);
+  if(!asset) return;
+  const statusEl = document.getElementById('vs3dStatus');
+  if(!window.NBookTripo){ statusEl.textContent = 'Tripo модуль ачаалагдсангүй.'; return; }
+  if(!asset.imageUrl && !asset.description){ statusEl.textContent = 'Эхлээд зураг эсвэл тайлбар нэмнэ үү.'; return; }
+  statusEl.innerHTML = '<span class="lib-spinner" style="width:12px;height:12px"></span> Эхэлж байна...';
+  try{
+    let taskId;
+    if(asset.imageUrl){
+      const blob = await fetch(asset.imageUrl).then(r=>r.blob());
+      taskId = await window.NBookTripo.generateFromImage(blob);
+    } else {
+      taskId = await window.NBookTripo.generateFromText((asset.name?asset.name+': ':'') + asset.description);
+    }
+    const output = await window.NBookTripo.waitForResult(taskId, {
+      onProgress: (s)=>{ statusEl.textContent = 'Үүсгэж байна... ' + (s.progress||0) + '%'; }
+    });
+    asset.tripoModelUrl = output.model_url;
+    asset.tripoTaskId = taskId;
+    await window.NBookStore.saveVsAsset(window.NBookUser.uid, currentBookId, asset);
+    statusEl.innerHTML = '✓ Бэлэн. <a href="'+output.model_url+'" target="_blank" rel="noopener">Татаж авах →</a>';
+  }catch(err){
+    console.error('NBook: 3D generation failed —', err);
+    statusEl.textContent = (err && err.notConfigured)
+      ? 'Tripo API key тохируулагдаагүй байна.'
+      : '⚠ Алдаа: ' + (err && err.message ? err.message : 'тодорхойгүй алдаа');
+  }
+}
+
+// ══ BOOT ══
+async function boot(user){
+  window.NBookUser = user;
+  currentBookId = localStorage.getItem('nbook_current_book_'+user.uid);
+  if(!currentBookId){
+    document.getElementById('authGate')?.remove();
+    document.getElementById('vsNoBook').style.display='flex';
+    return;
+  }
+  try{
+    const books = await window.NBookStore.listBooks(user.uid);
+    const book = books.find(b=>b.id===currentBookId);
+    if(!book){
+      document.getElementById('authGate')?.remove();
+      document.getElementById('vsNoBook').style.display='flex';
+      return;
+    }
+    document.getElementById('vsBookLabel').textContent = '— ' + book.title;
+    vsAssets = await window.NBookStore.listVsAssets(user.uid, currentBookId);
+    vsStoryboard = await window.NBookStore.listStoryboard(user.uid, currentBookId);
+    renderAssetList();
+    renderStoryboard();
+    renderProps();
+    document.getElementById('vsBody').style.display='flex';
+    document.getElementById('authGate')?.remove();
+    injectVsMobileToggles();
+  }catch(err){
+    console.error('NBook: Visual Studio boot failed —', err);
+    toast('⚠ Ачаалахад алдаа гарлаа');
+    document.getElementById('authGate')?.remove();
+    document.getElementById('vsNoBook').style.display='flex';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  if(!window.NBookAuth){ window.location.href='index.html'; return; }
+  window.NBookAuth.onAuthChange(user=>{
+    if(!user){ window.location.href='index.html?auth=required'; return; }
+    boot(user);
+  });
+});
 </script>
 </body>
 </html>

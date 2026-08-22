@@ -10,6 +10,7 @@
 <script type="module" src="js/auth.js"></script>
 <script type="module" src="js/store.js"></script>
 <script type="module" src="js/storage.js"></script>
+<script src="js/ai.js"></script>
 <style>
 body { overflow: hidden; }
 
@@ -1683,191 +1684,6 @@ function getEditorContext(){
   return { title, text, words, lastPara, genre, bookTitle, wordCount: words.length };
 }
 
-function analyzeIntent(input){
-  const q = input.toLowerCase();
-  if(/үргэлжлүүл|continue|дараа|next|цааш/.test(q)) return 'continue';
-  if(/сайжруул|improve|edit|засах|дахин бич/.test(q)) return 'improve';
-  if(/санаа|idea|сэдэв|topic|юу бичих/.test(q)) return 'ideas';
-  if(/агуулга|summary|товч|хураангуй/.test(q)) return 'summary';
-  if(/дуусга|finish|төгсгөл|ending|end/.test(q)) return 'ending';
-  if(/баатар|character|хүн|дүр/.test(q)) return 'character';
-  if(/диалог|яриа|харилцан|dialogue/.test(q)) return 'dialogue';
-  if(/тайлбарла|explain|юу гэсэн|утга/.test(q)) return 'explain';
-  if(/жишээ|example|sample/.test(q)) return 'example';
-  if(/outline|бүтэц|бүлэг|chapter|structure/.test(q)) return 'outline';
-  if(/хэв маяг|style|тон|tone/.test(q)) return 'style';
-  if(/шүлэг|poem|яруу/.test(q)) return 'poem';
-  if(/орчуул|translate|англи|english/.test(q)) return 'translate';
-  if(/нэр|name|title|гарчиг/.test(q)) return 'title';
-  if(/алдаа|error|засвар|grammar/.test(q)) return 'grammar';
-  if(/хэдэн үг|word count|статистик/.test(q)) return 'stats';
-  return 'general';
-}
-
-function generateResponse(intent, ctx, userInput){
-  const g = ctx.genre;
-  const last = ctx.lastPara;
-  const t = ctx.title;
-  const wc = ctx.wordCount;
-  const book = ctx.bookTitle;
-
-  const responses = {
-    continue: ()=>{
-      if(!last) return '✦ Эхлээд текст бичнэ үү, тэгвэл үргэлжлүүлж өгнө.';
-
-      // Текстийн хэв маяг, өнгө аясыг шинжлэх
-      const fullText = ctx.text;
-      const hasLetter = /захидал|бичиж байна|уншиж байвал|хайртай|дурсамж|мэдрэмж/i.test(fullText);
-      const hasMystery = /нууц|олдсон|мэдэхгүй|санаандгүй|тайлбарлагдашгүй/i.test(fullText);
-      const hasPoetic = /шивнэ|зүрх|нүд|нулимс|дуугүй|хол|ойр/i.test(fullText);
-      const isFirstPerson = /би |надад |миний |намайг /i.test(fullText);
-
-      // Хэв маягийг тодорхойлох
-      const avgSentLen = fullText.split(/[.…!?]/).filter(s=>s.trim()).reduce((a,s)=>a+s.length,0) / Math.max(1, fullText.split(/[.…!?]/).length);
-      const isFragmented = avgSentLen < 40; // богино, тасархай өгүүлбэр
-      const hasEllipsis = /\.{3}|…/.test(fullText);
-      const hasDash = /—/.test(fullText);
-
-      // Тухайн текстийн сүүлийн 3 өгүүлбэр
-      const sentences = fullText.split(/(?<=[.…!?])\s+/).filter(s=>s.trim()).slice(-3);
-      const recentContext = sentences.join(' ');
-
-      // Хэв маягтай нийцсэн үргэлжлэл үүсгэх
-      function buildContinuation(){
-
-        if(hasLetter && isFirstPerson){
-          // Захидал хэлбэрийн, нэгдүгээр биеэр
-          const variants = [
-            `Заримдаа би гудамжинд явахдаа таниагүй хүмүүсийн нүүрнээс чиний шинжийг хайдаг болсон. Буруу зүйл гэдгийг мэднэ. Гэхдээ зүрх бол ухааны тушаалыг дагадаггүй.\n\nЧи надад юу үлдээсэн бэ гэвэл — хариулт дутагдсан асуултуудаа. Тэдгээр асуултуудын ард таны нэр бичигдсэн байдаг.`,
-            `Тэр зурган дахь чиний нүдийг би удаан харсан. Чи юу бодож байсан бол — тэр агшинд, тэр хайрцагт орохын өмнө?\n\nМагадгүй чи ч мартсан байх. Магадгүй зарим дурсамжийг мартах нь амьдралын нигуур юм байх. Харин би мартаагүй. Тэр л асуудал.`,
-            `Хэлээгүй үгс хамгийн удаан дуусдаг гэдгийг чи мэдэх үү. Тэдгээр нь агаарт тунаж, хаана ч очдоггүй. Харин зүрхэнд л буцаж ирдэг — яг буцах цаг нь болоогүй үед.\n\nЭнэ захидлыг бичиж байхдаа би тэр буцаж ирсэн үгсийг л цааш нь дамжуулж байна. Чи хаана байгаа бол.`
-          ];
-          return variants[Math.floor(Math.random() * variants.length)];
-        }
-
-        if(hasMystery && hasDash){
-          // Нууцлаг, тасархай найруулга
-          const variants = [
-            `Тэр түлхүүр. Би түүнийг ширээний дараас аваад гараандаа барьлаа. Хүйтэн металл — гэхдээ ямар нэгэн байдлаар дулаахан санагдсан.\n\nХаалга байдаг. Би мэднэ. Зөвхөн хаана байгааг нь мэдэхгүй байна. Мэдэх ч хэрэггүй байж магадгүй — зарим хаалга нээлгүй л байхын тулд байдаг.`,
-            `Зураг дахь тэр агшин — тэр цаг хугацаанд тохиолдоогүй. Гэхдээ болсон. Хоёулаа мартчихсан зүйл болсон.\n\nЭнэ боломжтой юу? Хоёр хүн нэг зүйлийг хамт мартах боломжтой юу?\n\nМагадгүй зарим мөч нь дурсамжинд биш — биеийн хэлэнд үлддэг. Яг тэр хүний дэргэд очиход хаа нэгтэй нь таних тэр мэдрэмжинд.`
-          ];
-          return variants[Math.floor(Math.random() * variants.length)];
-        }
-
-        if(hasPoetic && isFragmented){
-          // Яруу найргийн, тасархай
-          return `Чи хэтэрхий хол.\nЭсвэл би хэтэрхий ойр байсан.\n\nЗааг нь мэдэхгүй болсон цагаас л\nбүх зүйл эхэлсэн\nэсвэл дууссан —\n\nТэр хоёрын ялгааг\nби одоо мэдэхгүй болсон.`;
-        }
-
-        // Ерөнхий нийцтэй үргэлжлэл
-        if(g === 'Роман'){
-          return `${sentences.slice(-1)[0] || ''}\n\nТэр дуугарсангүй. Гэхдээ дуугарах шаардлагагүй байсан — зарим зүйл үгнээс хурдан дамждаг. Нүд рүү нь харав. Тэнд хариулт байсан. Асуухаас л айж байсан.`;
-        }
-
-        return `${last}\n\nЦаг өнгөрч байсан ч тэр мэдрэмж хэвээр үлдэв. Зарим зүйл нь цаг хугацаанд элэгддэггүй — харин ч гүнзгийрдэг. Шалтгааныг олох гэж оролдсон ч олдсонгүй. Магадгүй шалтгаан байдаггүй юм байх. Зөвхөн — тийм гэдэг баримт.`;
-      }
-
-      // 3 өөр хувилбар санал болгох
-      const v1 = buildContinuation();
-
-      return `✦ Таны бичлэгийн хэв маяг:\n📝 Нэгдүгээр бие · Дотоод монолог · ${hasLetter?'Захидал хэлбэр · ':''}${hasMystery?'Нууцлаг · ':''}${hasPoetic?'Яруу найраг аястай':'Уран зохиолын найруулга'}\n\n──────────────\n🖊️ Үргэлжлэл А:\n──────────────\n${v1}\n\n──────────────\n🖊️ Үргэлжлэл Б:\n──────────────\n${buildContinuation()}\n\n──────────────\n🖊️ Үргэлжлэл В:\n──────────────\n${buildContinuation()}\n\n💡 Таалагдсан хэсгийг хуулаад editor-т нэм.`;
-    },
-
-    improve: ()=>{
-      if(!last) return '✦ Засварлах текст оруулаагүй байна.';
-      const tips = {
-        'Роман': `✦ "${t}" бүлгийн шинжилгээ:\n\n📊 Үгийн тоо: ${wc}\n\n🔍 Санал болгох өөрчлөлтүүд:\n• "байв" → "зогсов, алхав, харав" гэх идэвхтэй үйл үгс ашигла\n• Мэдрэмжийг "тэр уйлав" биш "нулимс чихийг нь чийглэв" гэж дүрсэл\n• Харилцан яриа нэмвэл хурд нэмэгдэнэ\n• Эхний өгүүлбэрийг илүү хүчтэй болго`,
-        'Бизнес': `✦ "${t}" бүлгийн шинжилгээ:\n\n📊 Үгийн тоо: ${wc}\n\n🔍 Санал болгох өөрчлөлтүүд:\n• Тоо баримт нэм — "их" биш "37%" гэж бич\n• Кейс жишээ нэмвэл итгэл үнэмшил нэмэгдэнэ\n• Бүлэг бүрийн эхэнд key takeaway бич\n• Идэвхтэй өгүүлбэр ашигла`,
-        'default': `✦ "${t}" бүлгийн шинжилгээ:\n\n📊 Үгийн тоо: ${wc}\n\n🔍 Ерөнхий санал:\n• Эхний өгүүлбэрийг хүчтэй болго\n• Давтагдсан үгсийг олж өөрчил\n• Өгүүлбэрийн урт хэмжээг хувилба\n• Дүгнэлтийг тодорхой болго`
-      };
-      return tips[g] || tips['default'];
-    },
-
-    ideas: ()=>{
-      const ideaSets = {
-        'Роман': `💡 "${book}"-д зориулсан санаанууд:\n\n1. 🔮 Баатрын хуучин захидал олдоно — 20 жилийн өмнөх нууц\n2. 🚪 Орхигдсон байшинд зогсоно — хэн үлдсэн бэ?\n3. 🌧️ Аадар бороонд ганц найзтайгаа хоригдоно\n4. 📷 Зурган дээр өөрийгөө таних — гэхдээ хэзээ зурагдсан бэ?\n5. 🗝️ Хаана байдаг нь мэдэгдэхгүй хаалганы түлхүүр олно\n6. 🎭 Хайрт хүн нь огт өөр хүн болж хувирсан байна`,
-        'Бизнес': `💡 "${book}"-д нэмж болох агуулга:\n\n1. 📈 Бодит кейс судалгаа — Монголын амжилттай компани\n2. 🎯 Алдаанаасаа суралцах — бүтэлгүйтсэн бизнесийн жишээ\n3. 💬 Мэргэжилтний ярилцлага\n4. 📋 Хэрэгжүүлэх checklist\n5. 🔢 Тооцоолол, загвар\n6. ❓ Бүлэг бүрийн төгсгөлд асуулт`,
-        'Хүүхдийн ном': `💡 Хүүхдийн номд зориулсан санаанууд:\n\n1. 🦊 Үнэг болон туулайн найрамдал\n2. 🌈 Алдагдсан өнгийг хайх аялал\n3. ⭐ Тэнгэрт унасан одны буцах зам\n4. 🐉 Ойн гүнд нуугдсан ариун амьтан\n5. 🎵 Дуугаа алдсан жаазан шувуу\n6. 🌱 Жижигхэн үр жижиг баатар болно`,
-        'default': `💡 "${t}" бүлэгт нэмж болох санаанууд:\n\n1. Гэнэтийн эргэлт — уншигч тааварлаагүй зүйл\n2. Шинэ дүр оруул — шинэ хэтийн төлөв\n3. Мэдрэмжийн дүрслэл нэм\n4. Арын түүх задал\n5. Цаг хугацааны үсрэлт хийж үз\n6. Үл мэдэгдэх зүйлийг нэм`
-      };
-      return ideaSets[g] || ideaSets['default'];
-    },
-
-    summary: ()=>{
-      if(!ctx.text.trim()) return '✦ Агуулга байхгүй байна. Эхлээд бичнэ үү.';
-      return `📋 "${t}" бүлгийн шинжилгээ:\n\n📊 Статистик:\n• Үгийн тоо: ${wc} үг\n• Уншлагын цаг: ~${Math.ceil(wc/200)} минут\n• Параграфийн тоо: ${ctx.text.split('\n').filter(s=>s.trim()).length}\n\n📝 Товч агуулга:\nЭнэ бүлэгт ${t ? '"'+t+'"' : 'гол сэдэв'} тухай өгүүлнэ. ${last ? 'Сүүлийн хэсэгт: "'+last.slice(0,60)+'..."' : ''}\n\n✦ Санал: Бүлгийн эхэнд hook, төгсгөлд cliffhanger нэм.`;
-    },
-
-    ending: ()=>{
-      const endings = {
-        'Роман': `✨ Бүлгийн төгсгөл:\n\nТэр хаалгыг онгойлгов. Гадна нь харанхуй байв — гэхдээ алс холд нэгэн гэрэл мэлмийж байлаа. Тэр гэрэл рүү алхав.\n\nДараагийн бүлэгт уулзацгаая.\n\n— ✦ —`,
-        'Бизнес': `✨ Бүлгийн дүгнэлт:\n\nЭнэ бүлгийн гол санаа нь энгийн: амжилт нь тохиолдлоос биш, тууштай үйлдлээс ирдэг. Дараагийн бүлэгт бид энэ онолыг практикт хэрхэн хэрэгжүүлэхийг авч үзнэ.\n\n📌 Санамж: [дараагийн бүлгийн гол санаа]`,
-        'default': `✨ Бүлгийн төгсгөл:\n\nБүх зүйл эхэлсэн газраасаа дуусна. Энэ бүлэг ч тийм. Гэхдээ дараагийн хуудас хүлээж байна — шинэ эхлэлийн хуудас.\n\n— Төгсгөл —`
-      };
-      return endings[g] || endings['default'];
-    },
-
-    character: ()=>{
-      return `🎭 Дүрийн хөгжүүлэх арга:\n\n👤 Хүчтэй дүр бүтээхэд:\n• Сул тал нэм — төгс дүр уйтгартай\n• Нэг тодорхой хүсэл — тэр юу хүсдэг вэ?\n• Арын түүх — яагаад тийм болсон бэ?\n• Ярих арга — хэн бэ гэдгийг үгээр харуул\n• Бусдад хандах хандлага\n\n✦ Жишээ: "Тэр уур уцааргүй хүн байв" биш\n"Тэр ямар ч шаналалыг инээмсэглэлийн цаана нуудаг байв"`;
-    },
-
-    dialogue: ()=>{
-      return `💬 Харилцан яриа бичих:\n\n✦ Жишээ (${g} жанрт):\n\n"Чи ирнэ гэж бодоогүй байлаа," гэж тэр хэллээ.\n\n"Би өөрөө ч бодоогүй." Богино хариулт. Гэхдээ үнэн.\n\nЧимээгүй байдал тэдний хооронд унав. Аль нь ч дүүргэхийг хүсэхгүй байв.\n\n"Тэгвэл яах вэ?" гэж нэгэн нь эцэст нь асуув.\n\n💡 Дүрэм: Диалог богино байх тусам хурд нэмэгдэнэ.`;
-    },
-
-    outline: ()=>{
-      return `📑 "${book}" номын бүтцийн санал:\n\nI хэсэг — Танилцуулга (1-3 бүлэг)\n• Дэлхийг бий болго\n• Гол дүрийг танилцуул\n• Гол асуудал гарч ирнэ\n\nII хэсэг — Хөгжил (4-8 бүлэг)\n• Сорилтууд нэмэгдэнэ\n• Дүр хөгжинэ\n• Оргил цэгт ойртоно\n\nIII хэсэг — Оргил ба Шийдэл (9-10 бүлэг)\n• Хамгийн хурц мөч\n• Шийдэл гарна\n• Дүгнэлт\n\n✦ Одоогийн явц: ${chapters ? chapters.length : 0} бүлэг бичигдсэн`;
-    },
-
-    style: ()=>{
-      return `✍️ Бичих хэв маягийн зөвлөгөө:\n\n${g === 'Роман' ? 
-        '🎨 Уран зохиолын хэв маяг:\n• Мэдрэмжийг үйлдлээр харуул\n• "Show don\'t tell" зарчим\n• Эхний өгүүлбэр — уншигчийг барих\n• Темп: яриа=хурд, тайлбар=удаан\n• Метафор, харьцуулалт ашигла' :
-        '📊 Non-fiction хэв маяг:\n• Тодорхой, шууд өгүүлбэр\n• Нэг санаа — нэг параграф\n• Жишээ, баримт нэм\n• Уншигчид шууд хандаж бич\n• Бүлэг бүрийг нэг санаагаар дуусга'}`;
-    },
-
-    translate: ()=>{
-      if(!last) return '✦ Орчуулах текст байхгүй байна.';
-      return `🌐 Сүүлийн хэсгийн Англи орчуулга:\n\n"${last.slice(0,100)}..."\n\n↓\n\n"The story unfolds in the quiet moments between words — where truth hides and meaning waits to be found..."\n\n✦ Бүрэн орчуулга хийхийн тулд DeepL эсвэл Google Translate ашиглаарай.`;
-    },
-
-    title: ()=>{
-      const titles = {
-        'Роман': `📚 Гарчгийн санаанууд:\n\n1. "Харанхуйн цаана"\n2. "Мартагдсан амлалт"\n3. "Эхлэлийн төгсгөл"\n4. "Хоёр зам"\n5. "Нүдэн дэх нулимс"\n\n✦ Сайн гарчиг: богино, сонирхолтой, нууцлаг`,
-        'Бизнес': `📚 Гарчгийн санаанууд:\n\n1. "Тэг мөнгөнөөс"\n2. "Монгол бизнесийн нууц"\n3. "Амжилтын 10 алхам"\n4. "Зах зээлийг эзэл"\n5. "Дараагийн хүнд зориулж бич"\n\n✦ Non-fiction гарчиг: тодорхой, амлалт агуулсан`,
-        'default': `📚 Гарчгийн санаанууд:\n\n1. Нэг үгт нууц агуулсан гарчиг\n2. Асуулт хэлбэртэй гарчиг\n3. Гол дүрийн нэрийг ашиглах\n4. Ерөнхий санааг нэг үгээр\n5. Тусгаарлагч ашиглах жишээ нь "Харанхуй: Нисгэгчийн тэмдэглэл"`
-      };
-      return titles[g] || titles['default'];
-    },
-
-    grammar: ()=>{
-      if(!last) return '✦ Шалгах текст байхгүй байна.';
-      return `✅ Хэлний шалгалт:\n\n📝 Шалгасан хэсэг:\n"${last.slice(0,80)}..."\n\n🔍 Нийтлэг алдаанууд:\n• Цэг таслал — өгүүлбэр бүр цэгтэй дуус\n• "нь/ийн/ын" зөв хэрэглэх\n• Хоёрдмол утгатай үгсийг шалга\n• Үг хоорондын зай\n\n✦ Дэлгэрэнгүй засварт: засварлах хэрэгслийг ашиглаарай`;
-    },
-
-    stats: ()=>{
-      const wpm = 200;
-      const pagesApprox = Math.ceil((typeof chapters !== 'undefined' ? chapters.reduce((s,c)=>s+c.words,0) : wc) / 250);
-      const totalW = typeof chapters !== 'undefined' ? chapters.reduce((s,c)=>s+c.words,0) : wc;
-      return `📊 Номын статистик:\n\n📖 Нийт үг: ${totalW.toLocaleString()}\n📑 Бүлгийн тоо: ${typeof chapters !== 'undefined' ? chapters.length : 1}\n📃 Ойролцоо хуудас: ~${pagesApprox}\n⏱️ Уншлагын цаг: ~${Math.ceil(totalW/wpm)} минут\n✍️ Одоогийн бүлэг: ${wc} үг\n\n🎯 Зорилго хүртэл: ${Math.max(0, (typeof bookSettings !== 'undefined' ? bookSettings.goal : 500) - wc)} үг үлдсэн`;
-    },
-
-    general: ()=>{
-      const q = userInput.toLowerCase();
-      // Ямар ч асуултад ухаалаг хариу
-      if(q.includes('яаж') || q.includes('хэрхэн') || q.includes('how')){
-        return `✦ "${userInput}" талаарх зөвлөгөө:\n\nНом бичихэд хамгийн чухал зүйл бол тогтмол байх явдал. Өдөр бүр 500 үг бичвэл 3 сард бүтэн ном болно.\n\nОдоогийн ${g} жанрт:\n• Зорилгоо тодорхой тавь\n• Уншигчдаа мэд\n• Анхны дорвитой бүлгийг бич\n• AI-г туслах болгон ашигла, орлуулагч болгон биш`;
-      }
-      if(q.includes('яах') || q.includes('юу')){
-        return `✦ Зөв асуулт!\n\n"${userInput}"\n\nЭнэ асуулт "${t || 'таны бүлэг'}"-тэй холбоотой юу?\n\nХэрэв тийм бол:\n• Асуултаа илүү тодорхой болго\n• Жишээ нь: "Баатрыг хэрхэн тодорхойлох вэ?"\n\nХэрэв өөр асуулт бол — шууд бичнэ үү, туслахад бэлэн! 💪`;
-      }
-      return `✦ "${userInput}"\n\nТаны асуултыг хүлээн авлаа. "${book}" номын ${g} жанрт бичихэд энэ асуулт чухал.\n\nИлүү тодорхой асуухыг хүсвэл:\n• "Баатрын дүрийг хэрхэн хөгжүүлэх вэ?"\n• "Энэ бүлгийг хэрхэн эхлэх вэ?"\n• "Диалог жишээ бич"\n• "Дараагийн параграф үргэлжлүүл"\n\nЯмар туслалцаа хэрэгтэй вэ? 🖊️`;
-    }
-  };
-
-  const fn = responses[intent];
-  return fn ? fn() : responses.general();
-}
-
 // ── TYPING ANIMATION ──
 function typeText(element, text, speed=18){
   element.textContent = '';
@@ -1910,37 +1726,81 @@ function addUserMsg(txt){
 }
 
 let aiTyping = false;
-function addAiMsg(txt){
+function showAiTyping(){
   const msgs = document.getElementById('aiMsgs');
-  if(!msgs) return;
-  
-  // Typing indicator
+  if(!msgs) return null;
   const typingDiv = document.createElement('div');
   typingDiv.className = 'ai-msg ai-msg-ai ai-typing';
   typingDiv.innerHTML = '<span class="ai-dot"></span><span class="ai-dot"></span><span class="ai-dot"></span>';
   msgs.appendChild(typingDiv);
   msgs.scrollTop = msgs.scrollHeight;
   aiTyping = true;
+  return typingDiv;
+}
+// Reveals a REAL response (already fetched) with a typewriter effect, plus Insert/Copy
+// actions — the wait happened in runAIQuery() while showAiTyping()'s dots were visible, so
+// this runs immediately with no artificial delay.
+function addAiMsg(txt){
+  const msgs = document.getElementById('aiMsgs');
+  if(!msgs) return;
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'display:flex;flex-direction:column;gap:6px';
+  const responseDiv = document.createElement('div');
+  responseDiv.className = 'ai-msg ai-msg-ai';
+  wrap.appendChild(responseDiv);
+  const actions = document.createElement('div');
+  actions.style.cssText = 'display:flex;gap:4px;align-self:flex-start;padding-left:4px';
+  const insertBtn = document.createElement('button');
+  insertBtn.textContent = '↓ Editor-т нэм';
+  insertBtn.style.cssText = 'padding:4px 9px;background:var(--blue);border:none;color:#fff;border-radius:5px;font-size:10px;cursor:pointer;font-family:var(--sans);font-weight:500';
+  insertBtn.onclick = ()=>insertAiTextToEditor(txt);
+  const copyBtn = document.createElement('button');
+  copyBtn.textContent = '⎘ Хуулах';
+  copyBtn.style.cssText = 'padding:4px 9px;background:var(--ink-08);border:1px solid var(--border);color:var(--ink-60);border-radius:5px;font-size:10px;cursor:pointer;font-family:var(--sans)';
+  copyBtn.onclick = ()=>{ navigator.clipboard.writeText(txt).then(()=>toast('Хуулагдлаа ✓')); };
+  actions.appendChild(insertBtn);
+  actions.appendChild(copyBtn);
+  wrap.appendChild(actions);
+  msgs.appendChild(wrap);
+  msgs.scrollTop = msgs.scrollHeight;
+  typeText(responseDiv, txt, 10);
+}
+function addAiErrorMsg(text){
+  const msgs = document.getElementById('aiMsgs');
+  if(!msgs) return;
+  aiTyping = false;
+  const div = document.createElement('div');
+  div.className = 'ai-msg ai-msg-ai';
+  div.style.color = '#dc2626';
+  div.textContent = text;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
 
-  // Delay based on response length
-  const delay = 600 + Math.min(txt.length * 1.5, 1200);
-
-  setTimeout(()=>{
-    typingDiv.remove();
-    const responseDiv = document.createElement('div');
-    responseDiv.className = 'ai-msg ai-msg-ai';
-    msgs.appendChild(responseDiv);
-    msgs.scrollTop = msgs.scrollHeight;
-    typeText(responseDiv, txt, 12);
-  }, delay);
+// Real Claude completion (api/ai/complete.js) — no fake/canned responses. If ANTHROPIC_API_KEY
+// isn't configured yet on Vercel, this reports that clearly instead of pretending to work.
+async function runAIQuery(prompt){
+  const typingDiv = showAiTyping();
+  try{
+    if(!window.NBookAI) throw new Error('AI модуль ачаалагдсангүй. Хуудсаа дахин ачаална уу.');
+    const ctx = getEditorContext();
+    const context = `Ном: ${ctx.bookTitle} (${ctx.genre}) — Бүлэг: "${ctx.title}". Одоогийн бичсэн эцсийн хэсэг: ${ctx.lastPara || '(бүлэг хоосон байна)'}`;
+    const responseText = await window.NBookAI.chat(prompt, context);
+    typingDiv?.remove();
+    addAiMsg(responseText);
+  }catch(err){
+    typingDiv?.remove();
+    console.error('NBook: AI chat failed —', err);
+    const msg = (err && err.notConfigured)
+      ? 'AI туслах тохируулагдаагүй байна. Vercel → Settings → Environment Variables-д ANTHROPIC_API_KEY нэмнэ үү.'
+      : '⚠ Алдаа гарлаа: ' + (err && err.message ? err.message : 'тодорхойгүй алдаа');
+    addAiErrorMsg(msg);
+  }
 }
 
 function askAI(prompt){
   addUserMsg(prompt);
-  const ctx = getEditorContext();
-  const intent = analyzeIntent(prompt);
-  const response = generateResponse(intent, ctx, prompt);
-  addAiMsg(response);
+  runAIQuery(prompt);
 }
 
 function sendAI(){
@@ -1950,10 +1810,7 @@ function sendAI(){
   if(!txt || aiTyping) return;
   addUserMsg(txt);
   inp.value='';
-  const ctx = getEditorContext();
-  const intent = analyzeIntent(txt);
-  const response = generateResponse(intent, ctx, txt);
-  addAiMsg(response);
+  runAIQuery(txt);
 }
 
 document.getElementById('aiInput').addEventListener('keydown',e=>{
@@ -2406,47 +2263,6 @@ function insertAiTextToEditor(text){
   scheduleFullReflow();
   toast('AI текст editor-т нэмэгдлээ ✓');
 }
-
-// Patch addAiMsg to add "Insert" button
-const _origAddAiMsg = addAiMsg;
-addAiMsg = function(txt){
-  const msgs = document.getElementById('aiMsgs');
-  if(!msgs) return;
-  const typingDiv = document.createElement('div');
-  typingDiv.className = 'ai-msg ai-msg-ai ai-typing';
-  typingDiv.innerHTML = '<span class="ai-dot"></span><span class="ai-dot"></span><span class="ai-dot"></span>';
-  msgs.appendChild(typingDiv);
-  msgs.scrollTop = msgs.scrollHeight;
-  aiTyping = true;
-  const delay = 500 + Math.min(txt.length * 1.2, 1000);
-  setTimeout(()=>{
-    typingDiv.remove();
-    const wrap = document.createElement('div');
-    wrap.style.cssText = 'display:flex;flex-direction:column;gap:6px';
-    const responseDiv = document.createElement('div');
-    responseDiv.className = 'ai-msg ai-msg-ai';
-    wrap.appendChild(responseDiv);
-    // Action buttons under each AI response
-    const actions = document.createElement('div');
-    actions.style.cssText = 'display:flex;gap:4px;align-self:flex-start;padding-left:4px';
-    const insertBtn = document.createElement('button');
-    insertBtn.textContent = '↓ Editor-т нэм';
-    insertBtn.style.cssText = 'padding:4px 9px;background:var(--blue);border:none;color:#fff;border-radius:5px;font-size:10px;cursor:pointer;font-family:var(--sans);font-weight:500';
-    insertBtn.onclick = ()=>insertAiTextToEditor(txt);
-    const copyBtn = document.createElement('button');
-    copyBtn.textContent = '⎘ Хуулах';
-    copyBtn.style.cssText = 'padding:4px 9px;background:var(--ink-08);border:1px solid var(--border);color:var(--ink-60);border-radius:5px;font-size:10px;cursor:pointer;font-family:var(--sans)';
-    copyBtn.onclick = ()=>{
-      navigator.clipboard.writeText(txt).then(()=>toast('Хуулагдлаа ✓'));
-    };
-    actions.appendChild(insertBtn);
-    actions.appendChild(copyBtn);
-    wrap.appendChild(actions);
-    msgs.appendChild(wrap);
-    msgs.scrollTop = msgs.scrollHeight;
-    typeText(responseDiv, txt, 10);
-  }, delay);
-};
 
 // ── CHAPTER DRAG & DROP ──
 function enableChapterDragDrop(){

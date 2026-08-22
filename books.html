@@ -9,6 +9,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <script type="module" src="js/auth.js"></script>
 <script type="module" src="js/store.js"></script>
+<script src="js/ai.js"></script>
 <style>
 body{background:var(--surface)}
 .books-wrap{max-width:1120px;margin:0 auto;padding:40px 24px 100px}
@@ -126,6 +127,50 @@ body{background:var(--surface)}
         <span class="nb-icon">◫</span>
         <span><span class="nb-title" style="display:block">Загвар сонгох</span><span class="nb-desc">50+ бэлэн загвараас сонгоод эхэл</span></span>
       </button>
+      <button type="button" class="new-book-opt" onclick="closeM('m-new-book');openAiWizard()">
+        <span class="nb-icon">✦</span>
+        <span><span class="nb-title" style="display:block">AI-аар эхлүүлэх</span><span class="nb-desc">Санаагаа өгөөд outline, эхний бүлгийн ноорог AI-аар үүсгэ</span></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- AI BOOK WIZARD -->
+<div class="modal" id="m-ai-wizard">
+  <div class="modal-box modal-wide" style="max-width:560px">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-ai-wizard')">✕</button>
+
+    <div id="wizStep1">
+      <h3 class="modal-title">✦ AI-аар ном эхлүүлэх</h3>
+      <p class="modal-sub">Санаагаа өгөөрэй — AI танд бүлгийн төлөвлөгөө (outline) санал болгоно</p>
+      <div id="wiz-error" class="form-error" style="display:none"></div>
+      <div class="form-group"><label>Номын санаа</label><textarea class="form-input" id="wiz-idea" rows="3" placeholder="жнь: Тал нутагт өссөн хүүгийн хотод суралцахаар ирж, өөрийгөө олох тухай..."></textarea></div>
+      <div class="form-group"><label>Жанр</label>
+        <select class="form-input" id="wiz-genre">
+          <option>Роман</option><option>Өгүүллэг</option><option>Бизнесийн ном</option>
+          <option>Гарын авлага</option><option>Хүүхдийн ном</option><option>Намтар</option><option>Яруу найраг</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Зорилтот уншигч (заавал биш)</label><input type="text" class="form-input" id="wiz-audience" placeholder="жнь: 20-35 насны залуучууд"></div>
+      <div class="form-group"><label>Өнгө аяс (заавал биш)</label><input type="text" class="form-input" id="wiz-tone" placeholder="жнь: дулаахан, эргэцүүлэлтэй"></div>
+      <div class="form-group"><label>Түвших урт</label>
+        <select class="form-input" id="wiz-length">
+          <option value="богино (5-7 бүлэг)">Богино (5-7 бүлэг)</option>
+          <option value="дунд (8-14 бүлэг)" selected>Дунд (8-14 бүлэг)</option>
+          <option value="урт (15+ бүлэг)">Урт (15+ бүлэг)</option>
+        </select>
+      </div>
+      <button class="form-btn" id="wiz-outline-btn" onclick="wizGenerateOutline()">Outline үүсгэх ✦</button>
+    </div>
+
+    <div id="wizStep2" style="display:none">
+      <h3 class="modal-title">Санал болгож буй outline</h3>
+      <p class="modal-sub">Бүлгүүдийг засварлах, устгах боломжтой</p>
+      <div id="wiz-outline-list" style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;margin-bottom:14px"></div>
+      <div style="display:flex;gap:8px">
+        <button class="form-btn-outline" style="width:auto;flex:1" onclick="wizBackToStep1()">← Буцах</button>
+        <button class="form-btn" style="flex:2" id="wiz-create-btn" onclick="wizCreateBook()">Ном үүсгэх, эхний бүлгийг ноороглох →</button>
+      </div>
     </div>
   </div>
 </div>
@@ -360,6 +405,107 @@ async function createBlankBook(){
 function goToTemplates(){
   closeM('m-new-book');
   window.location.href='index.html#templates';
+}
+
+// ══ AI BOOK WIZARD — Idea → Outline → Chapters → Draft → Edit ══
+// Real Claude completions via api/ai/complete.js (js/ai.js) — no fake/canned output. If
+// ANTHROPIC_API_KEY isn't configured on Vercel yet, this reports that clearly.
+let wizOutline = null;
+function openAiWizard(){
+  document.getElementById('wizStep1').style.display='block';
+  document.getElementById('wizStep2').style.display='none';
+  document.getElementById('wiz-error').style.display='none';
+  wizOutline = null;
+  openM('m-ai-wizard');
+}
+function wizBackToStep1(){
+  document.getElementById('wizStep1').style.display='block';
+  document.getElementById('wizStep2').style.display='none';
+}
+function wizShowError(msg){
+  const el = document.getElementById('wiz-error');
+  el.textContent = msg; el.style.display='block';
+}
+async function wizGenerateOutline(){
+  const idea = document.getElementById('wiz-idea').value.trim();
+  const genre = document.getElementById('wiz-genre').value;
+  const audience = document.getElementById('wiz-audience').value.trim();
+  const tone = document.getElementById('wiz-tone').value.trim();
+  const length = document.getElementById('wiz-length').value;
+  document.getElementById('wiz-error').style.display='none';
+  if(!idea){ wizShowError('Номынхоо санааг бичнэ үү.'); return; }
+  if(!window.NBookAI){ wizShowError('AI модуль ачаалагдсангүй. Хуудсаа дахин ачаална уу.'); return; }
+  const btn = document.getElementById('wiz-outline-btn');
+  btn.disabled = true; btn.textContent = 'Outline үүсгэж байна...';
+  try{
+    const outline = await window.NBookAI.generateOutline(idea, genre, audience, tone, length);
+    if(!Array.isArray(outline) || !outline.length) throw new Error('Хоосон outline буцлаа');
+    wizOutline = { idea, genre, audience, tone, chapters: outline.map(c=>({title:String(c.title||'Бүлэг'), summary:String(c.summary||'')})) };
+    renderWizOutline();
+    document.getElementById('wizStep1').style.display='none';
+    document.getElementById('wizStep2').style.display='block';
+  }catch(err){
+    console.error('NBook: outline generation failed —', err);
+    wizShowError(err && err.notConfigured
+      ? 'AI тохируулагдаагүй байна. Vercel → Settings → Environment Variables-д ANTHROPIC_API_KEY нэмнэ үү.'
+      : '⚠ Алдаа гарлаа: ' + (err && err.message ? err.message : 'тодорхойгүй алдаа'));
+  }finally{
+    btn.disabled = false; btn.textContent = 'Outline үүсгэх ✦';
+  }
+}
+function renderWizOutline(){
+  const list = document.getElementById('wiz-outline-list');
+  list.innerHTML = wizOutline.chapters.map((c,i)=>`
+    <div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+        <span style="font-size:11px;color:var(--ink-40);flex-shrink:0">${i+1}.</span>
+        <input type="text" value="${escapeHtml(c.title)}" oninput="wizOutline.chapters[${i}].title=this.value" style="flex:1;border:none;background:transparent;font-size:13px;font-weight:600;color:var(--ink);outline:none">
+        <button class="linklike" style="color:var(--ink-40);font-size:14px" onclick="wizRemoveChapter(${i})" title="Устгах">✕</button>
+      </div>
+      <textarea rows="2" oninput="wizOutline.chapters[${i}].summary=this.value" style="width:100%;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:12px;color:var(--ink-60);font-family:var(--sans);resize:vertical">${escapeHtml(c.summary)}</textarea>
+    </div>`).join('');
+}
+function wizRemoveChapter(i){
+  wizOutline.chapters.splice(i,1);
+  renderWizOutline();
+}
+async function wizCreateBook(){
+  if(!wizOutline || !wizOutline.chapters.length){ toast('⚠ Хамгийн багадаа 1 бүлэг байх ёстой'); return; }
+  if(!window.NBookUser || !window.NBookStore){ toast('Нэвтрээгүй байна'); return; }
+  const btn = document.getElementById('wiz-create-btn');
+  btn.disabled = true; btn.textContent = 'Үүсгэж байна...';
+  const uidv = window.NBookUser.uid;
+  try{
+    const meta = { title: wizOutline.idea.slice(0,60), author:'Зохиолч нэр', genre: wizOutline.genre, goal:500, description: wizOutline.idea };
+    const newId = await window.NBookStore.createBook(uidv, meta);
+    const chapters = wizOutline.chapters.map(c=>({ id: uid(), title: c.title, content: '', words: 0, _summary: c.summary }));
+
+    // Draft chapter 1's content via AI so the wizard genuinely delivers Idea→Outline→Chapters→Draft.
+    try{
+      const draftHtml = await window.NBookAI.draftChapter({
+        bookTitle: meta.title, genre: meta.genre, chapterTitle: chapters[0].title,
+        chapterSummary: chapters[0]._summary, tone: wizOutline.tone,
+      });
+      chapters[0].content = draftHtml;
+      chapters[0].words = (draftHtml.replace(/<[^>]+>/g,' ').trim().match(/\S+/g)||[]).length;
+    }catch(draftErr){
+      console.error('NBook: chapter draft failed, continuing with empty chapter 1 —', draftErr);
+      // Non-fatal — the book/outline still gets created; user can draft manually in the editor.
+    }
+
+    for(let i=0;i<chapters.length;i++){
+      await window.NBookStore.saveChapter(uidv, newId, {id:chapters[i].id, title:chapters[i].title, content:chapters[i].content, words:chapters[i].words}, i);
+    }
+    await window.NBookStore.saveBookMeta(uidv, newId, {
+      totalWords: chapters.reduce((s,c)=>s+c.words,0), chapterCount: chapters.length
+    });
+    localStorage.setItem('nbook_current_book_'+uidv, newId);
+    window.location.href='editor.html';
+  }catch(err){
+    console.error('NBook: AI book creation failed —', err && err.code, err && err.message, err);
+    toast('⚠ '+(window.NBookAuth?window.NBookAuth.mapError(err.code, err):'Ном үүсгэхэд алдаа гарлаа'));
+    btn.disabled = false; btn.textContent = 'Ном үүсгэх, эхний бүлгийг ноороглох →';
+  }
 }
 
 // ══ AUTH-GATED BOOTSTRAP ══

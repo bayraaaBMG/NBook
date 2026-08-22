@@ -1,0 +1,8 @@
+{
+  "name": "nbook",
+  "private": true,
+  "description": "NBook — static frontend + Vercel serverless functions under /api. No build step for the site itself; this file exists only so Vercel installs the dependencies the /api functions need.",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.70.0"
+  }
+}
