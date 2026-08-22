@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NBook — Visual Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<script type="module" src="js/auth.js"></script>
+<script src="js/tripo.js"></script>
+<style>
+.vs-wrap{max-width:760px;margin:0 auto;padding:64px 24px 100px;text-align:center}
+.vs-badge{display:inline-flex;align-items:center;gap:7px;padding:5px 14px;border-radius:20px;background:var(--blue-mid);border:1px solid rgba(37,99,235,.2);font-size:12px;color:var(--blue);font-weight:500;margin-bottom:20px}
+.vs-wrap h1{font-family:var(--serif);font-size:clamp(28px,4vw,40px);color:var(--ink);margin-bottom:14px;letter-spacing:-.5px}
+.vs-wrap>p{font-size:15px;color:var(--ink-40);max-width:520px;margin:0 auto 40px;line-height:1.7}
+.vs-features{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-bottom:48px;text-align:left}
+.vs-feat{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:18px}
+.vs-feat .ic{font-size:20px;margin-bottom:8px}
+.vs-feat h4{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:4px}
+.vs-feat p{font-size:12px;color:var(--ink-40);line-height:1.5}
+.vs-demo{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:28px;text-align:left}
+.vs-demo h3{font-size:15px;font-weight:600;color:var(--ink);margin-bottom:6px}
+.vs-demo p{font-size:12.5px;color:var(--ink-40);margin-bottom:16px}
+.vs-demo-row{display:flex;gap:8px}
+.vs-demo-row input{flex:1;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:var(--sans);background:var(--surface);color:var(--ink);outline:none}
+.vs-demo-row input:focus{border-color:var(--blue)}
+.vs-demo-status{margin-top:14px;font-size:13px;color:var(--ink-60);min-height:20px}
+.vs-demo-status.err{color:#dc2626}
+.vs-demo-status.ok{color:var(--green)}
+.vs-model-link{display:inline-block;margin-top:10px;color:var(--blue);font-size:13px;font-weight:500}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<nav class="site-nav">
+  <a class="nav-logo" href="index.html"><svg class="brand-mark" width="22" height="22" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></a>
+  <ul class="site-nav-links">
+    <li><a href="index.html">Нүүр</a></li>
+    <li><a href="library.html">Номууд</a></li>
+    <li><a href="library.html#authors">Зохиолчид</a></li>
+    <li><a href="index.html#templates">Загварууд</a></li>
+    <li><a href="#" onclick="event.preventDefault();goWrite()">Бичих</a></li>
+    <li><a href="visual-studio.html" class="active">Visual Studio</a></li>
+    <li><a href="#" onclick="event.preventDefault();goMyBooks()">Миний номнууд</a></li>
+  </ul>
+  <div class="nav-right">
+    <div id="navLoggedOut" style="display:flex;gap:8px;align-items:center">
+      <button class="btn-ghost" onclick="openM('m-login')">Нэвтрэх</button>
+    </div>
+    <div id="navLoggedIn" style="display:none;position:relative;align-items:center">
+      <button class="btn-ghost" onclick="toggleProfileMenu(event)" aria-haspopup="true" aria-expanded="false" aria-controls="profileMenu">Профайл ▾</button>
+      <div id="profileMenu" class="tools-menu">
+        <div class="tools-menu-item" style="cursor:default" id="navProfileEmail">—</div>
+        <div class="tools-menu-sep"></div>
+        <a class="tools-menu-item" href="books.html" style="text-decoration:none">Миний номнууд</a>
+        <div class="tools-menu-item" onclick="doLogout()">Гарах</div>
+      </div>
+    </div>
+    <button class="nav-hamburger" id="navHamburger" onclick="toggleMobileNav()" aria-expanded="false" aria-controls="navMobilePanel" aria-label="Цэс">☰</button>
+  </div>
+  <div class="nav-mobile-panel" id="navMobilePanel">
+    <a href="index.html">Нүүр</a>
+    <a href="library.html">Номууд</a>
+    <a href="library.html#authors">Зохиолчид</a>
+    <a href="index.html#templates">Загварууд</a>
+    <a href="#" onclick="event.preventDefault();toggleMobileNav();goWrite()">Бичих</a>
+    <a href="visual-studio.html">Visual Studio</a>
+    <a href="#" onclick="event.preventDefault();toggleMobileNav();goMyBooks()">Миний номнууд</a>
+    <div class="nav-mobile-sep"></div>
+    <div class="nav-mobile-actions">
+      <div id="navMobileLoggedOut">
+        <button class="btn-ghost" onclick="toggleMobileNav();openM('m-login')">Нэвтрэх</button>
+      </div>
+      <div id="navMobileLoggedIn" style="display:none">
+        <span id="navMobileProfileEmail" style="font-size:12px;color:var(--ink-40);padding:2px 4px;display:block;margin-bottom:8px"></span>
+        <button class="btn-ghost" onclick="toggleMobileNav();doLogout()">Гарах</button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- Login (matches library.html/index.html) -->
+<div class="modal" id="m-login">
+  <div class="modal-box">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-login')">✕</button>
+    <div class="modal-logo"><svg class="brand-mark" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></div>
+    <h3 class="modal-title">Нэвтрэх</h3>
+    <p class="modal-sub">Тавтай морилно уу</p>
+    <div id="login-error" class="form-error" style="display:none"></div>
+    <button type="button" class="form-btn-outline google-btn" onclick="doGoogleAuth('m-login')"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20.4H24v7.2h11.3c-1.6 4.6-6 7.9-11.3 7.9-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.1-5.1C33.6 6.1 29 4.4 24 4.4 13.2 4.4 4.4 13.2 4.4 24S13.2 43.6 24 43.6 43.6 34.8 43.6 24c0-1.2-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l5.9 4.3C13.8 15.5 18.5 12.4 24 12.4c3.1 0 5.9 1.2 8 3.1l5.1-5.1C33.6 6.1 29 4.4 24 4.4c-7.6 0-14.1 4.3-17.7 10.3z"/><path fill="#4CAF50" d="M24 43.6c4.9 0 9.4-1.9 12.8-4.9l-5.9-5c-2 1.5-4.5 2.4-6.9 2.4-5.3 0-9.7-3.3-11.3-7.9l-5.9 4.5C10 39.4 16.5 43.6 24 43.6z"/><path fill="#1976D2" d="M43.6 20.5H42V20.4H24v7.2h11.3c-.8 2.2-2.2 4.1-4.1 5.4l5.9 5C40.5 35 43.6 30 43.6 24c0-1.2-.1-2.4-.4-3.5z"/></svg>Google-ээр нэвтрэх</button>
+    <div class="modal-divider"><span>эсвэл имэйлээр</span></div>
+    <div class="form-group"><label for="login-email">Имэйл</label><input type="email" class="form-input" id="login-email" placeholder="name@example.com" autocomplete="email"></div>
+    <div class="form-group"><label for="login-password">Нууц үг</label><input type="password" class="form-input" id="login-password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="form-btn" id="login-submit-btn" onclick="doLogin()">Нэвтрэх</button>
+  </div>
+</div>
+
+<div class="vs-wrap">
+  <div class="vs-badge"><span>●</span> Хөгжүүлж байгаа онцлог</div>
+  <h1>Visual Studio</h1>
+  <p>Номынхоо дүр, орчин, эд зүйлийг харагдуулж, storyboard-оор зохион байгуулах хэсэг удахгүй нэмэгдэнэ. AI 3D загвар үүсгэх суурь архитектур (Tripo) аль хэдийн бэлэн боллоо — доор туршиж үзнэ үү.</p>
+
+  <div class="vs-features">
+    <div class="vs-feat"><div class="ic">👤</div><h4>Character</h4><p>Дүрийн харагдац, тодорхойлолт</p></div>
+    <div class="vs-feat"><div class="ic">🏞</div><h4>Location</h4><p>Орчин, газар зүйл</p></div>
+    <div class="vs-feat"><div class="ic">🗝</div><h4>Prop</h4><p>Чухал эд зүйлс</p></div>
+    <div class="vs-feat"><div class="ic">🎬</div><h4>Storyboard</h4><p>Үзэгдлийн дараалал</p></div>
+  </div>
+
+  <div class="vs-demo">
+    <h3>✦ Text → 3D загвар (туршилт)</h3>
+    <p>Энэ талбар NBook-ийн Tripo AI proxy архитектурыг шууд ашигладаг — жинхэнэ үйлдэл. Тайлбар бичээд 3D загвар үүсгэж үзнэ үү.</p>
+    <div class="vs-demo-row">
+      <input type="text" id="vsPrompt" placeholder="жнь: дундад зууны цайз, чулуун гүүр" maxlength="200">
+      <button class="btn-hero" onclick="runTripoDemo()" id="vsGenBtn">Үүсгэх</button>
+    </div>
+    <div class="vs-demo-status" id="vsStatus"></div>
+  </div>
+</div>
+
+<script>
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+// ══ MODAL HELPERS ══
+let lastFocusedEl=null;
+function openM(id){
+  const el=document.getElementById(id);
+  lastFocusedEl=document.activeElement;
+  el.classList.add('open');
+  document.body.style.overflow='hidden';
+  const target=el.querySelector('input,textarea,select')||el.querySelector('button,[tabindex]');
+  if(target) target.focus();
+}
+function closeM(id){
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow='';
+  if(lastFocusedEl && typeof lastFocusedEl.focus==='function') lastFocusedEl.focus();
+  lastFocusedEl=null;
+}
+document.querySelectorAll('.modal').forEach(m=>{
+  m.addEventListener('click',e=>{ if(e.target===m) closeM(m.id); });
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('.modal.open').forEach(m=>closeM(m.id)); });
+
+// ══ NAV: AUTH STATE ══
+function updateAuthUI(user){
+  const out=document.getElementById('navLoggedOut'), inn=document.getElementById('navLoggedIn');
+  const mOut=document.getElementById('navMobileLoggedOut'), mIn=document.getElementById('navMobileLoggedIn');
+  if(!out||!inn) return;
+  const name = user ? (user.displayName||user.email||'') : '';
+  if(user){
+    out.style.display='none'; inn.style.display='flex';
+    if(mOut) mOut.style.display='none'; if(mIn) mIn.style.display='block';
+    const e1=document.getElementById('navProfileEmail'); if(e1) e1.textContent=name;
+    const e2=document.getElementById('navMobileProfileEmail'); if(e2) e2.textContent=name;
+  } else {
+    out.style.display='flex'; inn.style.display='none';
+    if(mOut) mOut.style.display='block'; if(mIn) mIn.style.display='none';
+  }
+}
+function toggleProfileMenu(e){
+  e.stopPropagation();
+  const m=document.getElementById('profileMenu');
+  if(!m) return;
+  const open=m.classList.toggle('open');
+  e.currentTarget?.setAttribute('aria-expanded', open?'true':'false');
+}
+function closeProfileMenu(){
+  document.getElementById('profileMenu')?.classList.remove('open');
+  document.querySelector('[aria-controls="profileMenu"]')?.setAttribute('aria-expanded','false');
+}
+document.addEventListener('click',(e)=>{
+  if(!e.target.closest('#profileMenu') && !e.target.closest('[aria-controls="profileMenu"]')) closeProfileMenu();
+});
+function toggleMobileNav(){
+  const panel=document.getElementById('navMobilePanel');
+  const btn=document.getElementById('navHamburger');
+  if(!panel||!btn) return;
+  const open=panel.classList.toggle('open');
+  btn.setAttribute('aria-expanded', open?'true':'false');
+  btn.textContent = open ? '✕' : '☰';
+}
+function goWrite(){
+  const user = window.NBookAuth && window.NBookAuth.getCurrentUser();
+  if(!user){ toast('Эхлээд нэвтэрнэ үү'); openM('m-login'); return; }
+  window.location.href='books.html#new';
+}
+function goMyBooks(){
+  const user = window.NBookAuth && window.NBookAuth.getCurrentUser();
+  if(!user){ toast('Эхлээд нэвтэрнэ үү'); openM('m-login'); return; }
+  window.location.href='books.html';
+}
+async function doLogout(){
+  try{ await window.NBookAuth.logOut(); toast('Гарлаа'); }
+  catch(err){ toast('⚠ Гарахад алдаа гарлаа'); }
+}
+async function doLogin(){
+  const email=document.getElementById('login-email').value.trim();
+  const password=document.getElementById('login-password').value;
+  const errEl=document.getElementById('login-error');
+  const btn=document.getElementById('login-submit-btn');
+  if(!email||!password){ errEl.textContent='Имэйл болон нууц үгээ оруулна уу.'; errEl.style.display='block'; return; }
+  errEl.style.display='none'; btn.disabled=true; btn.textContent='Нэвтэрж байна...';
+  try{ await window.NBookAuth.logIn(email,password); closeM('m-login'); toast('Амжилттай нэвтэрлээ!'); }
+  catch(err){ errEl.textContent=window.NBookAuth.mapError(err.code, err); errEl.style.display='block'; }
+  finally{ btn.disabled=false; btn.textContent='Нэвтрэх'; }
+}
+async function doGoogleAuth(modalId){
+  const errEl=document.getElementById('login-error');
+  if(!window.NBookAuth || typeof window.NBookAuth.signInWithGoogle!=='function'){
+    if(errEl){ errEl.textContent='Google нэвтрэлтийн модуль ачаалагдсангүй. Хуудсаа дахин ачаалаад дахин оролдоно уу.'; errEl.style.display='block'; }
+    return;
+  }
+  try{ await window.NBookAuth.signInWithGoogle(); closeM(modalId); toast('Амжилттай нэвтэрлээ!'); }
+  catch(err){
+    if(err && err.code==='auth/popup-closed-by-user') return;
+    if(errEl){ errEl.textContent=window.NBookAuth.mapError(err && err.code, err); errEl.style.display='block'; }
+  }
+}
+document.addEventListener('DOMContentLoaded', ()=>{
+  if(window.NBookAuth) window.NBookAuth.onAuthChange(user=>updateAuthUI(user));
+});
+
+let vsRunning = false;
+async function runTripoDemo(){
+  if(vsRunning) return;
+  const prompt = document.getElementById('vsPrompt').value.trim();
+  const status = document.getElementById('vsStatus');
+  const btn = document.getElementById('vsGenBtn');
+  status.className = 'vs-demo-status';
+  if(!prompt){ status.textContent='Эхлээд тайлбар бичнэ үү.'; status.className='vs-demo-status err'; return; }
+  if(!window.NBookTripo){ status.textContent='Tripo модуль ачаалагдсангүй.'; status.className='vs-demo-status err'; return; }
+  vsRunning = true;
+  btn.disabled = true; btn.textContent = 'Үүсгэж байна...';
+  status.innerHTML = '<span class="lib-spinner" style="width:12px;height:12px"></span> Даалгавар илгээж байна...';
+  try{
+    const taskId = await window.NBookTripo.generateFromText(prompt);
+    const output = await window.NBookTripo.waitForResult(taskId, {
+      onProgress: (s)=>{ status.textContent = 'Үүсгэж байна... ' + (s.progress||0) + '%'; }
+    });
+    status.innerHTML = '✓ Загвар бэлэн боллоо! <a class="vs-model-link" href="'+output.model_url+'" target="_blank" rel="noopener">3D загвар татаж авах →</a>';
+    status.className = 'vs-demo-status ok';
+  }catch(err){
+    console.error('NBook: Tripo demo failed —', err);
+    if(err && err.notConfigured){
+      status.textContent = 'Tripo API key тохируулагдаагүй байна — энэ бол архитектурын урьдчилсан бэлтгэл, хараахан идэвхжээгүй.';
+    } else {
+      status.textContent = '⚠ Алдаа гарлаа: ' + (err && err.message ? err.message : 'тодорхойгүй алдаа');
+    }
+    status.className = 'vs-demo-status err';
+  }finally{
+    vsRunning = false;
+    btn.disabled = false; btn.textContent = 'Үүсгэх';
+  }
+}
+</script>
+</body>
+</html>
