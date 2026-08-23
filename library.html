@@ -81,6 +81,12 @@
   </div>
 
   <div id="booksPane">
+    <div class="lib-filter-row" id="libFilterRow">
+      <button class="lib-filter-chip active" data-filter="all" onclick="setAccessFilter('all')">Бүгд</button>
+      <button class="lib-filter-chip" data-filter="full" onclick="setAccessFilter('full')">Шууд унших</button>
+      <button class="lib-filter-chip" data-filter="lendable" onclick="setAccessFilter('lendable')">Үнэгүй зээлэх</button>
+      <button class="lib-filter-chip" data-filter="public" onclick="setAccessFilter('public')">Public domain</button>
+    </div>
     <div class="lib-section-label" id="booksResultLabel">Өнөөдрийн алдартай номууд</div>
     <div class="lib-grid" id="booksGrid"></div>
   </div>
@@ -288,18 +294,137 @@ document.addEventListener('DOMContentLoaded', ()=>{
 });
 
 // ══════════════════════════════════════════════════════════
-// LIBRARY — Open Library (search/trending/authors) + Gutendex
-// (Project Gutenberg catalog) for legitimate public-domain full text.
-// No API key required for either; both are free public REST APIs.
+// LIBRARY — Open Library (search/trending/authors + real-time availability)
+// + Gutendex (Project Gutenberg catalog) for in-app public-domain full text.
+// No API key required for any of these; all are free public REST APIs.
+// No HTML scraping anywhere — every fact below comes from a documented
+// Open Library / Internet Archive JSON endpoint:
+//   search.json / trending/daily.json with fields=...,availability
+//     → per-edition real-time status: "open" | "borrow_available" |
+//       "borrow_unavailable" | (absent → restricted/no ebook)
+//       (verified live against openlibrary.org; this mirrors the same
+//       "full access / lendable / checked out / restricted" states OL's
+//       own /api/volumes/brief Read API uses)
+//   works/{id}.json            → description
+//   works/{id}/editions.json   → edition list
 // ══════════════════════════════════════════════════════════
 const OL_SEARCH = 'https://openlibrary.org/search.json';
 const OL_AUTHOR_SEARCH = 'https://openlibrary.org/search/authors.json';
 const OL_TRENDING = 'https://openlibrary.org/trending/daily.json';
-const OL_AUTHOR_WORKS = (key)=>`https://openlibrary.org/authors/${key}/works.json`;
 const GUTENDEX = 'https://gutendex.com/books/';
+const SEARCH_FIELDS = 'key,title,author_name,first_publish_year,cover_i,subject,ia,ebook_access,edition_key,availability';
 
 function coverUrl(coverI, size){ return coverI ? `https://covers.openlibrary.org/b/id/${coverI}-${size||'M'}.jpg` : null; }
 function authorPhotoUrl(key, size){ return key ? `https://covers.openlibrary.org/a/olid/${key}-${size||'M'}.jpg` : null; }
+function olWorkUrl(key){ return 'https://openlibrary.org'+key+'.json'; }
+function olEditionsUrl(key){ return 'https://openlibrary.org'+key+'/editions.json?limit=6'; }
+
+// ── AVAILABILITY: real Open Library data → one of 4 states, per the request ──
+function deriveAccess(doc){
+  const av = doc && doc.availability;
+  if(av && av.status==='open') return 'full';
+  if(av && av.status==='borrow_available') return 'lendable';
+  if(av && av.status==='borrow_unavailable') return 'checkedout';
+  return 'restricted';
+}
+const ACCESS_BADGE = {
+  full: { label:'Шууд унших боломжтой', cls:'ol-avail-full' },
+  lendable: { label:'Үнэгүй зээлж болно', cls:'ol-avail-lendable' },
+  checkedout: { label:'Одоогоор зээлэгдсэн', cls:'ol-avail-checkedout' },
+  restricted: { label:'Хязгаарлагдмал хандалт', cls:'ol-avail-restricted' },
+};
+function renderAccessBadge(doc){
+  const b = ACCESS_BADGE[deriveAccess(doc)];
+  return `<span class="ol-avail-badge ${b.cls}">${b.label}</span>`;
+}
+function renderAccessCTA(doc, idx, preClick){
+  const cat = deriveAccess(doc);
+  const pre = preClick || '';
+  if(cat==='full') return `<button class="ol-cta-btn ol-cta-full" onclick="event.stopPropagation();${pre}handleRead(${idx})">Унших</button>`;
+  if(cat==='lendable') return `<button class="ol-cta-btn ol-cta-lendable" onclick="event.stopPropagation();${pre}handleBorrow(${idx})">Үнэгүй зээлж унших</button>`;
+  if(cat==='checkedout') return `<button class="ol-cta-btn ol-cta-checkedout" disabled>Одоогоор зээлэгдсэн</button>`;
+  return `<span class="ol-cta-restricted">Зөвхөн ном мэдээлэл</span>`;
+}
+
+// Resolves what "Унших" should actually do for a "full access" book: prefer
+// NBook's own in-app reader when Project Gutenberg has real plain text for
+// it (existing Gutendex flow, unchanged); otherwise fall back to the
+// official Internet Archive / Open Library read page — we never scrape or
+// OCR IA's page-image scans ourselves.
+const readDestCache = new Map();
+function resolveReadDestination(doc){
+  if(readDestCache.has(doc.key)) return readDestCache.get(doc.key);
+  const promise = (async()=>{
+    try{
+      const author = (doc.author_name||[])[0];
+      const q = encodeURIComponent(doc.title + (author?(' '+author):''));
+      const data = await cachedFetchJson(GUTENDEX+'?search='+q);
+      const match = (data.results||[]).find(r=>r.copyright===false);
+      if(match){
+        const textUrl = match.formats['text/html'] || match.formats['text/plain; charset=utf-8'] || match.formats['text/plain'];
+        if(textUrl) return { type:'inapp', gutenbergId:match.id, title:match.title, textUrl };
+      }
+    }catch(err){ console.warn('NBook: Gutendex lookup failed —', err); }
+    return { type:'external' };
+  })();
+  readDestCache.set(doc.key, promise);
+  return promise;
+}
+
+// "Унших" — full-access books. Opens a blank tab synchronously (inside the
+// click gesture) so the async Gutendex lookup below can't get popup-blocked;
+// closed again if we end up rendering NBook's own in-app reader instead.
+async function handleRead(idx){
+  const d = window.__libBooksCache[idx];
+  if(!d) return;
+  const placeholder = window.open('', '_blank');
+  const dest = await resolveReadDestination(d);
+  if(dest.type==='inapp'){
+    if(placeholder) placeholder.close();
+    openReading(dest.gutenbergId, dest.title, encodeURIComponent(dest.textUrl));
+    return;
+  }
+  const av = d.availability;
+  const url = (av && av.identifier) ? 'https://archive.org/details/'+encodeURIComponent(av.identifier)
+    : (av && av.openlibrary_edition) ? 'https://openlibrary.org/books/'+av.openlibrary_edition
+    : 'https://openlibrary.org'+d.key;
+  if(placeholder) placeholder.location.href = url;
+  else window.open(url, '_blank', 'noopener');
+}
+
+// "Үнэгүй зээлж унших" — lendable books. Sends the reader straight to Open
+// Library's own official borrow page; we never try to complete the borrow
+// or work around its login requirement ourselves.
+function handleBorrow(idx){
+  const d = window.__libBooksCache[idx];
+  if(!d) return;
+  const av = d.availability;
+  const url = (av && av.openlibrary_edition) ? 'https://openlibrary.org/books/'+av.openlibrary_edition : 'https://openlibrary.org'+d.key;
+  window.open(url, '_blank', 'noopener');
+}
+
+// ── FILTERS: Бүгд | Шууд унших | Үнэгүй зээлэх | Public domain ──
+let activeAccessFilter = 'all';
+let lastBooksDocs = [];
+const ACCESS_FILTER_PREDICATE = {
+  all: ()=>true,
+  full: (d)=>deriveAccess(d)==='full',
+  lendable: (d)=>deriveAccess(d)==='lendable',
+  // Open Library's "open" access tier *is* its public-domain tier — same
+  // underlying data, framed for readers who think in copyright terms.
+  public: (d)=>deriveAccess(d)==='full',
+};
+function setAccessFilter(filter){
+  activeAccessFilter = filter;
+  document.querySelectorAll('.lib-filter-chip').forEach(c=>c.classList.toggle('active', c.dataset.filter===filter));
+  applyAccessFilterAndRender();
+}
+function applyAccessFilterAndRender(){
+  const pred = ACCESS_FILTER_PREDICATE[activeAccessFilter] || ACCESS_FILTER_PREDICATE.all;
+  const filtered = lastBooksDocs.filter(pred);
+  if(!filtered.length){ showBooksEmpty(); return; }
+  renderBooksGrid(filtered);
+}
 
 // Tiny session-only cache — avoids re-hitting the API for a query already fetched this visit.
 const apiCache = new Map();
@@ -358,34 +483,48 @@ function showBooksEmpty(){
   document.getElementById('booksGrid').innerHTML = '<div class="lib-state"><div class="icon">📭</div><h3>Илэрц олдсонгүй</h3><p>Өөр үг хайж үзнэ үү.</p></div>';
 }
 
+// Guards against out-of-order responses: trending loads on page load and a
+// search can complete before it — without this, a slow trending response
+// landing later would silently clobber the search results on screen.
+let booksRequestId = 0;
+
 async function loadTrendingBooks(){
+  const reqId = ++booksRequestId;
   document.getElementById('booksResultLabel').textContent = 'Өнөөдрийн алдартай номууд';
   showBooksLoading();
   try{
-    const data = await cachedFetchJson(OL_TRENDING+'?limit=18');
+    const data = await cachedFetchJson(OL_TRENDING+'?limit=18&fields='+encodeURIComponent(SEARCH_FIELDS));
+    if(reqId!==booksRequestId) return;
     const works = (data.works||[]).filter(w=>w.title);
     if(!works.length){ showBooksEmpty(); return; }
-    renderBooksGrid(works.map(w=>({
+    lastBooksDocs = works.map(w=>({
       key:w.key, title:w.title, author_name:w.author_name, first_publish_year:w.first_publish_year,
-      cover_i:w.cover_i, subject:w.subject
-    })));
-  }catch(err){ console.error('NBook: trending fetch failed —', err); showBooksError(); }
+      cover_i:w.cover_i, subject:w.subject, ia:w.ia, ebook_access:w.ebook_access,
+      edition_key: w.cover_edition_key ? [w.cover_edition_key] : (w.edition_key||[]),
+      availability: w.availability
+    }));
+    applyAccessFilterAndRender();
+  }catch(err){ if(reqId===booksRequestId){ console.error('NBook: trending fetch failed —', err); showBooksError(); } }
 }
 
 async function searchBooks(q){
+  const reqId = ++booksRequestId;
   document.getElementById('booksResultLabel').textContent = '"'+q+'" — хайлтын үр дүн';
   showBooksLoading();
   try{
-    const url = OL_SEARCH+'?q='+encodeURIComponent(q)+'&limit=18&fields=key,title,author_name,first_publish_year,cover_i,subject';
+    const url = OL_SEARCH+'?q='+encodeURIComponent(q)+'&limit=18&fields='+encodeURIComponent(SEARCH_FIELDS);
     const data = await cachedFetchJson(url);
+    if(reqId!==booksRequestId) return;
     const docs = data.docs||[];
     if(!docs.length){ showBooksEmpty(); return; }
-    renderBooksGrid(docs);
-  }catch(err){ console.error('NBook: book search failed —', err); showBooksError(); }
+    lastBooksDocs = docs;
+    applyAccessFilterAndRender();
+  }catch(err){ if(reqId===booksRequestId){ console.error('NBook: book search failed —', err); showBooksError(); } }
 }
 
 function renderBooksGrid(docs){
   const grid = document.getElementById('booksGrid');
+  window.__libBooksCache = docs;
   grid.innerHTML = docs.map((d,i)=>{
     const cover = coverUrl(d.cover_i);
     const authors = (d.author_name||[]).slice(0,2).join(', ') || 'Тодорхойгүй зохиогч';
@@ -393,13 +532,14 @@ function renderBooksGrid(docs){
     return `<div class="ol-book-card" onclick="openBookDetail(${i})">
       <div class="ol-book-cover">${cover?`<img src="${cover}" alt="" loading="lazy" onerror="this.classList.add('img-broken')">`:'<div class="ol-book-cover-ph">📖</div>'}</div>
       <div class="ol-book-body">
+        ${renderAccessBadge(d)}
         <div class="ol-book-title">${escapeHtml(d.title)}</div>
         <div class="ol-book-author">${escapeHtml(authors)}</div>
         <div class="ol-book-year">${escapeHtml(String(year))}</div>
       </div>
+      <div class="ol-cta-row">${renderAccessCTA(d, i)}</div>
     </div>`;
   }).join('');
-  window.__libBooksCache = docs;
 }
 
 async function openBookDetail(idx){
@@ -413,37 +553,50 @@ async function openBookDetail(idx){
       <div class="ol-detail-cover">${cover?`<img src="${cover}" alt="" onerror="this.classList.add('img-broken')">`:'<div class="ol-book-cover-ph" style="height:100%">📖</div>'}</div>
       <div class="ol-detail-info">
         <h3 class="modal-title" style="margin-bottom:4px">${escapeHtml(d.title)}</h3>
-        <p class="modal-sub" style="margin-bottom:14px">${escapeHtml(authors)} · ${escapeHtml(String(d.first_publish_year||'—'))}</p>
-        ${subjects.length?`<div class="ol-subject-chips">${subjects.map(s=>`<span class="ol-chip">${escapeHtml(s)}</span>`).join('')}</div>`:''}
-        <div id="pdStatusArea" class="ol-pd-status">
-          <div class="lib-spinner"></div> Олон нийтийн эзэмшлийн эсэхийг шалгаж байна...
+        <p class="modal-sub" style="margin-bottom:10px">${escapeHtml(authors)} · ${escapeHtml(String(d.first_publish_year||'—'))}</p>
+        <div class="ol-detail-avail">
+          ${renderAccessBadge(d)}
+          <div class="ol-detail-cta-wrap">${renderAccessCTA(d, idx)}</div>
         </div>
+        ${subjects.length?`<div class="ol-subject-chips">${subjects.map(s=>`<span class="ol-chip">${escapeHtml(s)}</span>`).join('')}</div>`:''}
+        <div id="detailDescArea"></div>
+        <div id="detailEditionsArea"></div>
       </div>
     </div>`;
   openM('m-book-detail');
-  checkPublicDomain(d.title, (d.author_name||[])[0]);
+  loadWorkDescription(d.key);
+  loadEditionsList(d.key);
 }
 
-async function checkPublicDomain(title, author){
-  const area = document.getElementById('pdStatusArea');
-  area.innerHTML = '<div class="lib-spinner"></div> Олон нийтийн эзэмшлийн эсэхийг шалгаж байна...';
+async function loadWorkDescription(workKey){
+  const area = document.getElementById('detailDescArea');
+  if(!area || !workKey) return;
+  area.innerHTML = '<div class="lib-spinner"></div>';
   try{
-    const q = encodeURIComponent(title + (author?(' '+author):''));
-    const data = await cachedFetchJson(GUTENDEX+'?search='+q);
-    const match = (data.results||[]).find(r=>r.copyright===false);
-    if(match){
-      const textUrl = match.formats['text/html'] || match.formats['text/plain; charset=utf-8'] || match.formats['text/plain'];
-      area.innerHTML = `<div class="ol-pd-yes">✓ Олон нийтийн эзэмшилд (Public Domain) — үнэгүй бүтэн эхтэй (Project Gutenberg)</div>
-        <button class="btn-hero" style="margin-top:12px" onclick="openReading(${match.id}, '${escapeHtml(match.title).replace(/'/g,"\\'")}', '${textUrl?encodeURIComponent(textUrl):''}')">✦ Унших</button>`;
-    } else {
-      area.innerHTML = `<div class="ol-pd-no">🔒 Зохиогчийн эрхтэй — үнэгүй бүтэн эх текст байхгүй. Дээрх мэдээлэл нь зөвхөн лавлагаа.</div>`;
-    }
-  }catch(err){
-    console.error('NBook: Gutendex check failed —', err);
-    const timedOut = err && err.name === 'AbortError';
-    const msg = timedOut ? '⚠ Шалгахад удаж байна (сүлжээ удаан хариулж байна).' : '⚠ Шалгахад алдаа гарлаа.';
-    area.innerHTML = `<div class="ol-pd-no">${msg} <button class="linklike" style="color:var(--blue)" onclick="checkPublicDomain('${escapeHtml(title).replace(/'/g,"\\'")}', ${author?`'${escapeHtml(author).replace(/'/g,"\\'")}'`:'null'})">Дахин оролдох</button></div>`;
-  }
+    const data = await cachedFetchJson(olWorkUrl(workKey));
+    const desc = typeof data.description === 'string' ? data.description : (data.description && data.description.value) || '';
+    area.innerHTML = desc ? `<div class="ol-detail-section-label">Тайлбар</div><div class="ol-detail-desc">${escapeHtml(desc)}</div>` : '';
+  }catch(err){ console.error('NBook: work description fetch failed —', err); area.innerHTML=''; }
+}
+
+async function loadEditionsList(workKey){
+  const area = document.getElementById('detailEditionsArea');
+  if(!area || !workKey) return;
+  area.innerHTML = '<div class="ol-detail-section-label">Хэвлэлүүд</div><div class="lib-spinner"></div>';
+  try{
+    const data = await cachedFetchJson(olEditionsUrl(workKey));
+    const entries = (data.entries||[]).filter(e=>e.title);
+    if(!entries.length){ area.innerHTML=''; return; }
+    area.innerHTML = `<div class="ol-detail-section-label">Хэвлэлүүд</div><div class="ol-edition-list">` +
+      entries.map(e=>{
+        const parts=[];
+        if(e.publish_date) parts.push(escapeHtml(e.publish_date));
+        if(e.publishers && e.publishers.length) parts.push(escapeHtml(e.publishers.slice(0,2).join(', ')));
+        if(e.languages && e.languages.length) parts.push(e.languages.length+' хэл');
+        if(e.number_of_pages) parts.push(e.number_of_pages+' хуудас');
+        return `<div class="ol-edition-item"><b>${escapeHtml(e.title)}</b>${parts.length?' — '+parts.join(' · '):''}</div>`;
+      }).join('') + `</div>`;
+  }catch(err){ console.error('NBook: editions fetch failed —', err); area.innerHTML=''; }
 }
 
 // ── READING (Project Gutenberg via our CORS proxy) ──
@@ -547,7 +700,7 @@ async function openAuthorDetail(idx){
 async function loadAuthorWorks(authorName){
   const area = document.getElementById('authorWorksArea');
   try{
-    const url = OL_SEARCH+'?author='+encodeURIComponent(authorName)+'&limit=9&fields=key,title,author_name,first_publish_year,cover_i,subject';
+    const url = OL_SEARCH+'?author='+encodeURIComponent(authorName)+'&limit=9&fields='+encodeURIComponent(SEARCH_FIELDS);
     const data = await cachedFetchJson(url);
     const docs = (data.docs||[]).filter(d=>d.title);
     if(!docs.length){ area.innerHTML = '<p style="color:var(--ink-40);font-size:13px">Бүтээл олдсонгүй.</p>'; return; }
@@ -557,9 +710,11 @@ async function loadAuthorWorks(authorName){
       return `<div class="ol-book-card" onclick="closeM('m-author-detail');openBookDetail(${i})">
         <div class="ol-book-cover">${cover?`<img src="${cover}" alt="" loading="lazy" onerror="this.classList.add('img-broken')">`:'<div class="ol-book-cover-ph">📖</div>'}</div>
         <div class="ol-book-body">
+          ${renderAccessBadge(d)}
           <div class="ol-book-title">${escapeHtml(d.title)}</div>
           <div class="ol-book-year">${escapeHtml(String(d.first_publish_year||'—'))}</div>
         </div>
+        <div class="ol-cta-row">${renderAccessCTA(d, i, "closeM('m-author-detail');")}</div>
       </div>`;
     }).join('') + `</div>`;
   }catch(err){

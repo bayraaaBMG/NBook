@@ -751,7 +751,35 @@ footer{background:var(--ink);border-top:1px solid rgba(255,255,255,.08);padding:
 .ol-book-body{padding:10px 12px}
 .ol-book-title{font-size:12.5px;font-weight:600;color:var(--ink);line-height:1.35;margin-bottom:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ol-book-author{font-size:11px;color:var(--ink-40);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
-.ol-book-year{font-size:10.5px;color:var(--ink-20)}
+.ol-book-year{font-size:10.5px;color:var(--ink-20);margin-bottom:6px}
+
+.ol-avail-badge{display:inline-flex;align-items:center;font-size:9.5px;font-weight:600;padding:3px 8px;border-radius:20px;margin-bottom:6px;white-space:nowrap}
+.ol-avail-full{color:var(--green);background:var(--green-light)}
+.ol-avail-lendable{color:var(--blue);background:var(--blue-mid)}
+.ol-avail-checkedout{color:#b45309;background:rgba(180,83,9,.1)}
+.ol-avail-restricted{color:var(--ink-40);background:var(--ink-08)}
+
+.ol-cta-row{padding:0 12px 12px}
+.ol-cta-btn{width:100%;padding:7px 10px;font-size:11.5px;font-family:var(--sans);border-radius:6px;border:none;cursor:pointer;font-weight:500;text-align:center;display:block}
+.ol-cta-full{background:var(--blue);color:#fff}
+.ol-cta-full:hover{opacity:.88}
+.ol-cta-lendable{background:var(--green);color:#fff}
+.ol-cta-lendable:hover{opacity:.88}
+.ol-cta-checkedout{background:var(--ink-08);color:var(--ink-40);cursor:default}
+.ol-cta-restricted{font-size:11px;color:var(--ink-40);text-align:center;display:block;padding:4px 0}
+
+.lib-filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.lib-filter-chip{padding:7px 15px;border:1px solid var(--border);border-radius:20px;background:var(--white);font-size:12.5px;color:var(--ink-60);cursor:pointer;transition:all .15s;font-family:var(--sans)}
+.lib-filter-chip:hover{border-color:var(--blue);color:var(--blue)}
+.lib-filter-chip.active{background:var(--blue);border-color:var(--blue);color:#fff}
+
+.ol-detail-avail{margin:10px 0 16px}
+.ol-detail-cta-wrap{margin-top:10px;max-width:280px}
+.ol-detail-section-label{font-size:11px;font-weight:600;letter-spacing:.4px;color:var(--ink-40);text-transform:uppercase;margin:16px 0 8px}
+.ol-detail-desc{font-size:13.5px;line-height:1.7;color:var(--ink-60);max-height:180px;overflow-y:auto}
+.ol-edition-list{display:flex;flex-direction:column;gap:8px}
+.ol-edition-item{padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--ink-60)}
+.ol-edition-item b{color:var(--ink);font-weight:600}
 
 .ol-detail-layout{display:grid;grid-template-columns:180px 1fr;gap:24px}
 .ol-detail-cover{border-radius:8px;overflow:hidden;background:var(--surface);height:260px}
@@ -772,9 +800,11 @@ footer{background:var(--ink);border-top:1px solid rgba(255,255,255,.08);padding:
 .ol-author-meta{font-size:11px;color:var(--ink-40)}
 .ol-author-detail-hdr{display:flex;gap:18px;align-items:center}
 
-[data-theme=dark] .ol-book-card,[data-theme=dark] .ol-author-card,[data-theme=dark] .lib-skel,[data-theme=dark] .lib-search-box input,[data-theme=dark] .lib-chip{background:#1e293b;border-color:rgba(226,232,240,.08)}
+[data-theme=dark] .ol-book-card,[data-theme=dark] .ol-author-card,[data-theme=dark] .lib-skel,[data-theme=dark] .lib-search-box input,[data-theme=dark] .lib-chip,[data-theme=dark] .lib-filter-chip{background:#1e293b;border-color:rgba(226,232,240,.08)}
 [data-theme=dark] .ol-book-cover,[data-theme=dark] .ol-author-photo,[data-theme=dark] .ol-detail-cover{background:#0f172a}
 [data-theme=dark] .ol-pd-no{background:rgba(226,232,240,.04)}
+[data-theme=dark] .ol-cta-checkedout{background:rgba(226,232,240,.06)}
+[data-theme=dark] .ol-edition-item{border-color:rgba(226,232,240,.08)}
 
 @media (max-width:900px){
   .site-nav-links{display:none!important}
