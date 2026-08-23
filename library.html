@@ -325,25 +325,49 @@ function deriveAccess(doc){
   if(av && av.status==='open') return 'full';
   if(av && av.status==='borrow_available') return 'lendable';
   if(av && av.status==='borrow_unavailable') return 'checkedout';
-  return 'restricted';
+  if(av){
+    // Any other status (Open Library's own "error" fallback, or values
+    // outside its documented set — e.g. "private" shows up in live data)
+    // is not one of the three we treat as actionable. Trust the API's own
+    // boolean flags when they positively confirm no access is possible;
+    // otherwise this is genuinely undetermined, not confirmed-restricted —
+    // never invent a Read/Borrow button either way.
+    if(av.is_restricted || (av.is_readable===false && av.is_lendable===false && av.available_to_browse===false)) return 'restricted';
+    return 'unknown';
+  }
+  // No availability object at all. Only call this "restricted" when the
+  // search result itself positively confirms there's no general-public
+  // ebook edition (no_ebook) or it's gated to print-disabled patrons
+  // (printdisabled) — both are real signals Open Library sends us. Any
+  // other case (field simply missing, ebook_access says borrowable/public
+  // but availability wasn't computed) is genuinely undetermined, not
+  // confirmed-restricted — never invent a Read/Borrow button for it.
+  if(doc && (doc.ebook_access==='no_ebook' || doc.ebook_access==='printdisabled')) return 'restricted';
+  return 'unknown';
 }
 const ACCESS_BADGE = {
   full: { label:'Шууд унших боломжтой', cls:'ol-avail-full' },
   lendable: { label:'Үнэгүй зээлж болно', cls:'ol-avail-lendable' },
   checkedout: { label:'Одоогоор зээлэгдсэн', cls:'ol-avail-checkedout' },
   restricted: { label:'Хязгаарлагдмал хандалт', cls:'ol-avail-restricted' },
+  unknown: { label:'Хандалт тодорхойгүй', cls:'ol-avail-unknown' },
 };
 function renderAccessBadge(doc){
   const b = ACCESS_BADGE[deriveAccess(doc)];
   return `<span class="ol-avail-badge ${b.cls}">${b.label}</span>`;
 }
+// Only ever emits a clickable Унших/Зээлэх button for the two states Open
+// Library's API has positively confirmed (status "open" / "borrow_available").
+// Every other state — checked out, confirmed-restricted, or genuinely
+// undetermined — renders as plain, non-actionable text.
 function renderAccessCTA(doc, idx, preClick){
   const cat = deriveAccess(doc);
   const pre = preClick || '';
   if(cat==='full') return `<button class="ol-cta-btn ol-cta-full" onclick="event.stopPropagation();${pre}handleRead(${idx})">Унших</button>`;
   if(cat==='lendable') return `<button class="ol-cta-btn ol-cta-lendable" onclick="event.stopPropagation();${pre}handleBorrow(${idx})">Үнэгүй зээлж унших</button>`;
   if(cat==='checkedout') return `<button class="ol-cta-btn ol-cta-checkedout" disabled>Одоогоор зээлэгдсэн</button>`;
-  return `<span class="ol-cta-restricted">Зөвхөн ном мэдээлэл</span>`;
+  if(cat==='restricted') return `<span class="ol-cta-restricted">Зөвхөн ном мэдээлэл</span>`;
+  return `<span class="ol-cta-restricted">Хандалт тодорхойгүй</span>`;
 }
 
 // Resolves what "Унших" should actually do for a "full access" book: prefer
