@@ -2,7 +2,7 @@
 const { test, expect } = require('@playwright/test');
 
 test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop-chrome', 'pure unit tests — one browser is enough');
+  // runs on every project: the sanitizer relies on the browser's own DOMParser
   await page.goto('/privacy');
   await page.addScriptTag({ url: '/js/sanitize.js' });
 });

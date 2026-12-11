@@ -4,7 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NBook — Редактор</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <script type="module" src="js/auth.js"></script>
@@ -12,6 +14,8 @@
 <script type="module" src="js/storage.js"></script>
 <script src="js/sanitize.js"></script>
 <script src="js/ai.js"></script>
+<script>window.NBOOK_DEMO = new URLSearchParams(location.search).get('demo') === '1';</script>
+<script src="js/demo-store.js"></script>
 <style>
 body { overflow: hidden; }
 
@@ -21,10 +25,10 @@ body { overflow: hidden; }
   background: #1a2235;
   box-shadow: 0 2px 8px rgba(0,0,0,.3), 0 8px 40px rgba(0,0,0,.25);
 }
-[data-theme=dark] .ed-chapter-title-input { color: #e2e8f0; }
-[data-theme=dark] .ed-content { color: rgba(226,232,240,.88); }
-[data-theme=dark] .ed-chapter-meta { border-color: rgba(226,232,240,.06); }
-[data-theme=dark] .ed-content blockquote { border-color: var(--blue); color: rgba(226,232,240,.5); }
+[data-theme=dark] .ed-chapter-title-input { color: #ece7dd; }
+[data-theme=dark] .ed-content { color: rgba(236,231,221,.88); }
+[data-theme=dark] .ed-chapter-meta { border-color: rgba(236,231,221,.06); }
+[data-theme=dark] .ed-content blockquote { border-color: var(--blue); color: rgba(236,231,221,.5); }
 
 /* Sidebar book header */
 .ed-sidebar-book-hdr{
@@ -66,9 +70,16 @@ body { overflow: hidden; }
 
 <!-- ══ EDITOR APP ══ -->
 <div id="editor-app">
+  <div class="demo-bar" id="demoBar" role="note" hidden>
+    <span class="demo-bar-msg"><strong>Туршилтын горим.</strong> <span class="demo-long">Бичсэн зүйл зөвхөн энэ хөтчид хадгалагдана, серверт илгээгдэхгүй.</span><span class="demo-short">Зөвхөн энэ хөтчид хадгална.</span></span>
+    <span class="demo-bar-actions">
+      <a href="index?auth=signup" class="demo-bar-cta">Бүртгүүлэх</a>
+      <button type="button" class="demo-bar-reset" onclick="resetDemo()">Шинээр эхлэх</button>
+    </span>
+  </div>
   <div class="ed-nav">
     <div class="ed-nav-left">
-      <button class="ed-back" onclick="closeEditor()">← Буцах</button>
+      <button type="button" class="ed-back" onclick="closeEditor()" aria-label="Буцах">←<span class="ed-lbl"> Буцах</span></button>
       <svg class="brand-mark brand-mark--light" width="18" height="18" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>
       <div class="ed-book-title">N<span>Book</span> Editor</div>
     </div>
@@ -76,44 +87,46 @@ body { overflow: hidden; }
       <div class="ed-status"><div class="ed-saved-dot" id="savedDot"></div><span id="savedTxt">Хадгалагдлаа</span></div>
     </div>
     <div class="ed-nav-right">
-      <button class="ed-btn ed-btn-ghost ed-mobile-essential" onclick="addChapter()">+ Бүлэг</button>
+      <button type="button" class="ed-btn ed-btn-ghost ed-mobile-essential ed-hide-narrow" onclick="addChapter()">+ Бүлэг</button>
       <div style="position:relative;display:inline-block">
-        <button class="ed-btn ed-btn-ghost ed-mobile-essential" onclick="toggleToolsMenu(event)" aria-haspopup="true" aria-expanded="false" aria-controls="toolsMenu">⋯ Хэрэгсэл</button>
-        <div id="toolsMenu" class="tools-menu">
+        <button type="button" class="ed-btn ed-btn-ghost ed-mobile-essential" onclick="toggleToolsMenu(event)" aria-haspopup="true" aria-expanded="false" aria-controls="toolsMenu" aria-label="Хэрэгсэл">⋯<span class="ed-lbl"> Хэрэгсэл</span></button>
+        <div id="toolsMenu" class="tools-menu" aria-label="Хэрэгсэл">
           <div class="tools-menu-label">Бичих горим</div>
-          <div class="tools-menu-item" onclick="toggleFocus();closeToolsMenu()"><span id="focusBtn">⊙ Focus горимд орох</span> <span class="kbd">Ctrl+Enter</span></div>
-          <div class="tools-menu-item" onclick="toggleDark();closeToolsMenu()"><span id="darkBtn">◑ Харанхуй горимд шилжих</span></div>
-          <div class="tools-menu-item" onclick="openPomodoro();closeToolsMenu()">🍅 Focus session (цаг)</div>
+          <button type="button" class="tools-menu-item" onclick="toggleFocus();closeToolsMenu()"><span id="focusBtn">⊙ Анхаарал төвлөрүүлэх горим</span> <span class="kbd">Ctrl+Enter</span></button>
+          <button type="button" class="tools-menu-item" onclick="toggleDark();closeToolsMenu()"><span id="darkBtn">◑ Харанхуй горимд шилжих</span></button>
+          <button type="button" class="tools-menu-item" onclick="openPomodoro();closeToolsMenu()">🍅 Бичих цаг хэмжигч</button>
           <div class="tools-menu-sep"></div>
-          <div class="tools-menu-label">Хайх & Тэмдэглэл</div>
-          <div class="tools-menu-item" onclick="openNotesPanel();closeToolsMenu()">📋 Зохиолын тэмдэглэл</div>
-          <div class="tools-menu-item" onclick="openGlobalSearch();closeToolsMenu()">🌐 Бүх бүлэгт хайх <span class="kbd">Ctrl+K</span></div>
-          <div class="tools-menu-item" onclick="openM('m-find');closeToolsMenu()">⌕ Хайх & Солих <span class="kbd">Ctrl+F</span></div>
+          <div class="tools-menu-label">Хайх, тэмдэглэл</div>
+          <button type="button" class="tools-menu-item" onclick="openSidePanel('notes');closeToolsMenu()">📋 Зохиолын тэмдэглэл</button>
+          <button type="button" class="tools-menu-item" onclick="openGlobalSearch();closeToolsMenu()">🌐 Бүх бүлэгт хайх <span class="kbd">Ctrl+K</span></button>
+          <button type="button" class="tools-menu-item" onclick="openM('m-find');closeToolsMenu()">⌕ Хайх, солих <span class="kbd">Ctrl+F</span></button>
           <div class="tools-menu-sep"></div>
-          <div class="tools-menu-label">Явц & Статистик</div>
-          <div class="tools-menu-item" onclick="openProgress();closeToolsMenu()">📈 Бичих явц & streak</div>
-          <div class="tools-menu-item" onclick="openDetailStats();closeToolsMenu()">🔢 Дэлгэрэнгүй статистик</div>
-          <div class="tools-menu-item" onclick="openWordStats();closeToolsMenu()">📊 Үг давтагдалт</div>
+          <div class="tools-menu-label">Явц, статистик</div>
+          <button type="button" class="tools-menu-item" onclick="openProgress();closeToolsMenu()">📈 Бичих явц, дараалсан өдөр</button>
+          <button type="button" class="tools-menu-item" onclick="openDetailStats();closeToolsMenu()">🔢 Дэлгэрэнгүй статистик</button>
+          <button type="button" class="tools-menu-item" onclick="openWordStats();closeToolsMenu()">📊 Үг давтагдалт</button>
           <div class="tools-menu-sep"></div>
-          <div class="tools-menu-label">Харагдац & Гаралт</div>
-          <div class="tools-menu-item" onclick="openReadingMode();closeToolsMenu()">📖 Унших горим</div>
-          <div class="tools-menu-item" onclick="openAppearance();closeToolsMenu()">🅰 Фонт & харагдац</div>
-          <div class="tools-menu-item" onclick="openCoverDesigner();closeToolsMenu()">🎨 Хавтас дизайн</div>
-          <div class="tools-menu-item" onclick="toggleFullscreen();closeToolsMenu()">⛶ Бүтэн дэлгэц</div>
+          <div class="tools-menu-label">Харагдац, гаргах</div>
+          <button type="button" class="tools-menu-item" onclick="openReadingMode();closeToolsMenu()">📖 Унших горим</button>
+          <button type="button" class="tools-menu-item" onclick="openAppearance();closeToolsMenu()">🅰 Үсгийн хэлбэр, харагдац</button>
+          <button type="button" class="tools-menu-item" onclick="openCoverDesigner();closeToolsMenu()">🎨 Хавтас</button>
+          <button type="button" class="tools-menu-item" onclick="toggleFullscreen();closeToolsMenu()">⛶ Бүтэн дэлгэц</button>
+          <button type="button" class="tools-menu-item" onclick="openM('m-export');closeToolsMenu()">↑ Гаргах: PDF, нөөц файл</button>
           <div class="tools-menu-sep"></div>
           <div class="tools-menu-label">Ном</div>
-          <div class="tools-menu-item" onclick="openHistory();closeToolsMenu()">🕐 Хувилбарын түүх <span class="kbd">Ctrl+H</span></div>
-          <div class="tools-menu-item" onclick="openLibrary();openM('m-library');closeToolsMenu()">📚 Номын сан</div>
-          <div class="tools-menu-item" onclick="openBookSettingsModal();closeToolsMenu()">⚙ Номын тохиргоо</div>
-          <div class="tools-menu-item" onclick="openPageSettingsModal();closeToolsMenu()">📐 Хуудасны тохиргоо</div>
-          <div class="tools-menu-item" onclick="newBook();closeToolsMenu()">＋ Шинэ ном эхлэх</div>
+          <button type="button" class="tools-menu-item" onclick="openHistory();closeToolsMenu()">🕐 Хувилбарын түүх <span class="kbd">Ctrl+H</span></button>
+          <button type="button" class="tools-menu-item" onclick="openLibrary();openM('m-library');closeToolsMenu()">📚 Номын сан</button>
+          <button type="button" class="tools-menu-item" onclick="openBookSettingsModal();closeToolsMenu()">⚙ Номын тохиргоо</button>
+          <button type="button" class="tools-menu-item" onclick="openPageSettingsModal();closeToolsMenu()">📐 Хуудасны тохиргоо</button>
+          <button type="button" class="tools-menu-item" onclick="newBook();closeToolsMenu()">＋ Шинэ ном эхлэх</button>
           <div class="tools-menu-sep"></div>
-          <div class="tools-menu-item" style="cursor:default" id="toolsMenuUserEmail">👤 —</div>
-          <div class="tools-menu-item" onclick="doLogout();closeToolsMenu()">🚪 Гарах</div>
+          <div class="tools-menu-item tools-menu-static" id="toolsMenuUserEmail">👤 —</div>
+          <button type="button" class="tools-menu-item" id="toolsMenuLogout" onclick="doLogout();closeToolsMenu()">🚪 Гарах</button>
         </div>
       </div>
-      <button class="ed-btn ed-btn-ghost ed-mobile-essential" onclick="openM('m-export')">↑ Export</button>
-      <button class="ed-btn ed-btn-green ed-mobile-essential" onclick="saveNow()">✓ Хадгалах</button>
+      <button type="button" class="ed-btn ed-btn-ghost ed-desktop-only" id="togglePanelBtn" onclick="toggleSidePanel()" aria-pressed="true" title="Тэмдэглэл, AI самбар">❡ Самбар</button>
+      <button type="button" class="ed-btn ed-btn-ghost ed-mobile-essential ed-hide-narrow" onclick="openM('m-export')">↑ Гаргах</button>
+      <button type="button" class="ed-btn ed-btn-green ed-mobile-essential" onclick="saveNow()" aria-label="Хадгалах">✓<span class="ed-lbl"> Хадгалах</span></button>
     </div>
   </div>
 
@@ -149,32 +162,32 @@ body { overflow: hidden; }
     <div class="ed-main">
       <!-- Toolbar -->
       <div class="ed-toolbar">
-        <select class="tb-select" onchange="formatBlock(this.value);this.value=''">
+        <select class="tb-select" aria-label="Хэв маяг" onchange="formatBlock(this.value);this.value=''">
           <option value="">Хэв маяг</option>
           <option value="p">Параграф</option>
           <option value="h2">Гарчиг 1</option>
           <option value="h3">Гарчиг 2</option>
           <option value="blockquote">Иш таталт</option>
         </select>
-        <select class="tb-select" id="tbFontFamily" title="Фонт" onchange="applyFontFamily(this.value)">
-          <option value="Lora">Lora</option>
+        <select class="tb-select" id="tbFontFamily" title="Фонт" aria-label="Үсгийн хэлбэр" onchange="applyFontFamily(this.value)">
+          <option value="Noto Serif">Noto Serif</option>
+          <option value="Noto Sans">Noto Sans</option>
           <option value="Georgia">Georgia</option>
-          <option value="DM Sans">DM Sans</option>
           <option value="Courier New">Courier New</option>
           <option value="Times New Roman">Times New Roman</option>
         </select>
-        <input class="tb-select" id="tbFontSize" type="number" min="8" max="72" value="16" style="width:48px" title="Үсгийн хэмжээ" onchange="applyFontSize(this.value)">
+        <input class="tb-select" id="tbFontSize" aria-label="Үсгийн хэмжээ" type="number" min="8" max="72" value="16" style="width:48px" title="Үсгийн хэмжээ" onchange="applyFontSize(this.value)">
         <div class="tb-sep"></div>
         <button class="tb-btn" title="Тод (Ctrl+B)" onclick="fmt('bold')"><b>B</b></button>
         <button class="tb-btn" title="Налуу (Ctrl+I)" onclick="fmt('italic')"><i>I</i></button>
         <button class="tb-btn" title="Доогуур зур (Ctrl+U)" onclick="fmt('underline')"><u>U</u></button>
         <label class="tb-btn" title="Бичвэрийн өнгө" style="position:relative;padding:0">
           <span style="pointer-events:none">A</span>
-          <input type="color" id="tbTextColor" value="#0b0f1a" oninput="applyTextColor(this.value)" style="position:absolute;inset:0;opacity:0;cursor:pointer">
+          <input type="color" id="tbTextColor" aria-label="Бичвэрийн өнгө" value="#202622" oninput="applyTextColor(this.value)" style="position:absolute;inset:0;opacity:0;cursor:pointer">
         </label>
         <label class="tb-btn" title="Онцлох (highlight)" style="position:relative;padding:0">
           <span style="pointer-events:none;background:#fef08a;border-radius:2px">H</span>
-          <input type="color" id="tbHighlight" value="#fef08a" oninput="applyHighlight(this.value)" style="position:absolute;inset:0;opacity:0;cursor:pointer">
+          <input type="color" id="tbHighlight" aria-label="Онцлох өнгө" value="#fef08a" oninput="applyHighlight(this.value)" style="position:absolute;inset:0;opacity:0;cursor:pointer">
         </label>
         <div class="tb-sep"></div>
         <button class="tb-btn" title="Зүүн" onclick="fmt('justifyLeft')">≡</button>
@@ -184,14 +197,14 @@ body { overflow: hidden; }
         <div class="tb-sep"></div>
         <button class="tb-btn" title="Догол мөр багасгах" onclick="indentSelection(-1)">⇤</button>
         <button class="tb-btn" title="Догол мөр нэмэх" onclick="indentSelection(1)">⇥</button>
-        <select class="tb-select" id="tbLineSpacing" title="Мөр хоорондын зай" onchange="applyLineSpacing(this.value)">
+        <select class="tb-select" id="tbLineSpacing" title="Мөр хоорондын зай" aria-label="Мөр хоорондын зай" onchange="applyLineSpacing(this.value)">
           <option value="">Мөрийн зай</option>
           <option value="1">1.0</option>
           <option value="1.5">1.5</option>
           <option value="1.95">1.95</option>
           <option value="2.5">2.5</option>
         </select>
-        <select class="tb-select" id="tbParaSpacing" title="Догол мөрийн зай" onchange="applyParaSpacing(this.value)">
+        <select class="tb-select" id="tbParaSpacing" title="Догол мөрийн зай" aria-label="Догол мөрийн зай" onchange="applyParaSpacing(this.value)">
           <option value="">Догол зай</option>
           <option value="0">Байхгүй</option>
           <option value="0.5em">Жижиг</option>
@@ -226,18 +239,18 @@ body { overflow: hidden; }
       <!-- Statusbar -->
       <div class="ed-statusbar">
         <span class="ed-status-item">📄 <span id="sb-words">0</span> үг</span>
-        <span class="ed-status-item">Тэмдэгт: <span id="sb-chars">0</span></span>
-        <span class="ed-status-item">⏱ <span id="sb-read">0</span> мин уншлага</span>
-        <span class="ed-status-item">📑 Бүлэг <span id="sb-chapter">1</span></span>
+        <span class="ed-status-item sb-opt">Тэмдэгт: <span id="sb-chars">0</span></span>
+        <span class="ed-status-item sb-opt">⏱ <span id="sb-read">0</span> мин уншлага</span>
+        <span class="ed-status-item sb-opt">📑 Бүлэг <span id="sb-chapter">1</span></span>
         <div class="ed-zoom-controls" style="margin-left:auto;display:flex;align-items:center;gap:4px">
           <button class="tb-btn" style="width:22px;height:22px;font-size:12px" title="Жижигрүүлэх" onclick="stepZoom(-1)">−</button>
-          <select id="zoomSelect" style="height:22px;border:1px solid var(--border);border-radius:4px;font-size:11px;background:transparent;color:var(--ink-60)" onchange="setZoom(parseFloat(this.value))">
+          <select id="zoomSelect" aria-label="Томруулалт" style="height:22px;border:1px solid var(--border);border-radius:4px;font-size:11px;background:transparent;color:var(--ink-60)" onchange="setZoom(parseFloat(this.value))">
             <option value="0.5">50%</option>
             <option value="0.75">75%</option>
             <option value="1" selected>100%</option>
             <option value="1.25">125%</option>
-            <option value="fitw">Fit width</option>
-            <option value="fitp">Fit page</option>
+            <option value="fitw">Өргөнд тааруулах</option>
+            <option value="fitp">Хуудсанд тааруулах</option>
           </select>
           <button class="tb-btn" style="width:22px;height:22px;font-size:12px" title="Томруулах" onclick="stepZoom(1)">+</button>
         </div>
@@ -245,31 +258,48 @@ body { overflow: hidden; }
       </div>
     </div>
 
-    <!-- AI Panel -->
-    <div class="ed-ai-panel">
-      <div class="ed-ai-header">
-        <div class="ai-icon">✦</div>
-        <h4>AI туслах</h4>
-        <span>● Онлайн</span>
-      </div>
-      <div class="ed-ai-msgs" id="aiMsgs">
-        <div class="ai-msg ai-msg-ai">Сайн уу! Би таны ном бичихэд туслахад бэлэн. Юу хийж өгөх вэ? 📖</div>
-      </div>
-      <div class="ed-ai-input-area">
-        <div class="ed-ai-chips">
-          <span class="ai-chip" onclick="askAI('Энэ бүлгийг үргэлжлүүл')">↩ Үргэлжлүүлэх</span>
-          <span class="ai-chip" onclick="askAI('Найруулгыг сайжруул')">✎ Найруулга</span>
-          <span class="ai-chip" onclick="askAI('Алдааг засаж өг')">⚑ Алдаа засах</span>
-          <span class="ai-chip" onclick="askAI('Илүү уран болгож бич')">✦ Уран болгох</span>
-          <span class="ai-chip" onclick="askAI('Энэ бүлэгт тохирох гарчиг санал болго')">◎ Гарчиг</span>
-          <span class="ai-chip" onclick="askAI('Энэ номд зориулж outline үүсгэж өг')">⬡ Outline</span>
+    <!-- Side panel: notes + AI (third column on desktop, drawer on mobile) -->
+    <aside class="ed-ai-panel" aria-label="Хажуугийн самбар">
+      <div class="ed-panel-tabs">
+        <div role="tablist" aria-label="Самбар" class="ed-panel-tablist">
+        <button type="button" role="tab" id="ptab-notes" class="ed-panel-tab active" aria-selected="true" aria-controls="ppane-notes" onclick="setPanelTab('notes')">Тэмдэглэл</button>
+        <button type="button" role="tab" id="ptab-ai" class="ed-panel-tab" aria-selected="false" aria-controls="ppane-ai" tabindex="-1" onclick="setPanelTab('ai')">AI туслах</button>
         </div>
-        <div class="ed-ai-row">
-          <input class="ed-ai-txt" id="aiInput" placeholder="Ямар нэг зүйл асуу... (жнь: үргэлжлүүл, санаа өг, баатар бий болго)" onkeydown="if(event.key==='Enter')sendAI()">
-          <button class="ed-ai-send" onclick="sendAI()" aria-label="Илгээх">→</button>
+        <button type="button" class="ed-panel-close" onclick="closeSidePanel()" aria-label="Самбарыг хаах">✕</button>
+      </div>
+      <div class="ed-panel-pane" id="ppane-notes" role="tabpanel" aria-labelledby="ptab-notes">
+        <div class="note-tabs">
+          <button type="button" class="note-tab active" data-tab="characters" onclick="setNoteTab('characters')">Дүрүүд</button>
+          <button type="button" class="note-tab" data-tab="places" onclick="setNoteTab('places')">Газар</button>
+          <button type="button" class="note-tab" data-tab="notes" onclick="setNoteTab('notes')">Бусад</button>
+        </div>
+        <div id="panelNotesList" class="ed-panel-notes"></div>
+        <button type="button" class="ed-panel-add" onclick="addNote()">+ Тэмдэглэл нэмэх</button>
+      </div>
+      <div class="ed-panel-pane" id="ppane-ai" role="tabpanel" aria-labelledby="ptab-ai" hidden>
+        <div class="ed-ai-header">
+          <h4>AI туслах</h4>
+          <span id="aiStatus" class="ai-status" data-state="unknown">Шалгаж байна</span>
+        </div>
+        <div class="ed-ai-msgs" id="aiMsgs" aria-live="polite">
+          <div class="ai-msg ai-msg-ai" id="aiIntro">Бүлгээ үргэлжлүүлэх, найруулгаа сайжруулах санал авахад зориулсан туслах. Таны бичвэр зөвхөн хүсэлт илгээх үед л серверт очно.</div>
+        </div>
+        <div class="ed-ai-input-area">
+          <div class="ed-ai-chips">
+            <button type="button" class="ai-chip" onclick="askAI('Энэ бүлгийг үргэлжлүүл')">Үргэлжлүүлэх</button>
+            <button type="button" class="ai-chip" onclick="askAI('Найруулгыг сайжруул')">Найруулга</button>
+            <button type="button" class="ai-chip" onclick="askAI('Алдааг засаж өг')">Алдаа засах</button>
+            <button type="button" class="ai-chip" onclick="askAI('Энэ бүлэгт тохирох гарчиг санал болго')">Гарчиг</button>
+            <button type="button" class="ai-chip" onclick="askAI('Энэ номд зориулж бүлгийн төлөвлөгөө гаргаж өг')">Бүлгийн төлөвлөгөө</button>
+          </div>
+          <div class="ed-ai-row">
+            <label for="aiInput" class="sr-only">AI-д асуулт</label>
+            <input class="ed-ai-txt" id="aiInput" placeholder="Жишээ нь: энэ хэсгийг богиносго">
+            <button type="button" class="ed-ai-send" onclick="sendAI()" aria-label="Илгээх">↑</button>
+          </div>
         </div>
       </div>
-    </div>
+    </aside>
   </div>
 </div>
 
@@ -278,30 +308,31 @@ body { overflow: hidden; }
   <div class="modal-box modal-wide">
     <button class="modal-close" aria-label="Хаах" onclick="closeM('m-export')">✕</button>
     <div class="modal-logo"><svg class="brand-mark" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></div>
-    <h3 class="modal-title">Номоо export хийх</h3>
-    <p class="modal-sub">Формат сонгоод татаж авна уу</p>
+    <h3 class="modal-title" id="m-export-title">Номоо гаргах</h3>
+    <p class="modal-sub">Формат сонгоно уу</p>
     <div class="export-options">
-      <div class="export-opt" onclick="doExport('PDF')">
-        <div class="export-opt-icon">📄</div>
-        <div class="export-opt-name">PDF татах</div>
-        <div class="export-opt-desc">Хэвлэхэд тохирсон · Ажиллана</div>
-      </div>
-      <div class="export-opt" onclick="doExport('TXT')">
-        <div class="export-opt-icon">📝</div>
-        <div class="export-opt-name">Текст файл (.txt)</div>
-        <div class="export-opt-desc">Формат (тод/налуу) алга — цэвэр текст · Ажиллана</div>
-      </div>
-      <div class="export-opt" style="opacity:.5;cursor:default;pointer-events:none">
-        <div class="export-opt-icon">📱</div>
-        <div class="export-opt-name">ePub</div>
-        <div class="export-opt-desc" style="color:var(--blue)">Удахгүй нэмэгдэнэ...</div>
-      </div>
-      <div class="export-opt" style="opacity:.5;cursor:default;pointer-events:none">
-        <div class="export-opt-icon">📚</div>
-        <div class="export-opt-name">MOBI</div>
-        <div class="export-opt-desc" style="color:var(--blue)">Удахгүй нэмэгдэнэ...</div>
-      </div>
+      <button type="button" class="export-opt" onclick="doExport('PDF')">
+        <span class="export-opt-icon" aria-hidden="true">📄</span>
+        <span class="export-opt-name">PDF</span>
+        <span class="export-opt-desc">Хэвлэх, уншигчдад илгээхэд</span>
+      </button>
+      <button type="button" class="export-opt" onclick="doExport('TXT')">
+        <span class="export-opt-icon" aria-hidden="true">📝</span>
+        <span class="export-opt-name">Текст (.txt)</span>
+        <span class="export-opt-desc">Зөвхөн текст, хэлбэржүүлэлтгүй</span>
+      </button>
+      <button type="button" class="export-opt" onclick="closeM('m-export');backupBook()">
+        <span class="export-opt-icon" aria-hidden="true">💾</span>
+        <span class="export-opt-name">Нөөц файл (.json)</span>
+        <span class="export-opt-desc">Бүх бүлэг, тэмдэглэл. Дараа нь сэргээж болно</span>
+      </button>
+      <button type="button" class="export-opt" onclick="closeM('m-export');restoreBackup()">
+        <span class="export-opt-icon" aria-hidden="true">📂</span>
+        <span class="export-opt-name">Нөөцөөс сэргээх</span>
+        <span class="export-opt-desc">Одоогийн төлөв эхлээд хувилбар болж хадгалагдана</span>
+      </button>
     </div>
+    <p class="modal-sub" style="margin-top:14px;margin-bottom:0">ePub формат хөгжүүлэлтийн шатанд байна.</p>
   </div>
 </div>
 
@@ -435,7 +466,7 @@ body { overflow: hidden; }
 
 <style>
 .lib-card{background:var(--white);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;transition:all .2s}
-.lib-card:hover{border-color:var(--border-strong);box-shadow:0 6px 24px rgba(11,15,26,.08);transform:translateY(-2px)}
+.lib-card:hover{border-color:var(--border-strong);box-shadow:0 6px 24px rgba(32,38,34,.08);transform:translateY(-2px)}
 .lib-card-header{height:90px;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;position:relative}
 .lib-card-pct{font-size:11px;font-weight:600;color:rgba(255,255,255,.7);background:rgba(0,0,0,.2);padding:3px 8px;border-radius:10px}
 .lib-card-body{padding:14px 16px}
@@ -444,7 +475,7 @@ body { overflow: hidden; }
 .lib-card-meta{font-size:11px;color:var(--ink-40);margin-bottom:10px}
 .lib-prog-bar{height:3px;background:var(--border);border-radius:2px;overflow:hidden}
 .lib-prog-fill{height:100%;background:var(--blue);border-radius:2px;transition:width .4s}
-[data-theme=dark] .lib-card{background:#1e293b;border-color:rgba(226,232,240,.08)}
+[data-theme=dark] .lib-card{background:#1c2824;border-color:rgba(236,231,221,.08)}
 </style>
 
 <!-- LIBRARY MODAL -->
@@ -487,7 +518,7 @@ body { overflow: hidden; }
 .pomo-btn:hover{border-color:var(--blue);background:var(--blue-mid);color:var(--blue)}
 .pomo-btn.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
 .pomo-btn.primary:hover{opacity:.88}
-[data-theme=dark] .note-card,[data-theme=dark] .gs-result,[data-theme=dark] .snap-item{background:#0f172a}
+[data-theme=dark] .note-card,[data-theme=dark] .gs-result,[data-theme=dark] .snap-item{background:#141d1a}
 </style>
 
 <!-- ── NOTES (Characters/Places/Notes) ── -->
@@ -524,7 +555,7 @@ body { overflow: hidden; }
 <div class="modal" id="m-pomodoro">
   <div class="modal-box" style="max-width:420px;text-align:center">
     <button class="modal-close" aria-label="Хаах" onclick="closeM('m-pomodoro')">✕</button>
-    <h3 class="modal-title">🍅 Focus session</h3>
+    <h3 class="modal-title">🍅 Бичих цаг хэмжигч</h3>
     <p class="modal-sub">Тогтсон хугацаанд сатааруулагчгүй бичих</p>
     <div class="pomo-display" id="pomo-display">25:00</div>
     <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px">
@@ -534,7 +565,7 @@ body { overflow: hidden; }
       <button class="pomo-btn" onclick="startPomo(60)">60 мин</button>
     </div>
     <button class="form-btn-outline" onclick="stopPomo()" style="margin-top:8px">Зогсоох</button>
-    <p style="margin-top:14px;font-size:12px;color:var(--ink-40);line-height:1.6">Session эхлэхэд автоматаар Focus горимд орно. Дуусахад дохио өгнө.</p>
+    <p style="margin-top:14px;font-size:12px;color:var(--ink-40);line-height:1.6">Цаг эхлэхэд төвлөрөх горим автоматаар асна. Дуусахад дохио өгнө.</p>
   </div>
 </div>
 
@@ -543,13 +574,18 @@ body { overflow: hidden; }
   <div class="modal-box" style="max-width:580px">
     <button class="modal-close" aria-label="Хаах" onclick="closeM('m-history')">✕</button>
     <h3 class="modal-title">🕐 Хувилбарын түүх</h3>
-    <p class="modal-sub">Өмнөх хувилбар руу буцах боломжтой (5 минут тутамд автоматаар)</p>
+    <p class="modal-sub">Гараар хадгалсан болон сэргээхийн өмнөх хувилбарууд бүртгэлд, автомат хувилбарууд энэ төхөөрөмжид хадгалагдана.</p>
     <div style="display:flex;gap:8px;margin-bottom:14px">
-      <button class="form-btn" style="flex:1" onclick="saveSnapshot()">📸 Одоо хувилбар хадгалах</button>
-      <button class="form-btn-outline" style="flex:1" onclick="backupBook()">💾 JSON татах</button>
-      <button class="form-btn-outline" style="flex:1" onclick="restoreBackup()">📂 Сэргээх</button>
+      <button class="form-btn" style="flex:1" onclick="saveSnapshot()">Одоо хувилбар хадгалах</button>
+      <button class="form-btn-outline" style="flex:1" onclick="backupBook()">Нөөц татах</button>
+      <button class="form-btn-outline" style="flex:1" onclick="restoreBackup()">Нөөцөөс сэргээх</button>
     </div>
-    <div id="snap-list" style="max-height:50vh;overflow-y:auto"></div>
+    <div style="max-height:56vh;overflow-y:auto">
+      <h4 class="snap-h">Бүртгэлд</h4>
+      <div id="cloud-snap-list"></div>
+      <h4 class="snap-h">Энэ төхөөрөмжид</h4>
+      <div id="snap-list"></div>
+    </div>
   </div>
 </div>
 
@@ -583,10 +619,10 @@ body { overflow: hidden; }
     <div class="form-group">
       <label>Фонт</label>
       <select class="form-input" id="ap-font" onchange="updatePref('fontFamily', this.value)">
-        <option value="Lora">Lora (Serif — ном уншихад)</option>
-        <option value="Georgia">Georgia (Serif сонгодог)</option>
-        <option value="DM Sans">DM Sans (Орчин үеийн)</option>
-        <option value="Courier">Courier (Бичгийн машин)</option>
+        <option value="Noto Serif">Noto Serif — ном уншихад тохиромжтой</option>
+        <option value="Noto Sans">Noto Sans — орчин үеийн, цэвэрхэн</option>
+        <option value="Georgia">Georgia — сонгодог</option>
+        <option value="Courier">Courier — бичгийн машин</option>
       </select>
     </div>
     <div class="form-group">
@@ -636,15 +672,15 @@ body { overflow: hidden; }
 
 <style>
 /* Tools dropdown menu */
-.tools-menu{position:absolute;top:calc(100% + 6px);right:0;background:var(--white);border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 40px rgba(11,15,26,.18);min-width:240px;padding:6px;z-index:200;display:none;max-height:80vh;overflow-y:auto}
+.tools-menu{position:absolute;top:calc(100% + 6px);right:0;background:var(--white);border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 40px rgba(32,38,34,.18);min-width:240px;padding:6px;z-index:200;display:none;max-height:80vh;overflow-y:auto}
 .tools-menu.open{display:block;animation:menuPop .15s ease}
 @keyframes menuPop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
 .tools-menu-item{padding:9px 12px;font-size:13px;color:var(--ink-80);cursor:pointer;border-radius:6px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-family:var(--sans)}
 .tools-menu-item:hover{background:var(--blue-mid);color:var(--blue)}
 .tools-menu-sep{height:1px;background:var(--border);margin:5px 8px}
 .kbd{font-size:10px;color:var(--ink-40);background:var(--ink-08);padding:2px 6px;border-radius:4px;font-family:monospace}
-[data-theme=dark] .tools-menu{background:#1e293b;border-color:rgba(226,232,240,.12)}
-[data-theme=dark] .kbd{background:rgba(226,232,240,.08)}
+[data-theme=dark] .tools-menu{background:#1c2824;border-color:rgba(236,231,221,.12)}
+[data-theme=dark] .kbd{background:rgba(236,231,221,.08)}
 
 /* Cover designer */
 .cover-preview-box{width:200px;height:300px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;box-shadow:0 8px 32px rgba(0,0,0,.25);margin:0 auto 20px;padding:24px;text-align:center}
@@ -657,16 +693,15 @@ body { overflow: hidden; }
 <!-- ── ONBOARDING ── -->
 <div class="modal" id="m-onboarding">
   <div class="modal-box" style="max-width:480px;text-align:center">
-    <div style="font-size:40px;margin-bottom:12px">✦</div>
-    <h3 class="modal-title" style="text-align:center">NBook-д тавтай морил!</h3>
+    <h3 class="modal-title" style="text-align:center">NBook-д тавтай морил</h3>
     <p class="modal-sub" style="text-align:center;margin-bottom:24px">Ном бичих 4 алхам</p>
     <div style="text-align:left;display:flex;flex-direction:column;gap:14px;margin-bottom:24px">
-      <div style="display:flex;gap:12px;align-items:start"><div style="width:28px;height:28px;border-radius:50%;background:var(--blue-mid);color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0">1</div><div><div style="font-weight:600;font-size:14px">Зүүн талд бүлэг нэм</div><div style="font-size:12px;color:var(--ink-40)">Бүлгүүдээ зохион байгуул, чирж дараалал солино</div></div></div>
-      <div style="display:flex;gap:12px;align-items:start"><div style="width:28px;height:28px;border-radius:50%;background:var(--blue-mid);color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0">2</div><div><div style="font-weight:600;font-size:14px">Дунд талд бич</div><div style="font-size:12px;color:var(--ink-40)">Автоматаар хадгалагдана. Толбар ашиглан форматла</div></div></div>
-      <div style="display:flex;gap:12px;align-items:start"><div style="width:28px;height:28px;border-radius:50%;background:var(--blue-mid);color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0">3</div><div><div style="font-weight:600;font-size:14px">Баруун талд AI-аас асуу</div><div style="font-size:12px;color:var(--ink-40)">"Үргэлжлүүл", "санаа өг" гэх мэт. Хариултыг editor-т нэмж болно</div></div></div>
-      <div style="display:flex;gap:12px;align-items:start"><div style="width:28px;height:28px;border-radius:50%;background:var(--blue-mid);color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0">4</div><div><div style="font-weight:600;font-size:14px">⋯ Хэрэгсэл цэснээс бусдыг ашигла</div><div style="font-size:12px;color:var(--ink-40)">Тэмдэглэл, статистик, Pomodoro, export, хавтас дизайн</div></div></div>
+      <div style="display:flex;gap:12px;align-items:start"><div style="width:28px;height:28px;border-radius:50%;background:var(--blue-mid);color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0">1</div><div><div style="font-weight:600;font-size:14px">Зүүн талд бүлэг нэм</div><div style="font-size:12px;color:var(--ink-60)">Бүлгүүдээ зохион байгуул, чирж дараалал солино</div></div></div>
+      <div style="display:flex;gap:12px;align-items:start"><div style="width:28px;height:28px;border-radius:50%;background:var(--blue-mid);color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0">2</div><div><div style="font-weight:600;font-size:14px">Дунд талд бич</div><div style="font-size:12px;color:var(--ink-60)">Автоматаар хадгалагдана. Толбар ашиглан форматла</div></div></div>
+      <div style="display:flex;gap:12px;align-items:start"><div style="width:28px;height:28px;border-radius:50%;background:var(--blue-mid);color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0">3</div><div><div style="font-weight:600;font-size:14px">Баруун талд тэмдэглэл хөтөл</div><div style="font-size:12px;color:var(--ink-60)">Дүр, газар, бусад санаагаа бичиж байхдаа харж байна</div></div></div>
+      <div style="display:flex;gap:12px;align-items:start"><div style="width:28px;height:28px;border-radius:50%;background:var(--blue-mid);color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0">4</div><div><div style="font-weight:600;font-size:14px">⋯ Хэрэгсэл цэснээс бусдыг ашигла</div><div style="font-size:12px;color:var(--ink-60)">Хувилбарын түүх, статистик, цаг хэмжигч, хавтас, PDF</div></div></div>
     </div>
-    <button class="form-btn" onclick="finishOnboarding()">Эхэлцгээе! 🚀</button>
+    <button class="form-btn" onclick="finishOnboarding()">Бичиж эхлэх</button>
   </div>
 </div>
 
@@ -674,9 +709,9 @@ body { overflow: hidden; }
 <div class="modal" id="m-cover">
   <div class="modal-box" style="max-width:480px">
     <button class="modal-close" aria-label="Хаах" onclick="closeM('m-cover')">✕</button>
-    <h3 class="modal-title">🎨 Хавтас дизайн</h3>
+    <h3 class="modal-title">Хавтас</h3>
     <p class="modal-sub">Номынхоо хавтсыг бүтээ, PNG татаж ав</p>
-    <div class="cover-preview-box" id="cover-preview" style="background:linear-gradient(135deg,#1e3a5f,#2563eb)">
+    <div class="cover-preview-box" id="cover-preview" style="background:linear-gradient(135deg,#234d3f,#234d3f)">
       <div id="cover-icon-preview" style="font-size:48px;margin-bottom:16px">📖</div>
       <div id="cover-title-preview" style="font-family:var(--serif);font-size:22px;line-height:1.2;margin-bottom:10px">Номын нэр</div>
       <div id="cover-author-preview" style="font-size:13px;opacity:.8">Зохиолч</div>
@@ -684,13 +719,13 @@ body { overflow: hidden; }
     <div class="form-group">
       <label>Өнгө</label>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="cover-color-btn" aria-label="Хөх" style="background:linear-gradient(135deg,#1e3a5f,#2563eb)" onclick="setCoverColor('#1e3a5f','#2563eb')"></button>
+        <button type="button" class="cover-color-btn" aria-label="Хөх" style="background:linear-gradient(135deg,#234d3f,#234d3f)" onclick="setCoverColor('#234d3f','#234d3f')"></button>
         <button type="button" class="cover-color-btn" aria-label="Ногоон" style="background:linear-gradient(135deg,#14532d,#16a34a)" onclick="setCoverColor('#14532d','#16a34a')"></button>
         <button type="button" class="cover-color-btn" aria-label="Ягаан хүрэн" style="background:linear-gradient(135deg,#4c1d95,#7c3aed)" onclick="setCoverColor('#4c1d95','#7c3aed')"></button>
         <button type="button" class="cover-color-btn" aria-label="Улбар шар" style="background:linear-gradient(135deg,#7c2d12,#c2410c)" onclick="setCoverColor('#7c2d12','#c2410c')"></button>
         <button type="button" class="cover-color-btn" aria-label="Индиго" style="background:linear-gradient(135deg,#1e1b4b,#4338ca)" onclick="setCoverColor('#1e1b4b','#4338ca')"></button>
         <button type="button" class="cover-color-btn" aria-label="Час улаан" style="background:linear-gradient(135deg,#831843,#db2777)" onclick="setCoverColor('#831843','#db2777')"></button>
-        <button type="button" class="cover-color-btn" aria-label="Шаргал хар" style="background:linear-gradient(135deg,#0f172a,#334155)" onclick="setCoverColor('#0f172a','#334155')"></button>
+        <button type="button" class="cover-color-btn" aria-label="Шаргал хар" style="background:linear-gradient(135deg,#141d1a,#2b3a35)" onclick="setCoverColor('#141d1a','#2b3a35')"></button>
       </div>
     </div>
     <div class="form-group">
@@ -812,11 +847,10 @@ function exportAsPDF(title, author){
   // from the native print dialog. Images are already real <img src="https://firebasestorage
   // .../..."> URLs in the saved HTML, so they render in the print window with no extra work.
   const dims = getPageDims();
-  // Fonts with full Cyrillic incl. Mongolian Ө/Ү (cyrillic-ext). DM Sans has no Cyrillic, so the
-  // sans option prints in Noto Sans instead of silently falling back glyph by glyph.
-  const fontMap = {'Lora':"'Lora', 'Noto Serif', Georgia, serif",'DM Sans':"'Noto Sans', Arial, sans-serif",'Georgia':"Georgia, 'Noto Serif', serif",'Courier':"'Courier New', monospace"};
-  const fontFamily = (typeof editorPrefs!=='undefined') ? editorPrefs.fontFamily : 'Lora';
-  const fontCss = fontMap[fontFamily] || fontMap['Lora'];
+  // Fonts with full Cyrillic incl. Mongolian Ө/Ү (cyrillic-ext).
+  const fontMap = {'Noto Serif':"'Noto Serif', Georgia, serif",'Noto Sans':"'Noto Sans', Arial, sans-serif",'Georgia':"Georgia, 'Noto Serif', serif",'Courier':"'Courier New', monospace"};
+  const fontFamily = (typeof editorPrefs!=='undefined') ? editorPrefs.fontFamily : 'Noto Serif';
+  const fontCss = fontMap[fontFamily] || fontMap['Noto Serif'];
   const fontSize = (typeof editorPrefs!=='undefined' && editorPrefs.fontSize) ? editorPrefs.fontSize : 16;
   const lineHeight = (typeof pageSetup!=='undefined' && pageSetup.lineHeight) ? pageSetup.lineHeight : 1.95;
   const paraGap = (typeof pageSetup!=='undefined' && pageSetup.paraGap) ? pageSetup.paraGap : '1em';
@@ -826,10 +860,10 @@ function exportAsPDF(title, author){
   const body = buildBookHTML(title, author);
   printWin.document.write(`
     <html lang="mn"><head><meta charset="utf-8"><title>${esc(title)}</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=Noto+Sans:wght@400;600&family=Noto+Serif:wght@400;600&display=block">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600&family=Noto+Serif:ital,wght@0,400;0,600;1,400&display=block">
     <style>
       @page { size: ${dims.w}mm ${dims.h}mm; margin: ${mt}mm ${mr}mm ${mb}mm ${ml}mm; }
-      body { font-family: ${fontCss}; font-size: ${fontSize}pt; line-height: ${lineHeight}; color: #1a1a1a; margin: 0; }
+      body { font-family: ${fontCss}; font-size: ${fontSize}pt; line-height: ${lineHeight}; color: #202622; margin: 0; }
       .cover { text-align: center; padding: 35vh 0 0; page-break-after: always; }
       .cover h1 { font-size: 28pt; margin-bottom: 16px; }
       .cover .author { font-size: 14pt; color: #555; }
@@ -842,7 +876,7 @@ function exportAsPDF(title, author){
       figure figcaption { font-size: 9pt; color: #666; margin-top: 4px; }
       @media print { .no-print { display: none; } }
     </style></head><body>
-    <div class="no-print" style="position:fixed;top:10px;right:10px;background:#2563eb;color:#fff;padding:10px 18px;border-radius:8px;font-family:sans-serif;cursor:pointer;z-index:999" onclick="(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>window.print())">🖨️ PDF болгон хадгалах (Ctrl+P)</div>
+    <div class="no-print" style="position:fixed;top:10px;right:10px;background:#234d3f;color:#fff;padding:10px 18px;border-radius:8px;font-family:sans-serif;cursor:pointer;z-index:999" onclick="(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>window.print())">🖨️ PDF болгон хадгалах (Ctrl+P)</div>
     <div class="cover"><h1>${esc(title)}</h1><div class="author">${esc(author)}</div></div>
     ${body}
     </body></html>`);
@@ -865,7 +899,7 @@ function exportAsText(title, author, fmt){
 function exportAsHTML(title, author){
   const body = buildBookHTML(title, author);
   const full = `<!DOCTYPE html><html lang="mn"><head><meta charset="utf-8"><title>${esc(title)}</title>
-    <style>body{font-family:Georgia,serif;font-size:18px;line-height:1.8;max-width:680px;margin:0 auto;padding:40px 20px;color:#1a1a1a}
+    <style>body{font-family:Georgia,serif;font-size:18px;line-height:1.8;max-width:680px;margin:0 auto;padding:40px 20px;color:#202622}
     h1{text-align:center;font-size:36px}.author{text-align:center;color:#666;margin-bottom:60px}
     .chapter h2{font-size:24px;margin:50px 0 24px}p{margin:0 0 1em;text-indent:1.5em;text-align:justify}</style>
     </head><body><h1>${esc(title)}</h1><div class="author">${esc(author)}</div>${body}</body></html>`;
@@ -889,6 +923,7 @@ function openEditor(){
   document.getElementById('authGate')?.remove();
 }
 function closeEditor(){
+  if(window.NBOOK_DEMO){ window.location.href = 'index'; return; }
   window.location.href = 'books.html';
 }
 
@@ -1058,8 +1093,8 @@ function applyPageGeometry(){
   root.style.setProperty('--content-fs', (fs*z)+'px');
   root.style.setProperty('--content-lh', pageSetup.lineHeight);
   root.style.setProperty('--p-gap', pageSetup.paraGap);
-  const fonts = {'Lora':"'Lora', Georgia, serif",'DM Sans':"'DM Sans', sans-serif",'Georgia':"Georgia, serif",'Courier':"'Courier New', monospace"};
-  const fam = (typeof editorPrefs!=='undefined') ? (fonts[editorPrefs.fontFamily] || fonts['Lora']) : fonts['Lora'];
+  const fonts = {'Noto Serif':"'Noto Serif', Georgia, serif",'Noto Sans':"'Noto Sans', sans-serif",'Georgia':"Georgia, serif",'Courier':"'Courier New', monospace"};
+  const fam = (typeof editorPrefs!=='undefined') ? (fonts[editorPrefs.fontFamily] || fonts['Noto Serif']) : fonts['Noto Serif'];
   root.style.setProperty('--content-font', fam);
 }
 
@@ -1600,7 +1635,8 @@ document.addEventListener('keydown',(e)=>{
   if(e.key==='Escape'){
     // Close tools menu if open
     const m=document.getElementById('toolsMenu');
-    if(m&&m.classList.contains('open')){ m.classList.remove('open'); }
+    if(m&&m.classList.contains('open')){ closeToolsMenu(); document.querySelector('[aria-controls="toolsMenu"]')?.focus(); return; }
+    if(document.querySelector('.ed-sidebar.mobile-open,.ed-ai-panel.mobile-open')) closeDrawers();
   }
 });
 
@@ -1819,7 +1855,7 @@ async function runAIQuery(prompt){
     typingDiv?.remove();
     console.error('NBook: AI chat failed —', err);
     const msg = (err && err.notConfigured)
-      ? 'AI туслах тохируулагдаагүй байна. Vercel → Settings → Environment Variables-д ANTHROPIC_API_KEY нэмнэ үү.'
+      ? 'AI туслах одоогоор идэвхгүй байна. Бусад бүх боломж хэвийн ажиллана.'
       : '⚠ Алдаа гарлаа: ' + (err && err.message ? err.message : 'тодорхойгүй алдаа');
     addAiErrorMsg(msg);
   }
@@ -1852,7 +1888,7 @@ function toggleDark(){
   document.documentElement.setAttribute('data-theme',darkMode?'dark':'');
   const b=document.getElementById('darkBtn');
   if(b) b.textContent=darkMode?'☀ Цайвар горимд шилжих':'◑ Харанхуй горимд шилжих';
-  toast(darkMode?'Dark mode 🌙':'Light mode ☀️');
+  toast(darkMode?'Харанхуй горим':'Цайвар горим');
 }
 
 // ── FOCUS MODE ──
@@ -1869,15 +1905,15 @@ function toggleFocus(){
     tb.style.opacity='0.12'; nv.style.opacity='0.18';
     tb.onmouseenter=()=>tb.style.opacity='1'; tb.onmouseleave=()=>tb.style.opacity='0.12';
     nv.onmouseenter=()=>nv.style.opacity='1'; nv.onmouseleave=()=>nv.style.opacity='0.18';
-    if(fb) fb.textContent='✕ Focus горимоос гарах';
-    toast('Focus горим 🎯  Ctrl+Enter буцах');
+    if(fb) fb.textContent='✕ Төвлөрөх горимоос гарах';
+    toast('Төвлөрөх горим. Гарахдаа Ctrl+Enter эсвэл Esc');
   } else {
     sb.style.display=''; ai.style.display='';
     tb.style.opacity='1'; nv.style.opacity='1';
     tb.onmouseenter=null; tb.onmouseleave=null;
     nv.onmouseenter=null; nv.onmouseleave=null;
-    if(fb) fb.textContent='⊙ Focus горимд орох';
-    toast('Focus горим унтарлаа');
+    if(fb) fb.textContent='⊙ Анхаарал төвлөрүүлэх горим';
+    toast('Төвлөрөх горим унтарлаа');
   }
 }
 
@@ -1964,7 +2000,7 @@ function saveBookSettings(){
   bookSettings.goal=parseInt(document.getElementById('bs-goal').value)||500;
   bookSettings.description=document.getElementById('bs-desc').value;
   const t=document.querySelector('.ed-book-title');
-  if(t) t.innerHTML='N<span style="color:#60a5fa;font-style:italic">Book</span> — '+esc(bookSettings.title);
+  if(t) t.innerHTML='N<span style="color:#c4a574;font-style:italic">Book</span> — '+esc(bookSettings.title);
   closeM('m-book-settings');
   toast('Тохиргоо хадгалагдлаа ✓');
   renderChapters();
@@ -2045,7 +2081,7 @@ setTimeout(renderTplGrid, 300);
     const hint = document.createElement('span');
     hint.className = 'ed-status-item shortcut-hint';
     hint.style.cssText = 'margin-left:auto;opacity:.4;font-size:11px';
-    hint.title = 'Ctrl+S хадгалах · Ctrl+F хайх · Ctrl+Enter Focus горим';
+    hint.title = 'Ctrl+S хадгалах · Ctrl+F хайх · Ctrl+Enter төвлөрөх горим';
     hint.textContent = '⌨ Ctrl+S · Ctrl+F · Ctrl+Enter';
     sb.appendChild(hint);
   }
@@ -2076,7 +2112,7 @@ async function openLibrary(){
     return;
   }
   grid.innerHTML = books.map((b)=>'<div class="lib-card">'
-    +'<div class="lib-card-header" style="background:linear-gradient(135deg,#1e3a5f,#2563eb)">'
+    +'<div class="lib-card-header" style="background:linear-gradient(135deg,#234d3f,#234d3f)">'
     +'<span style="font-size:28px">📖</span>'
     +'<div class="lib-card-pct">'+Math.round((b.totalWords||0)/(50000/100))+'%</div>'
     +'</div>'
@@ -2106,7 +2142,7 @@ async function loadLibraryBook(bookId){
     chapters = loaded;
     currentChapter = 0;
     bookSettings = { title:b.title, author:b.author, genre:b.genre, goal:b.goal||500, description:b.description||'' };
-    coverState = { bg:b.coverBg||'#1e3a5f', bg2:b.coverBg2||'#2563eb', icon:b.coverIcon||'📖', font:'serif' };
+    coverState = { bg:b.coverBg||'#234d3f', bg2:b.coverBg2||'#234d3f', icon:b.coverIcon||'📖', font:'serif' };
     pageSetup = Object.assign({}, DEFAULT_PAGE_SETUP, b.pageSetup||{});
     window.NBookCurrentBookId = bookId;
     localStorage.setItem('nbook_current_book_'+window.NBookUser.uid, bookId);
@@ -2126,6 +2162,7 @@ async function deleteLibraryBook(bookId){
   if(!window.NBookUser || !window.NBookStore) return;
   try{
     await window.NBookStore.deleteBook(window.NBookUser.uid, bookId);
+    if(window.NBookStorage && window.NBookStorage.deleteBookImages) await window.NBookStorage.deleteBookImages(window.NBookUser.uid, bookId);
     clearBookDrafts(bookId);
     const wasCurrent = window.NBookCurrentBookId === bookId;
     if(wasCurrent){
@@ -2224,7 +2261,7 @@ function resolveConflict(server){
     +'OK — Нөгөө (шинэ) хувилбарыг ачаалах. Таны энэ төхөөрөмж дээрх хувилбар "Хувилбарууд" хэсэгт хадгалагдана.\n'
     +'Cancel — Таны хувилбараар солих.');
   if(useTheirs){
-    saveSnapshot({ silent:true, label:'Зөрчлийн үеийн таны хувилбар' });
+    saveSnapshot({ silent:true, label:'Зөрчлийн үеийн таны хувилбар', kind:'conflict' });
     mine.title = server.title||''; mine.content = server.content||''; mine.words = server.words||0; mine.rev = server.rev||0;
     dirtyChapters.delete(mine.id); clearDraft(mine.id);
     if(idx===currentChapter) loadChapter(idx, true);
@@ -2308,7 +2345,7 @@ function afterBookLoaded(){
   applyLocalDrafts();
   renderChapters();
   if(window.NBookCurrentBookId){
-    try{ history.replaceState(null, '', 'editor?book='+encodeURIComponent(window.NBookCurrentBookId)); }catch(e){}
+    try{ history.replaceState(null, '', 'editor?'+(window.NBOOK_DEMO?'demo=1&':'')+'book='+encodeURIComponent(window.NBookCurrentBookId)); }catch(e){}
   }
 }
 
@@ -2359,12 +2396,12 @@ async function newBook(){
     localStorage.setItem('nbook_current_book_'+window.NBookUser.uid, newId);
     chapters = defaults; currentChapter=0; todayWords=0;
     bookSettings = meta;
-    coverState = { bg:'#1e3a5f', bg2:'#2563eb', icon:'📖', font:'serif' };
+    coverState = { bg:'#234d3f', bg2:'#234d3f', icon:'📖', font:'serif' };
     pageSetup = Object.assign({}, DEFAULT_PAGE_SETUP);
     renderChapters(); loadChapter(0, true);
     markSaved(); afterBookLoaded();
     const t=document.querySelector('.ed-book-title');
-    if(t) t.innerHTML='N<span style="color:#60a5fa;font-style:italic">Book</span> — Шинэ ном';
+    if(t) t.innerHTML='N<span style="color:#c4a574;font-style:italic">Book</span> — Шинэ ном';
     toast('✦ Шинэ ном эхэллээ!');
   }catch(err){
     markSaveError(err);
@@ -2395,11 +2432,15 @@ function injectMobileToggles(){
     btn.innerHTML = '☰';
     btn.title = 'Бүлгийн жагсаалт';
     btn.setAttribute('aria-label','Бүлгийн жагсаалт нээх');
+    btn.type = 'button';
+    btn.setAttribute('aria-expanded','false');
     btn.onclick = ()=>{
       const sb = document.querySelector('.ed-sidebar');
       const bd = document.getElementById('mobileBackdrop');
-      sb.classList.toggle('mobile-open');
-      bd.classList.toggle('show');
+      const open = sb.classList.toggle('mobile-open');
+      bd.classList.toggle('show', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if(open) sb.querySelector('button,[tabindex="0"]')?.focus();
     };
     navLeft.insertBefore(btn, navLeft.firstChild);
   }
@@ -2407,15 +2448,11 @@ function injectMobileToggles(){
     const btn = document.createElement('button');
     btn.className = 'ed-mobile-toggle ed-mobile-essential';
     btn.id = 'mobileAiBtn';
-    btn.innerHTML = '✦';
-    btn.title = 'AI туслах';
-    btn.setAttribute('aria-label','AI туслах нээх');
-    btn.onclick = ()=>{
-      const ai = document.querySelector('.ed-ai-panel');
-      const bd = document.getElementById('mobileBackdrop');
-      ai.classList.toggle('mobile-open');
-      bd.classList.toggle('show');
-    };
+    btn.type = 'button';
+    btn.textContent = '❡';
+    btn.title = 'Тэмдэглэл, AI туслах';
+    btn.setAttribute('aria-label','Тэмдэглэл, AI туслахын самбар нээх');
+    btn.onclick = ()=> openSidePanel();
     navRight.appendChild(btn);
   }
   // Mark save button as essential too
@@ -2426,11 +2463,7 @@ function injectMobileToggles(){
     const bd = document.createElement('div');
     bd.id = 'mobileBackdrop';
     bd.className = 'mobile-backdrop';
-    bd.onclick = ()=>{
-      document.querySelector('.ed-sidebar')?.classList.remove('mobile-open');
-      document.querySelector('.ed-ai-panel')?.classList.remove('mobile-open');
-      bd.classList.remove('show');
-    };
+    bd.onclick = closeDrawers;
     document.body.appendChild(bd);
   }
 }
@@ -2570,18 +2603,21 @@ function setNoteTab(tab){
 }
 
 function renderNotes(){
-  const list = document.getElementById('notes-list');
-  if(!list) return;
+  const lists = ['notes-list','panelNotesList'].map(id=>document.getElementById(id)).filter(Boolean);
+  lists.forEach(renderNotesInto);
+}
+function renderNotesInto(list){
   const items = notes[activeNoteTab] || [];
   if(items.length === 0){
-    list.innerHTML = '<div style="padding:30px;text-align:center;color:var(--ink-40);font-size:13px">Тэмдэглэл алга. + товч дарж нэм.</div>';
+    const what = activeNoteTab==='characters' ? 'Дүр' : activeNoteTab==='places' ? 'Газар' : 'Тэмдэглэл';
+    list.innerHTML = '<div class="ed-empty"><strong>'+what+' алга</strong><span>Доорх товчоор нэмээрэй. Бичих явцад хурдан харах боломжтой.</span></div>';
     return;
   }
   list.innerHTML = items.map((n,i)=>(
     '<div class="note-card">'
     +'<div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:6px">'
     +'<div style="font-weight:600;font-size:14px;color:var(--ink)">'+esc(n.name||'Нэргүй')+'</div>'
-    +'<button onclick="deleteNote('+i+')" style="background:none;border:none;color:var(--ink-40);cursor:pointer;font-size:12px">✕</button>'
+    +'<button type="button" class="note-del" onclick="deleteNote('+i+')" aria-label="'+esc(n.name||'Тэмдэглэл')+' устгах">✕</button>'
     +'</div>'
     +(n.detail ? '<div style="font-size:12px;color:var(--ink-60);line-height:1.5;white-space:pre-wrap">'+esc(n.detail)+'</div>' : '')
     +'</div>'
@@ -2676,7 +2712,7 @@ function startPomo(minutes){
   pomoSecondsLeft = minutes * 60;
   pomoRunning = true;
   updatePomoDisplay();
-  toast('🍅 '+minutes+' минут эхэллээ! Focus горимд орох болно.');
+  toast('🍅 '+minutes+' минут эхэллээ. Төвлөрөх горим асна.');
   if(!focusMode && typeof toggleFocus === 'function') toggleFocus();
   // Show mini timer
   injectPomoMini();
@@ -2757,13 +2793,91 @@ function saveSnapshot(opts){
     totalWords: chapters.reduce((s,c)=>s+(c.words||0), 0)
   });
   lastSnapSignature = snapshotSignature();
-  if(!opts.silent && !opts.auto) toast(ok ? '📸 Хувилбар энэ төхөөрөмж дээр хадгалагдлаа' : '⚠ Төхөөрөмжийн санах ой дүүрсэн тул хувилбар хадгалагдсангүй. "Backup татах"-ыг ашиглана уу.');
+  // Manual, pre-restore and conflict versions also go to the cloud so they survive a device
+  // change. Automatic 5-minute snapshots stay on this device only.
+  const cloud = !opts.auto && canUseCloudVersions();
+  if(cloud){
+    const p = saveCloudVersion(opts.label || 'Гараар хадгалсан', opts.kind || 'manual');
+    if(!opts.silent) p.then(()=>toast('Хувилбар хадгалагдлаа (бүртгэлд болон энэ төхөөрөмжид)'))
+                      .catch(()=>toast(ok ? 'Хувилбар энэ төхөөрөмжид хадгалагдлаа. Бүртгэлд хадгалж чадсангүй.' : 'Хувилбар хадгалж чадсангүй'));
+  } else if(!opts.silent && !opts.auto){
+    toast(ok ? 'Хувилбар энэ төхөөрөмжид хадгалагдлаа' : 'Төхөөрөмжийн санах ой дүүрсэн. Нөөц файл татаж авна уу.');
+  }
   renderSnapshots();
   return ok;
 }
 
+function canUseCloudVersions(){
+  return !window.NBOOK_DEMO && !!(window.NBookUser && window.NBookCurrentBookId && window.NBookStore && window.NBookStore.saveVersion) && navigator.onLine;
+}
+function saveCloudVersion(label, kind){
+  return window.NBookStore.saveVersion(window.NBookUser.uid, window.NBookCurrentBookId, {
+    label, kind,
+    title: bookSettings?.title || 'Ном',
+    chapters: chapters.map(c=>({ id:c.id, title:c.title||'', content:c.content||'', words:c.words||0 })),
+    bookSettings: bookSettings,
+    totalWords: chapters.reduce((s,c)=>s+(c.words||0), 0)
+  }).then(id=>{ cloudVersionsCache = null; if(document.getElementById('m-history')?.classList.contains('open')) renderCloudVersions(); return id; });
+}
+let cloudVersionsCache = null;
+async function loadCloudVersions(force){
+  if(!canUseCloudVersions()) return null;
+  if(cloudVersionsCache && !force) return cloudVersionsCache;
+  cloudVersionsCache = await window.NBookStore.listVersions(window.NBookUser.uid, window.NBookCurrentBookId, 50);
+  return cloudVersionsCache;
+}
+function fmtVersionDate(ts){
+  const d = new Date(ts);
+  return d.toLocaleDateString('mn-MN') + ' ' + d.toLocaleTimeString('mn-MN', {hour:'2-digit',minute:'2-digit'});
+}
+async function renderCloudVersions(){
+  const box = document.getElementById('cloud-snap-list');
+  if(!box) return;
+  if(window.NBOOK_DEMO){ box.innerHTML = '<div class="ed-empty"><span>Туршилтын горимд хувилбар зөвхөн энэ хөтчид хадгалагдана.</span></div>'; return; }
+  if(!navigator.onLine){ box.innerHTML = '<div class="ed-empty"><strong>Офлайн байна</strong><span>Бүртгэлийн хувилбаруудыг харахад интернэт хэрэгтэй.</span></div>'; return; }
+  box.innerHTML = '<div class="ed-empty" role="status"><span>Ачааллаж байна…</span></div>';
+  try{
+    const list = await loadCloudVersions(true);
+    if(!list || !list.length){ box.innerHTML = '<div class="ed-empty"><strong>Бүртгэлд хувилбар алга</strong><span>«Одоо хувилбар хадгалах» дарвал энд гарч ирнэ.</span></div>'; return; }
+    box.innerHTML = list.map(v=>'<div class="snap-item">'
+      +'<div style="flex:1;min-width:0">'
+      +'<div style="font-weight:600;font-size:13px;color:var(--ink)">'+esc(v.title||'Ном')+(v.label?' <span style="font-weight:400;color:var(--ink-60)">— '+esc(v.label)+'</span>':'')+'</div>'
+      +'<div style="font-size:12px;color:var(--ink-60);margin-top:2px">'+fmtVersionDate(v.clientTs)+', '+(v.totalWords||0)+' үг, '+(v.chapterCount||0)+' бүлэг</div>'
+      +'</div>'
+      +'<div style="display:flex;gap:6px">'
+      +'<button type="button" class="snap-btn snap-btn-primary" onclick="restoreCloudVersion(\''+esc(v.id)+'\')">Сэргээх</button>'
+      +'<button type="button" class="snap-btn" onclick="deleteCloudVersion(\''+esc(v.id)+'\')" aria-label="Хувилбар устгах">✕</button>'
+      +'</div></div>').join('');
+  }catch(err){
+    console.error('NBook: listing versions failed —', err);
+    box.innerHTML = '<div class="ed-empty"><strong>Ачаалж чадсангүй</strong><span>Дахин оролдохын тулд цонхоо хаагаад нээнэ үү.</span></div>';
+  }
+}
+async function restoreCloudVersion(vid){
+  if(!canUseCloudVersions()){ toast('Хувилбар сэргээхэд интернэт холболт хэрэгтэй'); return; }
+  let v;
+  try{ v = await window.NBookStore.getVersion(window.NBookUser.uid, window.NBookCurrentBookId, vid); }
+  catch(err){ console.error(err); toast('Хувилбарыг уншиж чадсангүй'); return; }
+  if(!v || !Array.isArray(v.chapters) || !v.chapters.length){ toast('Энэ хувилбар хоосон байна'); return; }
+  if(!confirm('"'+(v.title||'Ном')+'" ('+fmtVersionDate(v.clientTs)+') хувилбарыг сэргээх үү?\nОдоогийн байдал эхлээд шинэ хувилбар болж хадгалагдана.')) return;
+  saveSnapshot({ silent:true, label:'Сэргээхийн өмнөх байдал', kind:'pre-restore' });
+  chapters = v.chapters.map(c=>({ id: (typeof c.id==='string' && /^[\w-]{1,128}$/.test(c.id)) ? c.id : uid(), title:String(c.title||''), content:String(c.content||''), words:Number(c.words)||0 }));
+  currentChapter = 0;
+  renderChapters();
+  loadChapter(0, true);
+  closeM('m-history');
+  try{ await persistAllChapters(); toast('Хувилбар сэргээгдэж, хадгалагдлаа'); }
+  catch(err){ markSaveError(err); }
+}
+async function deleteCloudVersion(vid){
+  if(!confirm('Энэ хувилбарыг бүртгэлээс устгах уу? Номын одоогийн текст өөрчлөгдөхгүй.')) return;
+  try{ await window.NBookStore.deleteVersion(window.NBookUser.uid, window.NBookCurrentBookId, vid); toast('Хувилбар устлаа'); renderCloudVersions(); }
+  catch(err){ console.error(err); toast('Устгаж чадсангүй'); }
+}
+
 function openHistory(){
   renderSnapshots();
+  renderCloudVersions();
   openM('m-history');
 }
 
@@ -2773,7 +2887,7 @@ function renderSnapshots(){
   const mine = readSnapshots(snapKey());
   const legacy = readSnapshots(legacySnapKey());
   if(mine.length === 0 && legacy.length === 0){
-    list.innerHTML = '<div style="padding:30px;text-align:center;color:var(--ink-40);font-size:13px">Энэ номд хувилбар хадгалаагүй байна.<br>"Хувилбар хадгалах" товч дарна уу. Хувилбарууд энэ төхөөрөмж дээр хадгалагдана.</div>';
+    list.innerHTML = '<div class="ed-empty"><strong>Энэ төхөөрөмжид хувилбар алга</strong><span>Автомат хувилбар 5 минут тутамд энд үүснэ.</span></div>';
     return;
   }
   const row = (s, i, kind)=>{
@@ -2785,8 +2899,8 @@ function renderSnapshots(){
       +'<div style="font-size:11px;color:var(--ink-40);margin-top:2px">'+dateStr+' · '+(s.totalWords||0)+' үг · '+((s.chapters||[]).length)+' бүлэг</div>'
       +'</div>'
       +'<div style="display:flex;gap:6px">'
-      +'<button onclick="restoreSnapshot('+i+',\''+kind+'\')" style="padding:5px 10px;background:var(--blue);border:none;color:#fff;border-radius:5px;font-size:11px;cursor:pointer">Сэргээх</button>'
-      +'<button onclick="deleteSnapshot('+i+',\''+kind+'\')" aria-label="Устгах" style="padding:5px 8px;background:transparent;border:1px solid var(--border);color:var(--ink-40);border-radius:5px;font-size:11px;cursor:pointer">✕</button>'
+      +'<button type="button" class="snap-btn snap-btn-primary" onclick="restoreSnapshot('+i+',\''+kind+'\')">Сэргээх</button>'
+      +'<button type="button" class="snap-btn" onclick="deleteSnapshot('+i+',\''+kind+'\')" aria-label="Хувилбар устгах">✕</button>'
       +'</div>'
       +'</div>';
   };
@@ -2801,7 +2915,7 @@ async function restoreSnapshot(i, kind){
   if(!navigator.onLine){ toast('Хувилбар сэргээхэд интернет холболт хэрэгтэй'); return; }
   const warn = kind==='legacy' ? '\n\nАнхаар: энэ хуучин хувилбар өөр номынх байж магадгүй.' : '';
   if(!confirm('"'+(s.title||'Ном')+'" ('+new Date(s.timestamp).toLocaleString('mn-MN')+') хувилбарыг сэргээх үү?\nОдоогийн байдал эхлээд шинэ хувилбар болж хадгалагдана.'+warn)) return;
-  saveSnapshot({ silent:true, label:'Сэргээхийн өмнөх байдал' });
+  saveSnapshot({ silent:true, label:'Сэргээхийн өмнөх байдал', kind:'pre-restore' });
   chapters = s.chapters.map(c=>({ id: (typeof c.id==='string' && /^[\w-]{1,128}$/.test(c.id)) ? c.id : uid(), title:String(c.title||''), content:String(c.content||''), words:Number(c.words)||0 }));
   currentChapter = 0;
   renderChapters();
@@ -2834,10 +2948,10 @@ function backupBook(){
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = (bookSettings?.title || 'NBook') + '-backup-' + Date.now() + '.json';
+  a.download = (bookSettings?.title || 'NBook') + '-nooc-' + new Date().toISOString().slice(0,10) + '.json';
   a.click();
   URL.revokeObjectURL(url);
-  toast('💾 Backup татагдлаа');
+  toast('Нөөц файл татагдлаа');
 }
 
 function restoreBackup(){
@@ -2851,10 +2965,10 @@ function restoreBackup(){
     reader.onload = (ev)=>{
       try{
         const data = JSON.parse(ev.target.result);
-        if(!data || !Array.isArray(data.chapters) || !data.chapters.length){ toast('Энэ файл NBook backup биш байна'); return; }
-        if(!navigator.onLine){ toast('Backup сэргээхэд интернет холболт хэрэгтэй'); return; }
-        if(!confirm('"'+String(data.bookSettings?.title||'Ном')+'" backup-аар ОДООГИЙН номыг солих уу?\nОдоогийн байдал эхлээд хувилбар болж хадгалагдана.')) return;
-        saveSnapshot({ silent:true, label:'Backup сэргээхийн өмнөх байдал' });
+        if(!data || !Array.isArray(data.chapters) || !data.chapters.length){ toast('Энэ файл NBook-ийн нөөц файл биш байна'); return; }
+        if(!navigator.onLine){ toast('Нөөцөөс сэргээхэд интернэт холболт хэрэгтэй'); return; }
+        if(!confirm('"'+String(data.bookSettings?.title||'Ном')+'" нөөцөөр одоогийн номыг солих уу?\nОдоогийн байдал эхлээд хувилбар болж хадгалагдана.')) return;
+        saveSnapshot({ silent:true, label:'Нөөцөөс сэргээхийн өмнөх байдал', kind:'pre-restore' });
         chapters = data.chapters.filter(c=>c && typeof c==='object').map(c=>({
           id: (typeof c.id==='string' && /^[\w-]{1,128}$/.test(c.id)) ? c.id : uid(),
           title: String(c.title||'Бүлэг').slice(0,300), content: String(c.content||''), words: Number(c.words)||0 }));
@@ -2865,7 +2979,7 @@ function restoreBackup(){
         currentChapter = 0;
         renderChapters();
         loadChapter(0, true);
-        persistAllChapters().then(()=>toast('✓ Backup сэргээгдэж, хадгалагдлаа')).catch(markSaveError);
+        persistAllChapters().then(()=>toast('Нөөцөөс сэргээж, хадгаллаа')).catch(markSaveError);
       }catch(err){
         toast('Файлыг уншихад алдаа гарлаа');
       }
@@ -2929,7 +3043,10 @@ document.addEventListener('keydown', (e)=>{
 
 
 // ══ EDITOR APPEARANCE SETTINGS ══
-let editorPrefs = JSON.parse(localStorage.getItem('nbook_prefs') || '{"fontSize":16,"fontFamily":"Lora"}');
+let editorPrefs = JSON.parse(localStorage.getItem('nbook_prefs') || '{"fontSize":16,"fontFamily":"Noto Serif"}');
+// Old saved choices (fonts without Cyrillic) map to their Noto equivalents.
+if(editorPrefs.fontFamily==='Lora') editorPrefs.fontFamily='Noto Serif';
+if(editorPrefs.fontFamily==='DM Sans') editorPrefs.fontFamily='Noto Sans';
 
 // Base ("Normal style") typography — per-book page size/margins/line-height/paragraph-gap
 // live in pageSetup (Firestore-backed, see the PAGE SYSTEM block above); this is only the
@@ -3077,13 +3194,100 @@ function setupAutoCapitalize(){
 
 
 
+// ══ SIDE PANEL (notes + AI): third column on desktop, drawer on mobile ══
+const isNarrow = ()=> window.matchMedia('(max-width: 900px)').matches;
+function closeDrawers(){
+  document.querySelector('.ed-sidebar')?.classList.remove('mobile-open');
+  document.querySelector('.ed-ai-panel')?.classList.remove('mobile-open');
+  document.getElementById('mobileBackdrop')?.classList.remove('show');
+  document.getElementById('mobileSidebarBtn')?.setAttribute('aria-expanded','false');
+}
+function openSidePanel(tab){
+  if(tab) setPanelTab(tab);
+  if(isNarrow()){
+    document.querySelector('.ed-sidebar')?.classList.remove('mobile-open');
+    document.querySelector('.ed-ai-panel')?.classList.add('mobile-open');
+    document.getElementById('mobileBackdrop')?.classList.add('show');
+  } else {
+    document.body.classList.remove('ed-panel-hidden');
+    try{ localStorage.setItem('nbook_panel_hidden','0'); }catch(e){}
+  }
+  syncPanelBtn();
+  renderNotes();
+  document.querySelector('.ed-panel-tab.active')?.focus();
+}
+function closeSidePanel(){
+  if(isNarrow()){ closeDrawers(); document.getElementById('mobileAiBtn')?.focus(); return; }
+  document.body.classList.add('ed-panel-hidden');
+  try{ localStorage.setItem('nbook_panel_hidden','1'); }catch(e){}
+  syncPanelBtn();
+  document.getElementById('togglePanelBtn')?.focus();
+}
+function toggleSidePanel(){
+  if(document.body.classList.contains('ed-panel-hidden')) openSidePanel(); else closeSidePanel();
+}
+function syncPanelBtn(){
+  const b = document.getElementById('togglePanelBtn');
+  if(b) b.setAttribute('aria-pressed', document.body.classList.contains('ed-panel-hidden') ? 'false' : 'true');
+}
+let aiStatusChecked = false;
+function setPanelTab(tab){
+  ['notes','ai'].forEach(t=>{
+    const b = document.getElementById('ptab-'+t), p = document.getElementById('ppane-'+t);
+    const on = t===tab;
+    b?.classList.toggle('active', on);
+    b?.setAttribute('aria-selected', on ? 'true' : 'false');
+    b?.setAttribute('tabindex', on ? '0' : '-1');
+    if(p) p.hidden = !on;
+  });
+  if(tab==='ai') checkAiStatus();
+  if(tab==='notes') renderNotes();
+}
+document.querySelector('.ed-panel-tablist')?.addEventListener('keydown', e=>{
+  if(e.key!=='ArrowRight' && e.key!=='ArrowLeft') return;
+  const next = document.getElementById('ptab-ai').classList.contains('active') ? 'notes' : 'ai';
+  setPanelTab(next); document.getElementById('ptab-'+next).focus(); e.preventDefault();
+});
+async function checkAiStatus(){
+  if(aiStatusChecked) return;
+  aiStatusChecked = true;
+  const el = document.getElementById('aiStatus');
+  const setState = (state, label, intro)=>{
+    if(el){ el.dataset.state = state; el.textContent = label; }
+    const off = state !== 'ready';
+    document.querySelectorAll('#ppane-ai .ai-chip, #aiInput, #ppane-ai .ed-ai-send').forEach(x=>{ x.disabled = off; });
+    if(intro){ const i = document.getElementById('aiIntro'); if(i) i.textContent = intro; }
+  };
+  if(window.NBOOK_DEMO){ setState('off','Демод идэвхгүй','Туршилтын горимд AI туслах ажиллахгүй. Бүртгүүлсний дараа ашиглах боломжтой болно.'); return; }
+  if(!window.NBookAI || !window.NBookAI.status){ setState('off','Идэвхгүй'); return; }
+  const st = await window.NBookAI.status();
+  if(st==='ready') setState('ready','Идэвхтэй');
+  else if(st==='not_configured') setState('off','Идэвхгүй','AI туслах одоогоор идэвхгүй байна. Бэлэн болмогц энд ажиллана. Бусад бүх боломж хэвийн.');
+  else { aiStatusChecked = false; setState('off','Холбогдсонгүй','AI туслахтай холбогдож чадсангүй. Дараа дахин оролдоно уу.'); }
+}
+(function initSidePanel(){
+  let hidden = false;
+  try{ hidden = localStorage.getItem('nbook_panel_hidden')==='1'; }catch(e){}
+  if(hidden) document.body.classList.add('ed-panel-hidden');
+  syncPanelBtn();
+  renderNotes();
+})();
+
 // ══ TOOLS DROPDOWN MENU ══
 function toggleToolsMenu(e){
   e.stopPropagation();
   const m = document.getElementById('toolsMenu');
   const open = m.classList.toggle('open');
   e.currentTarget?.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if(open) m.querySelector('button.tools-menu-item')?.focus();
 }
+document.getElementById('toolsMenu')?.addEventListener('keydown', e=>{
+  if(e.key!=='ArrowDown' && e.key!=='ArrowUp') return;
+  const items=[...e.currentTarget.querySelectorAll('button.tools-menu-item')];
+  const i=items.indexOf(document.activeElement);
+  const n=items[(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length];
+  n?.focus(); e.preventDefault();
+});
 function closeToolsMenu(){
   document.getElementById('toolsMenu')?.classList.remove('open');
   document.querySelector('[aria-controls="toolsMenu"]')?.setAttribute('aria-expanded','false');
@@ -3173,6 +3377,7 @@ function toggleAiPanel(){
 
 // Add AI collapse button to AI header
 function injectAiCollapse(){
+  return; // replaced by the side-panel toggle (togglePanelBtn) and closeSidePanel()
   const header = document.querySelector('.ed-ai-header');
   if(header && !document.getElementById('aiCollapseBtn')){
     const btn = document.createElement('button');
@@ -3219,7 +3424,7 @@ function finishOnboarding(){
 }
 
 // ══ COVER DESIGNER ══
-let coverState = { bg:'#1e3a5f', bg2:'#2563eb', icon:'📖', font:'serif' };
+let coverState = { bg:'#234d3f', bg2:'#234d3f', icon:'📖', font:'serif' };
 function openCoverDesigner(){
   document.getElementById('cover-title-preview').textContent = bookSettings.title || 'Номын нэр';
   document.getElementById('cover-author-preview').textContent = bookSettings.author || 'Зохиолч';
@@ -3309,10 +3514,11 @@ async function bootWithUser(user){
 
   // Per-user local-only features (notes, snapshots) load now that we know who's signed in.
   notes = JSON.parse(localStorage.getItem('nbook_notes_'+user.uid) || '{"characters":[],"places":[],"notes":[]}');
+  renderNotes();
 
   try{
     // Came here from "Энэ template-аар эхлэх" on the landing page — create that book now.
-    const savedTpl = localStorage.getItem('nbook_selected_tpl');
+    const savedTpl = window.NBOOK_DEMO ? null : localStorage.getItem('nbook_selected_tpl');
     if(savedTpl !== null){
       localStorage.removeItem('nbook_selected_tpl');
       const idx = parseInt(savedTpl, 10);
@@ -3329,7 +3535,7 @@ async function bootWithUser(user){
         window.NBookCurrentBookId = bookId;
         localStorage.setItem('nbook_current_book_'+user.uid, bookId);
         chapters = tplChapters; currentChapter = 0; bookSettings = meta;
-        coverState = { bg:'#1e3a5f', bg2:'#2563eb', icon:'📖', font:'serif' };
+        coverState = { bg:'#234d3f', bg2:'#234d3f', icon:'📖', font:'serif' };
         pageSetup = Object.assign({}, DEFAULT_PAGE_SETUP);
         renderChapters(); loadChapter(0, true); markSaved(); afterBookLoaded();
         toast('✦ "' + t.title + '" загвараар ном үүслээ');
@@ -3361,7 +3567,7 @@ async function bootWithUser(user){
     window.NBookCurrentBookId = book.id;
     localStorage.setItem('nbook_current_book_'+user.uid, book.id);
     bookSettings = { title:book.title, author:book.author, genre:book.genre, goal:book.goal||500, description:book.description||'' };
-    coverState = { bg:book.coverBg||'#1e3a5f', bg2:book.coverBg2||'#2563eb', icon:book.coverIcon||'📖', font:'serif' };
+    coverState = { bg:book.coverBg||'#234d3f', bg2:book.coverBg2||'#234d3f', icon:book.coverIcon||'📖', font:'serif' };
     pageSetup = Object.assign({}, DEFAULT_PAGE_SETUP, book.pageSetup||{});
     let loadedChapters = await store2.listChapters(user.uid, book.id);
     if(loadedChapters.length===0){
@@ -3372,7 +3578,7 @@ async function bootWithUser(user){
     currentChapter = 0;
     renderChapters(); loadChapter(0, true); markSaved(); afterBookLoaded();
     const ttl = document.querySelector('.ed-book-title');
-    if(ttl) ttl.innerHTML = 'N<span style="color:#60a5fa;font-style:italic">Book</span> — ' + esc(book.title||'Миний ном');
+    if(ttl) ttl.innerHTML = 'N<span style="color:#c4a574;font-style:italic">Book</span> — ' + esc(book.title||'Миний ном');
     openEditor();
   }catch(err){
     console.error('NBook: cloud boot failed —', err);
@@ -3397,7 +3603,27 @@ function showBootError(msg){
   window.addEventListener('online', ()=>location.reload(), { once:true });
 }
 
+function startDemo(){
+  // Demo: no account, no Firebase reads/writes. The demo store keeps everything in this
+  // browser, and AI, image upload and cloud versions are switched off.
+  window.NBookStore = window.NBookDemoStore;
+  window.NBookStorage = null;
+  document.body.classList.add('is-demo');
+  const bar = document.getElementById('demoBar');
+  if(bar) bar.hidden = false;
+  const out = document.getElementById('toolsMenuLogout');
+  if(out){ out.textContent = 'Бүртгүүлж, номоо хадгалах'; out.onclick = ()=>{ location.href = 'index?auth=signup'; }; }
+  bootWithUser({ uid:'demo', displayName:'Зочин', email:'', isDemo:true });
+}
+function resetDemo(){
+  if(!confirm('Туршилтын номыг устгаад шинээр эхлэх үү?')) return;
+  window.NBookDemoStore.reset();
+  Object.keys(localStorage).filter(k=>/^nbook_(draft|snapshots|notes|current_book)_demo/.test(k)).forEach(k=>localStorage.removeItem(k));
+  location.href = 'editor?demo=1';
+}
+
 document.addEventListener('DOMContentLoaded', ()=>{
+  if(window.NBOOK_DEMO && window.NBookDemoStore){ startDemo(); return; }
   if(!window.NBookAuth){
     // Firebase failed to load at all (e.g. blocked script) — don't strand the user on a spinner.
     window.location.href = 'index.html';

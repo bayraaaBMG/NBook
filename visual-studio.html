@@ -3,8 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NBook — Visual Studio</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<title>NBook — Дүр, газрын самбар</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <script type="module" src="js/auth.js"></script>
@@ -18,7 +20,7 @@ body{overflow:hidden}
 .vs-back{background:none;border:none;color:rgba(255,255,255,.5);cursor:pointer;font-size:13px;display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:5px;transition:all .15s;font-family:var(--sans)}
 .vs-back:hover{background:rgba(255,255,255,.08);color:#fff}
 .vs-topbar-title{font-family:var(--serif);font-size:15px;color:#fff;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vs-topbar-title span{color:#60a5fa;font-style:italic}
+.vs-topbar-title span{color:#c4a574;font-style:italic}
 .vs-topbar-book{font-size:12px;color:rgba(255,255,255,.4);font-family:var(--sans)}
 
 .vs-body{flex:1;display:flex;overflow:hidden;background:var(--surface)}
@@ -77,8 +79,8 @@ body{overflow:hidden}
   .vs-mobile-tabs{display:flex;gap:6px;padding:8px 12px;background:var(--white);border-bottom:1px solid var(--border);flex-shrink:0}
   .vs-mobile-tabs button{flex:1;padding:7px;font-size:12px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--ink-60);cursor:pointer;font-family:var(--sans)}
 }
-[data-theme=dark] .vs-left,[data-theme=dark] .vs-right,[data-theme=dark] .vs-card,[data-theme=dark] .vs-mobile-tabs{background:#1e293b;border-color:rgba(226,232,240,.08)}
-[data-theme=dark] .vs-asset-thumb,[data-theme=dark] .vs-card-thumb,[data-theme=dark] .vs-img-drop{background:#0f172a}
+[data-theme=dark] .vs-left,[data-theme=dark] .vs-right,[data-theme=dark] .vs-card,[data-theme=dark] .vs-mobile-tabs{background:#1c2824;border-color:rgba(236,231,221,.08)}
+[data-theme=dark] .vs-asset-thumb,[data-theme=dark] .vs-card-thumb,[data-theme=dark] .vs-img-drop{background:#141d1a}
 </style>
 </head>
 <body>
@@ -94,7 +96,7 @@ body{overflow:hidden}
   <div class="vs-topbar">
     <button class="vs-back" onclick="window.location.href='books.html'">← Буцах</button>
     <svg class="brand-mark brand-mark--light" width="18" height="18" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>
-    <div class="vs-topbar-title">N<span>Book</span> Visual Studio <span class="vs-topbar-book" id="vsBookLabel"></span></div>
+    <div class="vs-topbar-title">N<span>Book</span> Дүр, газрын самбар <span class="vs-topbar-book" id="vsBookLabel"></span></div>
     <button class="ed-mobile-toggle" id="vsLeftToggle" style="display:none" onclick="toggleVsPanel('left')" aria-label="Assets">☰</button>
     <button class="ed-mobile-toggle" id="vsRightToggle" style="display:none" onclick="toggleVsPanel('right')" aria-label="Properties">⚙</button>
   </div>
@@ -102,17 +104,17 @@ body{overflow:hidden}
   <div class="vs-body" id="vsBody" style="display:none">
     <div class="vs-left" id="vsLeft">
       <div class="vs-left-tabs">
-        <button class="vs-tab active" data-type="character" onclick="setAssetTab('character')">👤 Character</button>
-        <button class="vs-tab" data-type="location" onclick="setAssetTab('location')">🏞 Location</button>
-        <button class="vs-tab" data-type="prop" onclick="setAssetTab('prop')">🗝 Prop</button>
+        <button class="vs-tab active" data-type="character" onclick="setAssetTab('character')">👤 Дүр</button>
+        <button class="vs-tab" data-type="location" onclick="setAssetTab('location')">🏞 Газар</button>
+        <button class="vs-tab" data-type="prop" onclick="setAssetTab('prop')">🗝 Эд зүйл</button>
       </div>
-      <div class="vs-left-add" onclick="vsAddAsset()">+ Шинэ нэмэх</div>
+      <button type="button" class="vs-left-add" onclick="vsAddAsset()">+ Шинэ нэмэх</button>
       <div class="vs-asset-list" id="vsAssetList"></div>
     </div>
 
     <div class="vs-center">
       <div class="vs-center-hdr">
-        <h3>Storyboard</h3>
+        <h3>Үйл явдлын самбар</h3>
         <button class="btn-hero" style="padding:8px 16px;font-size:12.5px" onclick="vsAddStoryboardCard()">+ Шинэ хуудас</button>
       </div>
       <div id="vsStoryboardList"></div>
@@ -126,7 +128,7 @@ body{overflow:hidden}
   <div id="vsNoBook" style="display:none;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:40px;text-align:center">
     <div style="font-size:32px">📖</div>
     <h3 style="font-family:var(--serif);font-size:20px;color:var(--ink)">Эхлээд ном сонгоно уу</h3>
-    <p style="font-size:13px;color:var(--ink-40);max-width:380px">Visual Studio нь тухайн номынхоо дүр, орчин, эд зүйл, storyboard-ыг зохион байгуулдаг хэсэг. Эхлээд "Миний номнууд"-с ном нээнэ үү.</p>
+    <p style="font-size:13px;color:var(--ink-40);max-width:380px">Энэ самбар нь тухайн номынхоо дүр, орчин, эд зүйл, storyboard-ыг зохион байгуулдаг хэсэг. Эхлээд "Миний номнууд"-с ном нээнэ үү.</p>
     <a href="books.html" class="btn-hero">Миний номнууд руу очих</a>
   </div>
 </div>
@@ -253,7 +255,7 @@ async function vsDeleteAsset(id){
 function renderStoryboard(){
   const list = document.getElementById('vsStoryboardList');
   if(!vsStoryboard.length){
-    list.innerHTML = `<div class="vs-empty-list" style="padding:40px 14px">Storyboard хоосон байна.<br>"+ Шинэ хуудас"-аар эхний үзэгдлээ нэмнэ үү.</div>`;
+    list.innerHTML = `<div class="vs-empty-list" style="padding:40px 14px">Үйл явдлын самбар хоосон байна.<br>"+ Шинэ хуудас"-аар эхний үзэгдлээ нэмнэ үү.</div>`;
     return;
   }
   list.innerHTML = vsStoryboard.map((c,i)=>`
@@ -348,7 +350,7 @@ function renderProps(){
     if(!a){ selectedItem=null; renderProps(); return; }
     body.innerHTML = `
       <h4>${ASSET_LABELS[a.type]} <button class="vs-del-btn" onclick="vsDeleteAsset('${a.id}')">🗑 Устгах</button></h4>
-      <div class="vs-img-drop" id="vsImgDrop" onclick="document.getElementById('vsImgInput').click()">
+      <div class="vs-img-drop" id="vsImgDrop" role="button" tabindex="0" aria-label="Зураг оруулах" onclick="document.getElementById('vsImgInput').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}">
         ${a.imageUrl?`<img src="${a.imageUrl}" alt="">`:'<span>Зураг оруулах эсвэл чирж буулгах</span>'}
       </div>
       <input type="file" id="vsImgInput" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="vsUploadAssetImage('${a.id}', this.files[0])">
@@ -362,8 +364,8 @@ function renderProps(){
     const c = vsStoryboard.find(x=>x.id===selectedItem.id);
     if(!c){ selectedItem=null; renderProps(); return; }
     body.innerHTML = `
-      <h4>Storyboard хуудас <button class="vs-del-btn" onclick="vsDeleteCard('${c.id}')">🗑 Устгах</button></h4>
-      <div class="vs-img-drop" id="vsImgDrop" onclick="document.getElementById('vsImgInput').click()">
+      <h4>Самбарын хуудас <button class="vs-del-btn" onclick="vsDeleteCard('${c.id}')">🗑 Устгах</button></h4>
+      <div class="vs-img-drop" id="vsImgDrop" role="button" tabindex="0" aria-label="Зураг оруулах" onclick="document.getElementById('vsImgInput').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}">
         ${c.imageUrl?`<img src="${c.imageUrl}" alt="">`:'<span>Зураг оруулах эсвэл чирж буулгах</span>'}
       </div>
       <input type="file" id="vsImgInput" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="vsUploadCardImage('${c.id}', this.files[0])">

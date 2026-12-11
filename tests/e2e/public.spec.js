@@ -72,5 +72,5 @@ test('security headers are present', async ({ page }) => {
   expect(h['x-frame-options']).toBe('DENY');
   expect(h['x-content-type-options']).toBe('nosniff');
   expect(h['referrer-policy']).toBe('strict-origin-when-cross-origin');
-  expect(h['content-security-policy-report-only']).toContain("object-src 'none'");
+  expect(h['content-security-policy']).toContain("frame-ancestors 'none'");
 });

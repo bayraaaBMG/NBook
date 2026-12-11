@@ -5,7 +5,16 @@ const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
 
 test.beforeEach(async ({ context }) => { await H.useEmulator(context); });
-const desktopOnly = (testInfo) => test.skip(testInfo.project.name !== 'desktop-chrome', 'full editor flows run on desktop; mobile covers the essentials');
+// Every flow runs on all three projects (desktop Chrome, Android Chrome, iPhone WebKit).
+// On narrow screens the chapter list lives in a drawer; these helpers open/close it.
+const desktopOnly = () => {};
+const isNarrow = (page) => page.evaluate(() => window.matchMedia('(max-width: 900px)').matches);
+async function withChapterList(page, fn) {
+  const narrow = await isNarrow(page);
+  if (narrow) await page.click('#mobileSidebarBtn');
+  await fn();
+  if (narrow) await page.evaluate(() => closeDrawers());
+}
 
 test('email sign-up → first book opens in the editor within 60 s, typing autosaves', async ({ page }) => {
   const errors = H.watchErrors(page);
@@ -35,10 +44,10 @@ test('add chapter, switch chapters quickly — both chapters are saved', async (
   await H.signInViaUI(page, user);
   await H.waitForEditor(page);
   await H.typeInEditor(page, 'Нэгдүгээр бүлгийн текст');
-  await page.locator('button.ed-add-chapter').click();
+  await withChapterList(page, () => page.locator('button.ed-add-chapter').click());
   await H.typeInEditor(page, 'Шинэ бүлгийн текст');
   // switch back before the 2 s autosave fires (this used to drop the other chapter's edits)
-  await page.locator('#chapterList .ed-chapter-item').first().click();
+  await withChapterList(page, () => page.locator('#chapterList .ed-chapter-item').first().click());
   await H.waitSaved(page);
   const books = await H.listBooks(user);
   const bookId = books[0].name.split('/').pop();
@@ -162,7 +171,7 @@ test('PDF export opens a print window with Mongolian Cyrillic text and a Cyrilli
   await popup.waitForLoadState();
   await expect(popup.locator('body')).toContainText('Өвөг дээдсийн үүх түүх');
   expect(await popup.evaluate(() => document.documentElement.lang)).toBe('mn');
-  const loaded = await popup.evaluate(async () => { await document.fonts.ready; return document.fonts.check('16px Lora', 'ӨҮөү'); });
+  const loaded = await popup.evaluate(async () => { await document.fonts.ready; return document.fonts.check('16px "Noto Serif"', 'ӨҮөү'); });
   expect(loaded).toBe(true);
 });
 
@@ -208,7 +217,7 @@ test('Visual Studio opens for a signed-in user without errors', async ({ page })
   await H.signInViaUI(page, user);
   await H.waitForEditor(page);
   await page.goto('/visual-studio');
-  await expect(page.getByText('Storyboard', { exact: false }).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Үйл явдлын самбар', { exact: false }).first()).toBeVisible({ timeout: 20_000 });
   expect(page.url()).toContain('/visual-studio');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
