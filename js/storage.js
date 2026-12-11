@@ -5,7 +5,7 @@
 // Firebase Console, same pattern as /firestore.rules).
 import { app, usingEmulator } from './firebase.js';
 import {
-  getStorage, ref, uploadBytes, getDownloadURL, deleteObject, connectStorageEmulator
+  getStorage, ref, uploadBytes, getDownloadURL, deleteObject, listAll, connectStorageEmulator
 } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-storage.js';
 
 const storage = getStorage(app);
@@ -35,6 +35,19 @@ async function deleteImage(path) {
   catch (err) { console.warn('NBook: image delete skipped —', err); }
 }
 
-const api = { uploadImage, deleteImage };
-window.NBookStorage = api;
+// Removes every uploaded image of a book (used when the book itself is deleted). Best effort:
+// returns the number deleted and never throws, so a storage hiccup can't block the book delete.
+async function deleteBookImages(uid, bookId) {
+  let n = 0;
+  try {
+    const res = await listAll(ref(storage, `users/${uid}/books/${bookId}/images`));
+    for (const item of res.items) {
+      try { await deleteObject(item); n++; } catch (e) { console.warn('NBook: image delete skipped —', e); }
+    }
+  } catch (err) { console.warn('NBook: listing book images failed —', err); }
+  return n;
+}
+
+const api = { uploadImage, deleteImage, deleteBookImages };
+if (!window.NBOOK_DEMO) window.NBookStorage = api; // no uploads in demo mode
 export default api;
