@@ -4,7 +4,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js';
 import { getAuth, connectAuthEmulator } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js';
 import { getFirestore, connectFirestoreEmulator } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js';
-import { getAnalytics, isSupported } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-analytics.js';
 
 const firebaseConfig = {
   apiKey: "AIzaSyDEobDr6-4wtH8l3a1NY8JWSxo25st20lk",
@@ -34,10 +33,18 @@ if (usingEmulator) {
 // non-browser context, ad blockers). isSupported() is the officially documented guard;
 // wrapping in try/catch on top of that means a failure here can never take the app down.
 export let analytics = null;
-(usingEmulator ? Promise.resolve(false) : isSupported())
-  .then((supported) => {
-    if (!supported) return;
-    try { analytics = getAnalytics(app); }
-    catch (err) { console.warn('NBook: analytics init skipped —', err); }
-  })
-  .catch((err) => { console.warn('NBook: analytics support check failed —', err); });
+// Loaded only after the page has finished loading and the browser is idle, so the ~170 KB
+// analytics bundle never competes with first paint.
+function initAnalytics() {
+  if (usingEmulator) return;
+  import('https://www.gstatic.com/firebasejs/10.13.2/firebase-analytics.js')
+    .then(({ getAnalytics, isSupported }) => isSupported().then((supported) => {
+      if (!supported) return;
+      try { analytics = getAnalytics(app); }
+      catch (err) { console.warn('NBook: analytics init skipped —', err); }
+    }))
+    .catch((err) => { console.warn('NBook: analytics support check failed —', err); });
+}
+const later = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 5000 }) : setTimeout(fn, 3000));
+if (document.readyState === 'complete') later(initAnalytics);
+else window.addEventListener('load', () => later(initAnalytics), { once: true });
