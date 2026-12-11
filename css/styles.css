@@ -1152,3 +1152,4 @@ button.ol-title-btn{background:none;border:0;padding:0;margin:0;text-align:left;
 [data-theme=dark] .ol-avail-full{color:#86efac}
 [data-theme=dark] .ol-avail-checkedout{color:#fbbf24}
 .lib-section-label{text-transform:none!important;letter-spacing:0!important;font-size:14px!important;color:var(--ink-60)!important}
+.tpl-body h3.tpl-h{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:4px;font-family:var(--sans)}
