@@ -9,6 +9,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <script type="module" src="js/auth.js"></script>
 <script type="module" src="js/store.js"></script>
+<script src="js/sanitize.js"></script>
 <script src="js/ai.js"></script>
 <style>
 body{background:var(--surface)}
@@ -341,7 +342,7 @@ async function loadBooks(){
 
 async function openBook(bookId){
   localStorage.setItem('nbook_current_book_'+window.NBookUser.uid, bookId);
-  window.location.href='editor.html';
+  window.location.href='editor?book='+encodeURIComponent(bookId);
 }
 
 async function renameActiveBook(){
@@ -395,7 +396,7 @@ async function createBlankBook(){
     for(let i=0;i<defaults.length;i++) await window.NBookStore.saveChapter(uidv, newId, defaults[i], i);
     await window.NBookStore.saveBookMeta(uidv, newId, {totalWords:0, chapterCount:defaults.length});
     localStorage.setItem('nbook_current_book_'+uidv, newId);
-    window.location.href='editor.html';
+    window.location.href='editor?book='+encodeURIComponent(newId);
   }catch(err){
     console.error('NBook: failed to create blank book —', err && err.code, err && err.message, err);
     toast('⚠ '+(window.NBookAuth?window.NBookAuth.mapError(err.code, err):'Ном үүсгэхэд алдаа гарлаа'));
@@ -486,8 +487,8 @@ async function wizCreateBook(){
         bookTitle: meta.title, genre: meta.genre, chapterTitle: chapters[0].title,
         chapterSummary: chapters[0]._summary, tone: wizOutline.tone,
       });
-      chapters[0].content = draftHtml;
-      chapters[0].words = (draftHtml.replace(/<[^>]+>/g,' ').trim().match(/\S+/g)||[]).length;
+      chapters[0].content = window.NBookSanitize.html(draftHtml);
+      chapters[0].words = (chapters[0].content.replace(/<[^>]+>/g,' ').trim().match(/\S+/g)||[]).length;
     }catch(draftErr){
       console.error('NBook: chapter draft failed, continuing with empty chapter 1 —', draftErr);
       // Non-fatal — the book/outline still gets created; user can draft manually in the editor.
@@ -500,7 +501,7 @@ async function wizCreateBook(){
       totalWords: chapters.reduce((s,c)=>s+c.words,0), chapterCount: chapters.length
     });
     localStorage.setItem('nbook_current_book_'+uidv, newId);
-    window.location.href='editor.html';
+    window.location.href='editor?book='+encodeURIComponent(newId);
   }catch(err){
     console.error('NBook: AI book creation failed —', err && err.code, err && err.message, err);
     toast('⚠ '+(window.NBookAuth?window.NBookAuth.mapError(err.code, err):'Ном үүсгэхэд алдаа гарлаа'));
@@ -516,7 +517,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
   }
   window.NBookAuth.onAuthChange(user=>{
     if(!user){
-      window.location.href='index.html?auth=required';
+      window.location.href='index?auth=required&next=books';
       return;
     }
     window.NBookUser = user;

@@ -9,6 +9,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <script type="module" src="js/auth.js"></script>
 <script type="module" src="js/store.js"></script>
+<script src="js/sanitize.js"></script>
 </head>
 <body>
 
@@ -656,17 +657,10 @@ async function openReading(gutenbergId, title, encodedTextUrl){
 // Strips scripts/styles/event handlers from Gutenberg's own HTML before rendering it inside
 // our page — the text itself is legitimate public-domain content, but we don't trust its
 // markup enough to inject it verbatim.
+// Allowlist sanitizer (js/sanitize.js) parsing in an inert document — the old version parsed
+// into a live element first, where <img onerror> could run before it was stripped.
 function sanitizeGutenbergHtml(html){
-  const tmp = document.createElement('div');
-  tmp.innerHTML = html;
-  tmp.querySelectorAll('script,style,link,iframe,object,embed').forEach(el=>el.remove());
-  tmp.querySelectorAll('*').forEach(el=>{
-    Array.from(el.attributes).forEach(attr=>{
-      if(/^on/i.test(attr.name) || (attr.name==='href' && /^javascript:/i.test(attr.value))) el.removeAttribute(attr.name);
-    });
-  });
-  const body = tmp.querySelector('body');
-  return (body || tmp).innerHTML;
+  return window.NBookSanitize.html(html);
 }
 
 // ── AUTHORS ──

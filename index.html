@@ -468,7 +468,9 @@
     <div class="modal-divider"><span>эсвэл имэйлээр</span></div>
     <div class="form-group"><label for="login-email">Имэйл</label><input type="email" class="form-input" id="login-email" placeholder="name@example.com" autocomplete="email"></div>
     <div class="form-group"><label for="login-password">Нууц үг</label><input type="password" class="form-input" id="login-password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div id="login-info" class="form-info" role="status" style="display:none;font-size:13px;color:var(--ink-60);margin:-4px 0 10px"></div>
     <button class="form-btn" id="login-submit-btn" onclick="doLogin()">Нэвтрэх</button>
+    <button type="button" class="link-btn" onclick="doResetPassword()" style="display:block;margin:10px auto 0;background:none;border:none;color:var(--ink-60);text-decoration:underline;cursor:pointer;font-size:13px">Нууц үгээ мартсан уу?</button>
     <div class="modal-divider"><span>эсвэл</span></div>
     <button class="form-btn-outline" onclick="closeM('m-login');clearAuthErrors();openM('m-signup')">Бүртгэл үүсгэх</button>
   </div>
@@ -641,6 +643,31 @@ function toggleMobileNav(){
   btn.textContent = open ? '✕' : '☰';
 }
 
+// Where to go after signing in: a same-site app path passed as ?next=… (e.g. a book link that
+// required login), otherwise the editor. Anything else is ignored (no open redirects).
+function nextAfterAuth(){
+  const n = new URLSearchParams(location.search).get('next') || '';
+  return /^(editor|books|library|visual-studio)(\?[\w=&%.-]*)?$/.test(n) ? n : 'editor';
+}
+
+async function doResetPassword(){
+  const email = document.getElementById('login-email').value.trim();
+  const errEl = document.getElementById('login-error');
+  const info = document.getElementById('login-info');
+  info.style.display='none'; errEl.style.display='none';
+  if(!email){ errEl.textContent='Нууц үг сэргээх холбоос авахын тулд дээр имэйлээ оруулна уу.'; errEl.style.display='block'; return; }
+  try{
+    await window.NBookAuth.resetPassword(email);
+  }catch(err){
+    // Don't reveal whether an account exists; only surface format/network problems.
+    if(err && (err.code==='auth/invalid-email' || err.code==='auth/network-request-failed' || err.code==='auth/too-many-requests')){
+      errEl.textContent = window.NBookAuth.mapError(err.code, err); errEl.style.display='block'; return;
+    }
+  }
+  info.textContent = 'Хэрэв энэ имэйлээр бүртгэл байгаа бол нууц үг сэргээх холбоос илгээгдлээ. Имэйлээ (spam хавтсыг оролцуулан) шалгана уу.';
+  info.style.display='block';
+}
+
 function clearAuthErrors(){
   ['login-error','signup-error'].forEach(id=>{
     const el = document.getElementById(id);
@@ -664,7 +691,7 @@ async function doLogin(){
     await window.NBookAuth.logIn(email, password);
     closeM('m-login');
     toast('Амжилттай нэвтэрлээ!');
-    window.location.href = 'editor.html';
+    window.location.href = nextAfterAuth();
   }catch(err){
     errEl.textContent = window.NBookAuth.mapError(err.code, err);
     errEl.style.display = 'block';
@@ -694,8 +721,8 @@ async function doSignup(){
   try{
     await window.NBookAuth.signUp(name, email, password);
     closeM('m-signup');
-    toast('Тавтай морилно уу! Номоо бичиж эхэл.');
-    window.location.href = 'editor.html';
+    toast('Тавтай морилно уу! Баталгаажуулах холбоосыг имэйлээр илгээлээ.');
+    window.location.href = nextAfterAuth();
   }catch(err){
     errEl.textContent = window.NBookAuth.mapError(err.code, err);
     errEl.style.display = 'block';
@@ -715,7 +742,7 @@ async function doGoogleAuth(modalId){
     await window.NBookAuth.signInWithGoogle();
     closeM(modalId);
     toast('Амжилттай нэвтэрлээ!');
-    window.location.href = 'editor.html';
+    window.location.href = nextAfterAuth();
   }catch(err){
     console.error('NBook: Google sign-in failed —', err && err.code, err && err.message, err);
     if(err && err.code === 'auth/popup-closed-by-user') return; // user just cancelled — no need to show an error
@@ -897,10 +924,13 @@ document.addEventListener('DOMContentLoaded', ()=>{
   if(window.NBookAuth){
     window.NBookAuth.onAuthChange(user=>{ updateAuthUI(user); });
   }
-  if(new URLSearchParams(location.search).get('auth')==='required'){
-    toast('Эхлээд нэвтэрнэ үү');
+  const qs = new URLSearchParams(location.search);
+  if(qs.get('auth')==='required'){
     openM('m-login');
-    history.replaceState(null,'','index.html');
+    const info = document.getElementById('login-info');
+    if(info){ info.textContent = 'Үргэлжлүүлэхийн тулд нэвтэрнэ үү.'; info.style.display='block'; }
+    // keep ?next so we can return the user where they were going
+    history.replaceState(null,'', qs.get('next') ? '?next='+encodeURIComponent(qs.get('next')) : location.pathname);
   }
 });
 setTimeout(renderTplGrid, 200);

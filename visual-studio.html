@@ -143,6 +143,8 @@ function toast(msg){
 function escapeHtml(s){
   return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+// Only https URLs from the 3D service are ever turned into links.
+function safeHttpsUrl(u){ return /^https:\/\//i.test(String(u||'')) ? escapeHtml(u) : ''; }
 function uid(){
   if(typeof crypto!=='undefined' && typeof crypto.randomUUID==='function') return crypto.randomUUID();
   return 'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
@@ -353,7 +355,7 @@ function renderProps(){
       <div class="form-group"><label>Нэр</label><input type="text" class="form-input" value="${escapeHtml(a.name)}" onchange="vsSaveAssetField('${a.id}','name',this.value)"></div>
       <div class="form-group"><label>Тайлбар</label><textarea class="form-input" rows="4" onchange="vsSaveAssetField('${a.id}','description',this.value)">${escapeHtml(a.description)}</textarea></div>
       <button class="form-btn" onclick="vsGenerate3D('${a.id}')">◆ 3D болгох (Tripo)</button>
-      <div class="vs-3d-status" id="vs3dStatus">${a.tripoModelUrl?`✓ Бэлэн. <a href="${a.tripoModelUrl}" target="_blank" rel="noopener">Татаж авах →</a>`:''}</div>
+      <div class="vs-3d-status" id="vs3dStatus">${safeHttpsUrl(a.tripoModelUrl)?`✓ Бэлэн. <a href="${safeHttpsUrl(a.tripoModelUrl)}" target="_blank" rel="noopener noreferrer">Татаж авах →</a>`:''}</div>
     `;
     setupAssetImageDrop(a.id);
   } else {
@@ -445,10 +447,10 @@ async function vsGenerate3D(assetId){
     const output = await window.NBookTripo.waitForResult(taskId, {
       onProgress: (s)=>{ statusEl.textContent = 'Үүсгэж байна... ' + (s.progress||0) + '%'; }
     });
-    asset.tripoModelUrl = output.model_url;
+    asset.tripoModelUrl = /^https:\/\//i.test(String(output.model_url||'')) ? output.model_url : '';
     asset.tripoTaskId = taskId;
     await window.NBookStore.saveVsAsset(window.NBookUser.uid, currentBookId, asset);
-    statusEl.innerHTML = '✓ Бэлэн. <a href="'+output.model_url+'" target="_blank" rel="noopener">Татаж авах →</a>';
+    statusEl.innerHTML = asset.tripoModelUrl ? '✓ Бэлэн. <a href="'+safeHttpsUrl(asset.tripoModelUrl)+'" target="_blank" rel="noopener noreferrer">Татаж авах →</a>' : '⚠ 3D загварын холбоос буруу ирлээ.';
   }catch(err){
     console.error('NBook: 3D generation failed —', err);
     statusEl.textContent = (err && err.notConfigured)
@@ -494,7 +496,7 @@ async function boot(user){
 document.addEventListener('DOMContentLoaded', ()=>{
   if(!window.NBookAuth){ window.location.href='index.html'; return; }
   window.NBookAuth.onAuthChange(user=>{
-    if(!user){ window.location.href='index.html?auth=required'; return; }
+    if(!user){ window.location.href='index?auth=required&next=visual-studio'; return; }
     boot(user);
   });
 });

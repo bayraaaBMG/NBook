@@ -574,7 +574,10 @@ footer{background:var(--ink);border-top:1px solid rgba(255,255,255,.08);padding:
   .ed-ai-panel{position:fixed;right:0;top:52px;bottom:0;z-index:50;transform:translateX(100%);transition:transform .25s ease;width:280px}
   .ed-ai-panel.mobile-open{transform:translateX(0)}
   .ed-main{width:100%}
-  .ed-writing{padding:12px 8px 100px;background:#1a1a2e}
+  /* The writing column is a centered flex column; without an explicit width the pages flow
+     shrink-wraps to its (empty) content and the page collapsed to a tiny box on phones. */
+  .ed-writing{padding:12px 8px 100px;background:var(--surface,#fff);align-items:stretch}
+  .ed-pages-flow{width:100%;align-items:stretch}
   /* Simplified mobile writing mode: real page geometry (mm-accurate A4/A5/etc.) needs a
      desktop-size screen to be usable without pinch-zoom — on phones/tablets pages just
      become full-width, auto-height flow blocks (JS also skips the strict page-fit reflow

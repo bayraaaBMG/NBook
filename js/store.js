@@ -15,8 +15,8 @@
 // chapters shape at all, so no migration is needed for existing data.
 import { db } from './firebase.js';
 import {
-  collection, doc, getDocs, setDoc, deleteDoc,
-  query, orderBy, writeBatch, serverTimestamp
+  collection, doc, getDoc, getDocs, setDoc, deleteDoc,
+  query, orderBy, writeBatch, serverTimestamp, runTransaction
 } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js';
 
 function booksCol(uid) { return collection(db, 'users', uid, 'books'); }
@@ -72,14 +72,47 @@ async function listChapters(uid, bookId) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
-async function saveChapter(uid, bookId, chapter, order) {
-  await setDoc(chapterDoc(uid, bookId, chapter.id), {
-    title: chapter.title || '',
-    content: chapter.content || '',
-    words: chapter.words || 0,
-    order: order !== undefined ? order : 0,
-    updatedAt: serverTimestamp()
-  }, { merge: true });
+// Every content save bumps an integer `rev` on the chapter doc inside a transaction. The
+// caller passes the rev its copy was loaded at (chapter.rev); if the server has moved on —
+// another device or tab saved in between — the write is refused with code 'nbook/conflict'
+// instead of silently overwriting the newer text. opts.force skips the check (used only for
+// explicit user actions such as "keep my version" or restoring a backup/version).
+// Resolves to the new rev. Needs a network connection (transactions don't queue offline);
+// callers keep a local draft until this succeeds.
+async function saveChapter(uid, bookId, chapter, order, opts) {
+  const ref = chapterDoc(uid, bookId, chapter.id);
+  const force = !!(opts && opts.force);
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    const serverRev = snap.exists() ? (snap.data().rev || 0) : 0;
+    const baseRev = chapter.rev || 0;
+    if (!force && snap.exists() && serverRev !== baseRev) {
+      const err = new Error('chapter changed on another device');
+      err.code = 'nbook/conflict';
+      err.server = { id: snap.id, ...snap.data() };
+      throw err;
+    }
+    const rev = serverRev + 1;
+    tx.set(ref, {
+      title: chapter.title || '',
+      content: chapter.content || '',
+      words: chapter.words || 0,
+      order: order !== undefined ? order : 0,
+      rev,
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+    return rev;
+  });
+}
+
+async function getChapter(uid, bookId, chapterId) {
+  const snap = await getDoc(chapterDoc(uid, bookId, chapterId));
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+}
+
+async function getBook(uid, bookId) {
+  const snap = await getDoc(bookDoc(uid, bookId));
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
 }
 
 async function deleteChapterDoc(uid, bookId, chapterId) {
@@ -147,7 +180,7 @@ async function reorderStoryboard(uid, bookId, orderedIds) {
 
 const api = {
   listBooks, createBook, saveBookMeta, deleteBook,
-  listChapters, saveChapter, deleteChapterDoc, reorderChapters,
+  listChapters, saveChapter, getChapter, getBook, deleteChapterDoc, reorderChapters,
   listVsAssets, saveVsAsset, deleteVsAsset,
   listStoryboard, saveStoryboardCard, deleteStoryboardCard, reorderStoryboard
 };

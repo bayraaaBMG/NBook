@@ -3,12 +3,13 @@
 // URL is ever stored in a chapter's HTML content — never base64 inside Firestore documents.
 // See /storage.rules for the matching per-user access rules (published separately in the
 // Firebase Console, same pattern as /firestore.rules).
-import { app } from './firebase.js';
+import { app, usingEmulator } from './firebase.js';
 import {
-  getStorage, ref, uploadBytes, getDownloadURL, deleteObject
+  getStorage, ref, uploadBytes, getDownloadURL, deleteObject, connectStorageEmulator
 } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-storage.js';
 
 const storage = getStorage(app);
+if (usingEmulator) connectStorageEmulator(storage, '127.0.0.1', 9199);
 
 function imagePath(uid, bookId, filename) {
   return `users/${uid}/books/${bookId}/images/${filename}`;

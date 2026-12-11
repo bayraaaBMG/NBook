@@ -2,8 +2,8 @@
 // Loaded as an ES module by auth.js and store.js — never import this directly from a
 // classic <script>, and never duplicate initializeApp() elsewhere.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js';
-import { getAuth } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js';
-import { getFirestore } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js';
+import { getAuth, connectAuthEmulator } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js';
+import { getFirestore, connectFirestoreEmulator } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js';
 import { getAnalytics, isSupported } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-analytics.js';
 
 const firebaseConfig = {
@@ -16,15 +16,25 @@ const firebaseConfig = {
   measurementId: "G-LF0CL9S4D6"
 };
 
+// Local testing only: on localhost, localStorage.nbook_emulator === '1' points the app at the
+// Firebase Emulator Suite (demo project, no real data). Never active on any deployed host.
+export const usingEmulator = ['localhost', '127.0.0.1'].includes(location.hostname)
+  && (() => { try { return localStorage.getItem('nbook_emulator') === '1'; } catch (e) { return false; } })();
+if (usingEmulator) { firebaseConfig.projectId = 'demo-nbook'; firebaseConfig.storageBucket = 'demo-nbook.appspot.com'; }
+
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+if (usingEmulator) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+}
 
 // Analytics is optional and environment-sensitive (blocked storage, unsupported browser,
 // non-browser context, ad blockers). isSupported() is the officially documented guard;
 // wrapping in try/catch on top of that means a failure here can never take the app down.
 export let analytics = null;
-isSupported()
+(usingEmulator ? Promise.resolve(false) : isSupported())
   .then((supported) => {
     if (!supported) return;
     try { analytics = getAnalytics(app); }

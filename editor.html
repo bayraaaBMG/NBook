@@ -10,6 +10,7 @@
 <script type="module" src="js/auth.js"></script>
 <script type="module" src="js/store.js"></script>
 <script type="module" src="js/storage.js"></script>
+<script src="js/sanitize.js"></script>
 <script src="js/ai.js"></script>
 <style>
 body { overflow: hidden; }
@@ -712,6 +713,10 @@ body { overflow: hidden; }
 
 <script src="js/data.js"></script>
 <script>
+// HTML-escape for text, allowlist-sanitize for rich text (js/sanitize.js). Every user- or
+// AI-provided string that ends up in innerHTML must go through one of these.
+function esc(s){ return window.NBookSanitize.text(s); }
+function safeHtml(s){ return window.NBookSanitize.html(s); }
 // ══ STATE ══
 // Chapter ids must be stable + globally unique — they double as Firestore document ids
 // for that chapter (users/{uid}/books/{bookId}/chapters/{id}). crypto.randomUUID() needs
@@ -722,7 +727,10 @@ function uid(){
 }
 // Per-user localStorage keys for the still-local-only features (version snapshots, daily
 // word-count log) — keeps them from leaking between accounts that share a browser.
-function snapKey(){ return 'nbook_snapshots_'+(window.NBookUser?window.NBookUser.uid:'anon'); }
+// Versions are kept per book (they used to be one list per user, so restoring could pour one
+// book's chapters into another). The old per-user list is still shown, marked as legacy.
+function snapKey(){ return 'nbook_snapshots_'+(window.NBookUser?window.NBookUser.uid:'anon')+'_'+(window.NBookCurrentBookId||'none'); }
+function legacySnapKey(){ return 'nbook_snapshots_'+(window.NBookUser?window.NBookUser.uid:'anon'); }
 function dailyKey(){ return 'nbook_daily_'+(window.NBookUser?window.NBookUser.uid:'anon'); }
 function defaultChapterSet(){
   return [
@@ -790,8 +798,8 @@ function buildBookHTML(title, author){
   let html = '';
   chapters.forEach((ch, i)=>{
     html += '<div class="chapter">';
-    html += '<h2>' + (i+1) + '. ' + (ch.title||'Бүлэг') + '</h2>';
-    html += (ch.content || '<p></p>');
+    html += '<h2>' + (i+1) + '. ' + esc(ch.title||'Бүлэг') + '</h2>';
+    html += (safeHtml(ch.content) || '<p></p>');
     html += '</div>';
   });
   return html;
@@ -804,7 +812,9 @@ function exportAsPDF(title, author){
   // from the native print dialog. Images are already real <img src="https://firebasestorage
   // .../..."> URLs in the saved HTML, so they render in the print window with no extra work.
   const dims = getPageDims();
-  const fontMap = {'Lora':"'Lora', Georgia, serif",'DM Sans':"'DM Sans', sans-serif",'Georgia':"Georgia, serif",'Courier':"'Courier New', monospace"};
+  // Fonts with full Cyrillic incl. Mongolian Ө/Ү (cyrillic-ext). DM Sans has no Cyrillic, so the
+  // sans option prints in Noto Sans instead of silently falling back glyph by glyph.
+  const fontMap = {'Lora':"'Lora', 'Noto Serif', Georgia, serif",'DM Sans':"'Noto Sans', Arial, sans-serif",'Georgia':"Georgia, 'Noto Serif', serif",'Courier':"'Courier New', monospace"};
   const fontFamily = (typeof editorPrefs!=='undefined') ? editorPrefs.fontFamily : 'Lora';
   const fontCss = fontMap[fontFamily] || fontMap['Lora'];
   const fontSize = (typeof editorPrefs!=='undefined' && editorPrefs.fontSize) ? editorPrefs.fontSize : 16;
@@ -812,9 +822,11 @@ function exportAsPDF(title, author){
   const paraGap = (typeof pageSetup!=='undefined' && pageSetup.paraGap) ? pageSetup.paraGap : '1em';
   const mt = pageSetup.marginTop, mb = pageSetup.marginBottom, ml = pageSetup.marginLeft, mr = pageSetup.marginRight;
   const printWin = window.open('', '_blank');
+  if(!printWin){ toast('⚠ Шинэ цонх нээгдсэнгүй. Browser-ийн popup хоригийг энэ сайтад зөвшөөрөөд дахин оролдоно уу.'); return; }
   const body = buildBookHTML(title, author);
   printWin.document.write(`
-    <html><head><meta charset="utf-8"><title>${title}</title>
+    <html lang="mn"><head><meta charset="utf-8"><title>${esc(title)}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=Noto+Sans:wght@400;600&family=Noto+Serif:wght@400;600&display=block">
     <style>
       @page { size: ${dims.w}mm ${dims.h}mm; margin: ${mt}mm ${mr}mm ${mb}mm ${ml}mm; }
       body { font-family: ${fontCss}; font-size: ${fontSize}pt; line-height: ${lineHeight}; color: #1a1a1a; margin: 0; }
@@ -830,8 +842,8 @@ function exportAsPDF(title, author){
       figure figcaption { font-size: 9pt; color: #666; margin-top: 4px; }
       @media print { .no-print { display: none; } }
     </style></head><body>
-    <div class="no-print" style="position:fixed;top:10px;right:10px;background:#2563eb;color:#fff;padding:10px 18px;border-radius:8px;font-family:sans-serif;cursor:pointer;z-index:999" onclick="window.print()">🖨️ PDF болгон хадгалах (Ctrl+P)</div>
-    <div class="cover"><h1>${title}</h1><div class="author">${author}</div></div>
+    <div class="no-print" style="position:fixed;top:10px;right:10px;background:#2563eb;color:#fff;padding:10px 18px;border-radius:8px;font-family:sans-serif;cursor:pointer;z-index:999" onclick="(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>window.print())">🖨️ PDF болгон хадгалах (Ctrl+P)</div>
+    <div class="cover"><h1>${esc(title)}</h1><div class="author">${esc(author)}</div></div>
     ${body}
     </body></html>`);
   printWin.document.close();
@@ -852,11 +864,11 @@ function exportAsText(title, author, fmt){
 
 function exportAsHTML(title, author){
   const body = buildBookHTML(title, author);
-  const full = `<!DOCTYPE html><html lang="mn"><head><meta charset="utf-8"><title>${title}</title>
+  const full = `<!DOCTYPE html><html lang="mn"><head><meta charset="utf-8"><title>${esc(title)}</title>
     <style>body{font-family:Georgia,serif;font-size:18px;line-height:1.8;max-width:680px;margin:0 auto;padding:40px 20px;color:#1a1a1a}
     h1{text-align:center;font-size:36px}.author{text-align:center;color:#666;margin-bottom:60px}
     .chapter h2{font-size:24px;margin:50px 0 24px}p{margin:0 0 1em;text-indent:1.5em;text-align:justify}</style>
-    </head><body><h1>${title}</h1><div class="author">${author}</div>${body}</body></html>`;
+    </head><body><h1>${esc(title)}</h1><div class="author">${esc(author)}</div>${body}</body></html>`;
   const blob = new Blob([full], {type:'text/html;charset=utf-8'});
   downloadBlob(blob, title + '.html');
   toast('HTML (ePub-д тохирох) файл татагдлаа ✓');
@@ -891,7 +903,7 @@ function renderChapters(){
     const wLabel=ch.words?`${ch.words} үг`:'Хоосон';
     return `<div class="ed-chapter-item ${i===currentChapter?'active':''}" onclick="loadChapter(${i})">
       <div class="ed-chapter-num">${numLabel}</div>
-      <div class="ed-chapter-name">${ch.title||'Нэргүй бүлэг'}</div>
+      <div class="ed-chapter-name">${esc(ch.title||'Нэргүй бүлэг')}</div>
       <div class="ed-chapter-words">${wLabel}</div>
       ${chapters.length>1?`<button class="ed-chapter-del" onclick="event.stopPropagation();deleteChapter(${i})" title="Устгах">✕</button>`:''}
     </div>`;
@@ -918,6 +930,8 @@ function loadChapter(idx, skipSave){
   const ch=chapters[idx];
   document.getElementById('chapterTitleInput').value=ch.title;
   loadContentIntoPages(ch.content);
+  // Loading normalizes markup (sanitizing, wrapping loose text in <p>); that is not an edit.
+  ch.content=serializeEditorContent();
   updateStats();
   renderChapters();
   document.getElementById('sb-chapter').textContent=idx+1;
@@ -937,7 +951,7 @@ function loadChapter(idx, skipSave){
   // Update nav title
   const ttl=document.querySelector('.ed-book-title');
   if(ttl && typeof bookSettings!=='undefined'){
-    ttl.innerHTML=`N<span>Book</span> <span style="color:rgba(255,255,255,.35);font-size:12px;font-family:var(--sans);font-weight:400"> / ${bookSettings.title||'Миний ном'} / ${ch.title}</span>`;
+    ttl.innerHTML=`N<span>Book</span> <span style="color:rgba(255,255,255,.35);font-size:12px;font-family:var(--sans);font-weight:400"> / ${esc(bookSettings.title||'Миний ном')} / ${esc(ch.title)}</span>`;
   }
 }
 
@@ -959,21 +973,29 @@ function deleteChapter(idx){
     renderChapters();
   }
   toast('Бүлэг устгагдлаа');
+  dirtyChapters.delete(removedId); clearDraft(removedId);
   cloudDeleteChapter(removedId);
 }
 
+// The editor's current chapter HTML in its saved (normalized) form.
+function serializeEditorContent(){
+  return safeHtml(stripEditorChrome(getPageContents().map(c=>c.innerHTML).join('')));
+}
 function saveCurrentChapter(){
   if(!chapters[currentChapter]) return;
   const contents=getPageContents();
-  const rawContent=contents.map(c=>c.innerHTML).join('');
-  const content=stripEditorChrome(rawContent);
+  const content=serializeEditorContent();
   const text=contents.map(c=>c.innerText).join('\n');
   const words=countWords(text);
-  const prev=chapters[currentChapter].words;
+  const ch=chapters[currentChapter];
+  const prev=ch.words;
+  const title=document.getElementById('chapterTitleInput').value||'Нэргүй бүлэг';
   todayWords+=Math.max(0,words-prev);
-  chapters[currentChapter].content=content;
-  chapters[currentChapter].words=words;
-  chapters[currentChapter].title=document.getElementById('chapterTitleInput').value||'Нэргүй бүлэг';
+  const changed = ch.content!==content || ch.title!==title;
+  ch.content=content;
+  ch.words=words;
+  ch.title=title;
+  if(changed) markChapterDirty(ch);
 }
 
 function countWords(txt){ return txt.trim()===''?0:txt.trim().split(/\s+/).length; }
@@ -1185,8 +1207,8 @@ function loadContentIntoPages(html){
   flow.appendChild(sheet);
   const content=sheet.querySelector('.ed-content');
   content.setAttribute('data-placeholder','Энд бүлгийн эхний догол мөрөө бичиж эхэлнэ үү...');
-  const tmp=document.createElement('div');
-  tmp.innerHTML=html||'';
+  // Parse sanitized HTML in an inert document (no handlers fire), then adopt the nodes.
+  const tmp=new DOMParser().parseFromString('<!DOCTYPE html><body>'+safeHtml(html||''),'text/html').body;
   const frag=document.createDocumentFragment();
   let looseInline=null;
   const blockTagRe=/^(P|H1|H2|H3|H4|UL|OL|BLOCKQUOTE|FIGURE|DIV)$/;
@@ -1228,6 +1250,8 @@ function stripEditorChrome(html){
     parent.removeChild(mk);
   });
   tmp.querySelectorAll('.ed-img-toolbar,.ed-img-resize-handle').forEach(el=>el.remove());
+  // Pagination-only class (depends on screen size) — must not make two devices' text "differ".
+  tmp.querySelectorAll('.ed-no-indent').forEach(el=>{ el.classList.remove('ed-no-indent'); if(!el.className) el.removeAttribute('class'); });
   return tmp.innerHTML;
 }
 
@@ -1611,6 +1635,8 @@ function markSaved(){
 function scheduleSave(){
   clearTimeout(saveTimer);
   saveTimer=setTimeout(saveNow,2000);
+  clearTimeout(draftTimer);
+  draftTimer=setTimeout(()=>{ try{ saveCurrentChapter(); }catch(e){} }, 400);
 }
 function saveNow(){
   saveCurrentChapter();
@@ -1628,7 +1654,8 @@ function addChapter(){
   loadChapter(currentChapter);
   document.getElementById('chapterTitleInput').focus();
   toast(`${n}-р бүлэг нэмэгдлээ`);
-  cloudSaveChapter(newCh, currentChapter);
+  markChapterDirty(newCh);
+  saveToLibrary();
 }
 
 // ══ CLOUD SYNC HELPERS (Firestore) ══
@@ -1937,7 +1964,7 @@ function saveBookSettings(){
   bookSettings.goal=parseInt(document.getElementById('bs-goal').value)||500;
   bookSettings.description=document.getElementById('bs-desc').value;
   const t=document.querySelector('.ed-book-title');
-  if(t) t.innerHTML='N<span style="color:#60a5fa;font-style:italic">Book</span> — '+bookSettings.title;
+  if(t) t.innerHTML='N<span style="color:#60a5fa;font-style:italic">Book</span> — '+esc(bookSettings.title);
   closeM('m-book-settings');
   toast('Тохиргоо хадгалагдлаа ✓');
   renderChapters();
@@ -2054,13 +2081,13 @@ async function openLibrary(){
     +'<div class="lib-card-pct">'+Math.round((b.totalWords||0)/(50000/100))+'%</div>'
     +'</div>'
     +'<div class="lib-card-body">'
-    +'<div class="lib-card-genre">'+(b.genre||'')+'</div>'
-    +'<div class="lib-card-title">'+(b.title||'Нэргүй ном')+'</div>'
+    +'<div class="lib-card-genre">'+esc(b.genre||'')+'</div>'
+    +'<div class="lib-card-title">'+esc(b.title||'Нэргүй ном')+'</div>'
     +'<div class="lib-card-meta">'+(b.chapterCount||0)+' бүлэг · '+(b.totalWords||0).toLocaleString()+' үг</div>'
     +'<div class="lib-prog-bar"><div class="lib-prog-fill" style="width:'+Math.min(100,Math.round((b.totalWords||0)/500*100))+'%"></div></div>'
     +'<div style="display:flex;gap:6px;margin-top:10px">'
-    +'<button onclick="loadLibraryBook(\''+b.id+'\')" style="flex:1;padding:7px;background:var(--blue);border:none;color:#fff;border-radius:6px;font-size:12px;cursor:pointer;font-family:var(--sans)">Нээх →</button>'
-    +'<button onclick="deleteLibraryBook(\''+b.id+'\')" style="width:32px;padding:7px;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:11px;cursor:pointer;color:var(--ink-40)" title="Устгах">✕</button>'
+    +'<button onclick="loadLibraryBook(\''+esc(b.id)+'\')" style="flex:1;padding:7px;background:var(--blue);border:none;color:#fff;border-radius:6px;font-size:12px;cursor:pointer;font-family:var(--sans)">Нээх →</button>'
+    +'<button onclick="deleteLibraryBook(\''+esc(b.id)+'\')" style="width:32px;padding:7px;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:11px;cursor:pointer;color:var(--ink-40)" title="Устгах">✕</button>'
     +'</div>'
     +'</div>'
     +'</div>').join('');
@@ -2086,6 +2113,7 @@ async function loadLibraryBook(bookId){
     closeM('m-library');
     renderChapters();
     loadChapter(0, true); // don't let the previous book's on-screen content bleed into this one
+    afterBookLoaded();
     openEditor();
     toast('📖 "'+b.title+'" нээгдлээ');
   }catch(err){
@@ -2098,6 +2126,7 @@ async function deleteLibraryBook(bookId){
   if(!window.NBookUser || !window.NBookStore) return;
   try{
     await window.NBookStore.deleteBook(window.NBookUser.uid, bookId);
+    clearBookDrafts(bookId);
     const wasCurrent = window.NBookCurrentBookId === bookId;
     if(wasCurrent){
       localStorage.removeItem('nbook_current_book_'+window.NBookUser.uid);
@@ -2117,23 +2146,200 @@ async function deleteLibraryBook(bookId){
   }
 }
 
+// ══ SYNC ENGINE ══
+// • Every chapter whose text/title changed is "dirty" and is also written immediately to a
+//   local draft (localStorage), so closing the tab, losing the connection or a crash never
+//   loses more than the last ~0.4 s of typing.
+// • saveToLibrary() saves ALL dirty chapters (not just the open one) and clears each draft
+//   only after the server confirmed that exact text.
+// • Saves carry the chapter's revision; if another device/tab saved in between, the user
+//   chooses which version to keep — nothing is overwritten silently.
+// • Offline: status says so honestly, drafts keep the work, saving resumes when back online.
+const dirtyChapters = new Set();
+let syncInFlight = null, syncAgain = false, draftTimer = null;
+function draftPrefix(bookId){ return 'nbook_draft_'+(window.NBookUser?window.NBookUser.uid:'anon')+'_'+(bookId||window.NBookCurrentBookId)+'_'; }
+function writeDraft(ch){
+  if(!window.NBookUser || !window.NBookCurrentBookId) return;
+  try{ localStorage.setItem(draftPrefix()+ch.id, JSON.stringify({ title:ch.title, content:ch.content, words:ch.words||0, baseRev:ch.rev||0, ts:Date.now() })); }
+  catch(e){ console.warn('NBook: local draft not written —', e); }
+}
+function readDraft(id){ try{ return JSON.parse(localStorage.getItem(draftPrefix()+id)||'null'); }catch(e){ return null; } }
+function clearDraft(id){ try{ localStorage.removeItem(draftPrefix()+id); }catch(e){} }
+function clearBookDrafts(bookId){
+  try{ const pre=draftPrefix(bookId); Object.keys(localStorage).filter(k=>k.startsWith(pre)).forEach(k=>localStorage.removeItem(k)); }catch(e){}
+}
+function markChapterDirty(ch){ dirtyChapters.add(ch.id); writeDraft(ch); }
+function isOfflineError(err){ return !navigator.onLine || (err && ['unavailable','deadline-exceeded'].includes(err.code)); }
+function markOffline(){
+  const dot=document.getElementById('savedDot'), txt=document.getElementById('savedTxt');
+  if(dot) dot.style.background='#f59e0b';
+  if(txt) txt.textContent='Офлайн — энэ төхөөрөмж дээр хадгалагдсан';
+}
+
 async function saveToLibrary(){
   saveCurrentChapter();
   if(!window.NBookUser || !window.NBookCurrentBookId || !window.NBookStore) return;
-  markSaving();
-  try{
-    await window.NBookStore.saveChapter(window.NBookUser.uid, window.NBookCurrentBookId, chapters[currentChapter], currentChapter);
-    await window.NBookStore.saveBookMeta(window.NBookUser.uid, window.NBookCurrentBookId, {
-      title: bookSettings.title, author: bookSettings.author, genre: bookSettings.genre,
-      goal: bookSettings.goal, description: bookSettings.description,
-      totalWords: chapters.reduce((s,c)=>s+c.words,0), chapterCount: chapters.length,
-      pageSetup: Object.assign({}, pageSetup)
-    });
-    markSaved();
-  }catch(err){
-    markSaveError(err);
+  if(syncInFlight){ syncAgain = true; return syncInFlight; }
+  const uidv = window.NBookUser.uid, bookId = window.NBookCurrentBookId;
+  syncInFlight = (async ()=>{
+    do{
+      syncAgain = false;
+      if(!navigator.onLine){ markOffline(); return; }
+      markSaving();
+      try{
+        for(const id of Array.from(dirtyChapters)){
+          if(window.NBookCurrentBookId !== bookId) return; // book switched mid-save; drafts keep the rest
+          const idx = chapters.findIndex(c=>c.id===id);
+          if(idx<0){ dirtyChapters.delete(id); clearDraft(id); continue; }
+          const ch = chapters[idx];
+          const sentContent = ch.content, sentTitle = ch.title;
+          ch.rev = await window.NBookStore.saveChapter(uidv, bookId, ch, idx);
+          if(ch.content===sentContent && ch.title===sentTitle){ dirtyChapters.delete(id); clearDraft(id); }
+          else writeDraft(ch); // typed during the save: keep the draft, now based on the new rev
+        }
+        await window.NBookStore.saveBookMeta(uidv, bookId, {
+          title: bookSettings.title, author: bookSettings.author, genre: bookSettings.genre,
+          goal: bookSettings.goal, description: bookSettings.description,
+          totalWords: chapters.reduce((s,c)=>s+(c.words||0),0), chapterCount: chapters.length,
+          pageSetup: Object.assign({}, pageSetup)
+        });
+        if(dirtyChapters.size===0) markSaved(); else syncAgain = true;
+      }catch(err){
+        if(err && err.code==='nbook/conflict'){ resolveConflict(err.server); syncAgain = true; continue; }
+        if(isOfflineError(err)){ markOffline(); return; }
+        markSaveError(err);
+        return;
+      }
+    }while(syncAgain);
+  })().finally(()=>{ syncInFlight = null; });
+  return syncInFlight;
+}
+
+// Another device/tab saved this chapter after we loaded it. Ask; keep both versions reachable.
+function resolveConflict(server){
+  const idx = chapters.findIndex(c=>c.id===server.id);
+  if(idx<0) return;
+  const mine = chapters[idx];
+  const useTheirs = confirm('"'+(mine.title||'Бүлэг')+'" бүлгийг өөр төхөөрөмж эсвэл цонхонд өөрчилсөн байна.\n\n'
+    +'OK — Нөгөө (шинэ) хувилбарыг ачаалах. Таны энэ төхөөрөмж дээрх хувилбар "Хувилбарууд" хэсэгт хадгалагдана.\n'
+    +'Cancel — Таны хувилбараар солих.');
+  if(useTheirs){
+    saveSnapshot({ silent:true, label:'Зөрчлийн үеийн таны хувилбар' });
+    mine.title = server.title||''; mine.content = server.content||''; mine.words = server.words||0; mine.rev = server.rev||0;
+    dirtyChapters.delete(mine.id); clearDraft(mine.id);
+    if(idx===currentChapter) loadChapter(idx, true);
+    renderChapters();
+    toast('↻ Шинэ хувилбар ачаалагдлаа. Таны хувилбар "Хувилбарууд"-д байна.');
+  } else {
+    mine.rev = server.rev||0; // next save overwrites deliberately
+    writeDraft(mine);
   }
 }
+
+// Pull other devices' saves when this tab comes back into view (only when nothing is unsaved here).
+async function pullRemoteChanges(){
+  if(!window.NBookUser || !window.NBookCurrentBookId || !window.NBookStore || !navigator.onLine || syncInFlight) return;
+  saveCurrentChapter();
+  if(dirtyChapters.size>0){ saveToLibrary(); return; }
+  const bookId = window.NBookCurrentBookId;
+  let remote;
+  try{ remote = await window.NBookStore.listChapters(window.NBookUser.uid, bookId); }
+  catch(err){ return; }
+  if(bookId!==window.NBookCurrentBookId || dirtyChapters.size>0 || !remote.length) return;
+  let changed = remote.length!==chapters.length;
+  const next = remote.map((r,i)=>{
+    const local = chapters.find(c=>c.id===r.id);
+    if(!chapters[i] || chapters[i].id!==r.id) changed = true;
+    if(local && (local.rev||0)===(r.rev||0) && local.title===r.title) return local;
+    changed = true;
+    return { id:r.id, title:r.title||'', content:r.content||'', words:r.words||0, rev:r.rev||0 };
+  });
+  if(!changed) return;
+  const curId = chapters[currentChapter] && chapters[currentChapter].id;
+  chapters = next;
+  let idx = chapters.findIndex(c=>c.id===curId); if(idx<0) idx = 0;
+  currentChapter = idx;
+  renderChapters(); loadChapter(idx, true); markSaved();
+  toast('↻ Өөр төхөөрөмж дээрх өөрчлөлт ачаалагдлаа');
+}
+
+// Unsynced local drafts left from an earlier session (offline, closed tab, crash) for this book.
+function applyLocalDrafts(){
+  let restored = 0, parked = 0;
+  const known = new Set(chapters.map(c=>c.id));
+  chapters.forEach(ch=>{
+    const d = readDraft(ch.id);
+    if(!d) return;
+    if(d.content===ch.content && d.title===ch.title){ clearDraft(ch.id); return; }
+    if((d.baseRev||0)===(ch.rev||0)){
+      ch.title = d.title; ch.content = d.content; ch.words = d.words||0;
+      dirtyChapters.add(ch.id); restored++;
+    } else {
+      // The server copy changed since the draft was made: keep the draft as a version instead.
+      pushSnapshot({ timestamp:new Date(d.ts||Date.now()).toISOString(), title:bookSettings.title||'Ном', label:'Офлайн ноорог: '+(d.title||''),
+        chapters:[{ id:ch.id, title:d.title, content:d.content, words:d.words||0 }], totalWords:d.words||0 });
+      clearDraft(ch.id); parked++;
+    }
+  });
+  try{
+    const pre = draftPrefix();
+    Object.keys(localStorage).filter(k=>k.startsWith(pre)).forEach(k=>{
+      const id = k.slice(pre.length);
+      if(known.has(id)) return;
+      const d = readDraft(id);
+      if(!d){ localStorage.removeItem(k); return; }
+      chapters.push({ id, title:d.title||'Сэргээсэн бүлэг', content:d.content||'', words:d.words||0, rev:0 });
+      dirtyChapters.add(id); restored++;
+    });
+  }catch(e){}
+  if(restored) toast('↺ Хадгалагдаж амжаагүй '+restored+' бүлгийн ноорог сэргээгдлээ');
+  if(parked) toast('⚠ '+parked+' бүлгийн офлайн ноорог шинэ хувилбартай зөрчилдсөн тул "Хувилбарууд"-д хадгалагдлаа');
+  if(restored) {
+    // Show the restored text BEFORE saving: saveToLibrary() reads the open chapter back from
+    // the editor, which would otherwise still hold the pre-draft text and overwrite the draft.
+    if(chapters[currentChapter]) loadChapter(currentChapter, true);
+    markUnsaved(); saveToLibrary();
+  }
+}
+
+// Called whenever a book has been (re)loaded into the editor.
+function afterBookLoaded(){
+  dirtyChapters.clear();
+  applyLocalDrafts();
+  renderChapters();
+  if(window.NBookCurrentBookId){
+    try{ history.replaceState(null, '', 'editor?book='+encodeURIComponent(window.NBookCurrentBookId)); }catch(e){}
+  }
+}
+
+// Writes the whole in-memory chapter list to the cloud (explicit restore of a version/backup):
+// overwrites existing chapters, creates missing ones, removes chapters not in the list.
+async function persistAllChapters(){
+  const uidv = window.NBookUser.uid, bookId = window.NBookCurrentBookId;
+  markSaving();
+  if(syncInFlight) await syncInFlight;
+  const existing = await window.NBookStore.listChapters(uidv, bookId);
+  for(let i=0;i<chapters.length;i++){
+    chapters[i].rev = await window.NBookStore.saveChapter(uidv, bookId, chapters[i], i, { force:true });
+    dirtyChapters.delete(chapters[i].id); clearDraft(chapters[i].id);
+  }
+  const keep = new Set(chapters.map(c=>c.id));
+  for(const e of existing){ if(!keep.has(e.id)) await window.NBookStore.deleteChapterDoc(uidv, bookId, e.id); }
+  await window.NBookStore.saveBookMeta(uidv, bookId, {
+    title: bookSettings.title, author: bookSettings.author, genre: bookSettings.genre,
+    goal: bookSettings.goal, description: bookSettings.description,
+    totalWords: chapters.reduce((s,c)=>s+(c.words||0),0), chapterCount: chapters.length
+  });
+  markSaved();
+}
+
+window.addEventListener('online', ()=>{ saveToLibrary(); });
+window.addEventListener('offline', ()=>{ markOffline(); });
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState==='hidden') saveCurrentChapter(); // flush to local draft
+  else pullRemoteChanges();
+});
+window.addEventListener('pagehide', ()=>{ try{ saveCurrentChapter(); }catch(e){} });
 
 async function newBook(){
   if(!confirm('Шинэ ном эхлэх үү? Одоогийн ном хадгалагдана.')) return;
@@ -2147,7 +2353,7 @@ async function newBook(){
       {id:uid(), title:'Нэгдүгээр бүлэг', content:'', words:0},
       {id:uid(), title:'Хоёрдугаар бүлэг', content:'', words:0}
     ];
-    for(let i=0;i<defaults.length;i++) await window.NBookStore.saveChapter(window.NBookUser.uid, newId, defaults[i], i);
+    for(let i=0;i<defaults.length;i++) defaults[i].rev = await window.NBookStore.saveChapter(window.NBookUser.uid, newId, defaults[i], i);
     await window.NBookStore.saveBookMeta(window.NBookUser.uid, newId, {totalWords:0, chapterCount:defaults.length});
     window.NBookCurrentBookId = newId;
     localStorage.setItem('nbook_current_book_'+window.NBookUser.uid, newId);
@@ -2156,7 +2362,7 @@ async function newBook(){
     coverState = { bg:'#1e3a5f', bg2:'#2563eb', icon:'📖', font:'serif' };
     pageSetup = Object.assign({}, DEFAULT_PAGE_SETUP);
     renderChapters(); loadChapter(0, true);
-    markSaved();
+    markSaved(); afterBookLoaded();
     const t=document.querySelector('.ed-book-title');
     if(t) t.innerHTML='N<span style="color:#60a5fa;font-style:italic">Book</span> — Шинэ ном';
     toast('✦ Шинэ ном эхэллээ!');
@@ -2254,7 +2460,7 @@ function insertAiTextToEditor(text){
     !l.startsWith('🔍')
   ).join('\n').trim();
   // Convert newlines to <p> tags
-  const html = clean.split(/\n\n+/).map(p => '<p>' + p.replace(/\n/g, '<br>') + '</p>').join('');
+  const html = clean.split(/\n\n+/).map(p => '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>').join('');
   // Insert at cursor or append
   document.execCommand('insertHTML', false, html);
   updateStats();
@@ -2374,10 +2580,10 @@ function renderNotes(){
   list.innerHTML = items.map((n,i)=>(
     '<div class="note-card">'
     +'<div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:6px">'
-    +'<div style="font-weight:600;font-size:14px;color:var(--ink)">'+(n.name||'Нэргүй')+'</div>'
+    +'<div style="font-weight:600;font-size:14px;color:var(--ink)">'+esc(n.name||'Нэргүй')+'</div>'
     +'<button onclick="deleteNote('+i+')" style="background:none;border:none;color:var(--ink-40);cursor:pointer;font-size:12px">✕</button>'
     +'</div>'
-    +(n.detail ? '<div style="font-size:12px;color:var(--ink-60);line-height:1.5;white-space:pre-wrap">'+n.detail+'</div>' : '')
+    +(n.detail ? '<div style="font-size:12px;color:var(--ink-60);line-height:1.5;white-space:pre-wrap">'+esc(n.detail)+'</div>' : '')
     +'</div>'
   )).join('');
 }
@@ -2417,7 +2623,8 @@ function doGlobalSearch(){
 
   const matches = [];
   chapters.forEach((ch, idx)=>{
-    const text = (ch.content || '').replace(/<[^>]*>/g,' ');
+    const _d = new DOMParser().parseFromString(safeHtml(ch.content || ''), 'text/html');
+    const text = (_d.body.textContent || '');
     const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'), 'gi');
     let m;
     while((m = re.exec(text)) !== null){
@@ -2434,11 +2641,11 @@ function doGlobalSearch(){
     return;
   }
 
-  results.innerHTML = '<div style="padding:10px 14px;font-size:12px;color:var(--blue);font-weight:600">'+matches.length+' илэрц '+chapters.filter(c=>(c.content||'').toLowerCase().includes(q.toLowerCase())).length+' бүлэгт олдлоо</div>'
+  results.innerHTML = '<div style="padding:10px 14px;font-size:12px;color:var(--blue);font-weight:600">'+matches.length+' илэрц '+new Set(matches.map(m=>m.chapterIdx)).size+' бүлэгт олдлоо</div>'
     + matches.map((m,i)=>{
-      const highlighted = m.snippet.replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'), x=>'<mark style="background:#fef08a;padding:1px 3px;border-radius:2px">'+x+'</mark>');
+      const highlighted = esc(m.snippet).replace(new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'), x=>'<mark style="background:#fef08a;padding:1px 3px;border-radius:2px">'+x+'</mark>');
       return '<div class="gs-result" onclick="loadChapter('+m.chapterIdx+');closeM(\'m-global-search\')">'
-        +'<div style="font-size:11px;color:var(--blue);font-weight:600;margin-bottom:4px">БҮЛЭГ '+(m.chapterIdx+1)+': '+(m.chapterTitle||'Нэргүй')+'</div>'
+        +'<div style="font-size:11px;color:var(--blue);font-weight:600;margin-bottom:4px">БҮЛЭГ '+(m.chapterIdx+1)+': '+esc(m.chapterTitle||'Нэргүй')+'</div>'
         +'<div style="font-size:13px;color:var(--ink-80);line-height:1.5">...'+highlighted+'...</div>'
         +'</div>';
     }).join('');
@@ -2525,20 +2732,34 @@ function injectPomoMini(){
 }
 
 // ── 4. VERSION HISTORY / SNAPSHOTS ──
-function saveSnapshot(){
+function readSnapshots(key){ try{ return JSON.parse(localStorage.getItem(key)||'[]'); }catch(e){ return []; } }
+// Adds a version; if the device storage is full, drops the oldest versions until it fits.
+function pushSnapshot(entry){
+  const list = readSnapshots(snapKey());
+  list.unshift(entry);
+  while(list.length > 20) list.pop();
+  while(list.length){
+    try{ localStorage.setItem(snapKey(), JSON.stringify(list)); return true; }
+    catch(e){ if(list.length===1) break; list.pop(); }
+  }
+  return false;
+}
+function snapshotSignature(){ return chapters.map(c=>c.id+':'+(c.title||'')+':'+(c.content||'').length+':'+(c.words||0)).join('|'); }
+let lastSnapSignature = '';
+function saveSnapshot(opts){
+  opts = opts || {};
   if(typeof saveCurrentChapter==='function') saveCurrentChapter();
-  const snapshots = JSON.parse(localStorage.getItem(snapKey()) || '[]');
-  snapshots.unshift({
+  const ok = pushSnapshot({
     timestamp: new Date().toISOString(),
     title: bookSettings?.title || 'Ном',
-    chapters: JSON.parse(JSON.stringify(chapters)),
-    totalWords: chapters.reduce((s,c)=>s+c.words, 0)
+    label: opts.label || (opts.auto ? 'Автомат хувилбар' : ''),
+    chapters: chapters.map(c=>({ id:c.id, title:c.title||'', content:c.content||'', words:c.words||0 })),
+    totalWords: chapters.reduce((s,c)=>s+(c.words||0), 0)
   });
-  // Keep only last 20 snapshots
-  while(snapshots.length > 20) snapshots.pop();
-  localStorage.setItem(snapKey(), JSON.stringify(snapshots));
-  toast('📸 Хувилбар хадгалагдлаа');
+  lastSnapSignature = snapshotSignature();
+  if(!opts.silent && !opts.auto) toast(ok ? '📸 Хувилбар энэ төхөөрөмж дээр хадгалагдлаа' : '⚠ Төхөөрөмжийн санах ой дүүрсэн тул хувилбар хадгалагдсангүй. "Backup татах"-ыг ашиглана уу.');
   renderSnapshots();
+  return ok;
 }
 
 function openHistory(){
@@ -2549,46 +2770,53 @@ function openHistory(){
 function renderSnapshots(){
   const list = document.getElementById('snap-list');
   if(!list) return;
-  const snapshots = JSON.parse(localStorage.getItem(snapKey()) || '[]');
-  if(snapshots.length === 0){
-    list.innerHTML = '<div style="padding:30px;text-align:center;color:var(--ink-40);font-size:13px">Хувилбар хадгалаагүй байна.<br>"Хувилбар хадгалах" товч дар.</div>';
+  const mine = readSnapshots(snapKey());
+  const legacy = readSnapshots(legacySnapKey());
+  if(mine.length === 0 && legacy.length === 0){
+    list.innerHTML = '<div style="padding:30px;text-align:center;color:var(--ink-40);font-size:13px">Энэ номд хувилбар хадгалаагүй байна.<br>"Хувилбар хадгалах" товч дарна уу. Хувилбарууд энэ төхөөрөмж дээр хадгалагдана.</div>';
     return;
   }
-  list.innerHTML = snapshots.map((s,i)=>{
+  const row = (s, i, kind)=>{
     const d = new Date(s.timestamp);
     const dateStr = d.toLocaleDateString('mn-MN') + ' ' + d.toLocaleTimeString('mn-MN', {hour:'2-digit',minute:'2-digit'});
     return '<div class="snap-item">'
       +'<div style="flex:1">'
-      +'<div style="font-weight:600;font-size:13px;color:var(--ink)">'+s.title+'</div>'
-      +'<div style="font-size:11px;color:var(--ink-40);margin-top:2px">'+dateStr+' · '+s.totalWords+' үг · '+s.chapters.length+' бүлэг</div>'
+      +'<div style="font-weight:600;font-size:13px;color:var(--ink)">'+esc(s.title)+(s.label?' <span style="font-weight:400;color:var(--ink-40)">· '+esc(s.label)+'</span>':'')+'</div>'
+      +'<div style="font-size:11px;color:var(--ink-40);margin-top:2px">'+dateStr+' · '+(s.totalWords||0)+' үг · '+((s.chapters||[]).length)+' бүлэг</div>'
       +'</div>'
       +'<div style="display:flex;gap:6px">'
-      +'<button onclick="restoreSnapshot('+i+')" style="padding:5px 10px;background:var(--blue);border:none;color:#fff;border-radius:5px;font-size:11px;cursor:pointer">Сэргээх</button>'
-      +'<button onclick="deleteSnapshot('+i+')" style="padding:5px 8px;background:transparent;border:1px solid var(--border);color:var(--ink-40);border-radius:5px;font-size:11px;cursor:pointer">✕</button>'
+      +'<button onclick="restoreSnapshot('+i+',\''+kind+'\')" style="padding:5px 10px;background:var(--blue);border:none;color:#fff;border-radius:5px;font-size:11px;cursor:pointer">Сэргээх</button>'
+      +'<button onclick="deleteSnapshot('+i+',\''+kind+'\')" aria-label="Устгах" style="padding:5px 8px;background:transparent;border:1px solid var(--border);color:var(--ink-40);border-radius:5px;font-size:11px;cursor:pointer">✕</button>'
       +'</div>'
       +'</div>';
-  }).join('');
+  };
+  list.innerHTML = mine.map((s,i)=>row(s,i,'book')).join('')
+    + (legacy.length ? '<div style="padding:12px 4px 6px;font-size:11px;color:var(--ink-40)">Хуучин хувилбарууд (аль номынх болох нь тэмдэглэгдээгүй — сэргээхдээ анхаарна уу)</div>' + legacy.map((s,i)=>row(s,i,'legacy')).join('') : '');
 }
 
-function restoreSnapshot(i){
-  if(!confirm('Энэ хувилбар руу буцах уу? Одоогийн ажил автоматаар хадгалагдана.')) return;
-  saveSnapshot(); // back up current first
-  const snapshots = JSON.parse(localStorage.getItem(snapKey()) || '[]');
-  const s = snapshots[i];
-  if(!s) return;
-  chapters = s.chapters;
+async function restoreSnapshot(i, kind){
+  const key = kind==='legacy' ? legacySnapKey() : snapKey();
+  const s = readSnapshots(key)[i];
+  if(!s || !Array.isArray(s.chapters) || !s.chapters.length) return;
+  if(!navigator.onLine){ toast('Хувилбар сэргээхэд интернет холболт хэрэгтэй'); return; }
+  const warn = kind==='legacy' ? '\n\nАнхаар: энэ хуучин хувилбар өөр номынх байж магадгүй.' : '';
+  if(!confirm('"'+(s.title||'Ном')+'" ('+new Date(s.timestamp).toLocaleString('mn-MN')+') хувилбарыг сэргээх үү?\nОдоогийн байдал эхлээд шинэ хувилбар болж хадгалагдана.'+warn)) return;
+  saveSnapshot({ silent:true, label:'Сэргээхийн өмнөх байдал' });
+  chapters = s.chapters.map(c=>({ id: (typeof c.id==='string' && /^[\w-]{1,128}$/.test(c.id)) ? c.id : uid(), title:String(c.title||''), content:String(c.content||''), words:Number(c.words)||0 }));
   currentChapter = 0;
   renderChapters();
   loadChapter(0, true);
   closeM('m-history');
-  toast('✓ Хувилбар сэргээгдлээ');
+  try{ await persistAllChapters(); toast('✓ Хувилбар сэргээгдэж, хадгалагдлаа'); }
+  catch(err){ markSaveError(err); }
 }
 
-function deleteSnapshot(i){
-  if(!confirm('Устгах уу?')) return;
-  const snapshots = JSON.parse(localStorage.getItem(snapKey()) || '[]');
+function deleteSnapshot(i, kind){
+  if(!confirm('Энэ хувилбарыг устгах уу?')) return;
+  const key = kind==='legacy' ? legacySnapKey() : snapKey();
+  const snapshots = readSnapshots(key);
   snapshots.splice(i,1);
-  localStorage.setItem(snapKey(), JSON.stringify(snapshots));
+  localStorage.setItem(key, JSON.stringify(snapshots));
   renderSnapshots();
 }
 
@@ -2623,14 +2851,21 @@ function restoreBackup(){
     reader.onload = (ev)=>{
       try{
         const data = JSON.parse(ev.target.result);
-        if(!confirm('"'+(data.bookSettings?.title||'Ном')+'" backup-аас сэргээх үү? Одоогийн ажил солигдоно.')) return;
-        if(data.chapters) chapters = data.chapters;
-        if(data.bookSettings) bookSettings = data.bookSettings;
-        if(data.notes) { notes = data.notes; saveNotes(); }
+        if(!data || !Array.isArray(data.chapters) || !data.chapters.length){ toast('Энэ файл NBook backup биш байна'); return; }
+        if(!navigator.onLine){ toast('Backup сэргээхэд интернет холболт хэрэгтэй'); return; }
+        if(!confirm('"'+String(data.bookSettings?.title||'Ном')+'" backup-аар ОДООГИЙН номыг солих уу?\nОдоогийн байдал эхлээд хувилбар болж хадгалагдана.')) return;
+        saveSnapshot({ silent:true, label:'Backup сэргээхийн өмнөх байдал' });
+        chapters = data.chapters.filter(c=>c && typeof c==='object').map(c=>({
+          id: (typeof c.id==='string' && /^[\w-]{1,128}$/.test(c.id)) ? c.id : uid(),
+          title: String(c.title||'Бүлэг').slice(0,300), content: String(c.content||''), words: Number(c.words)||0 }));
+        const bs = data.bookSettings || {};
+        bookSettings = { title:String(bs.title||bookSettings.title||'Миний ном').slice(0,300), author:String(bs.author||bookSettings.author||''),
+          genre:String(bs.genre||bookSettings.genre||''), goal:Number(bs.goal)||bookSettings.goal||500, description:String(bs.description||'') };
+        if(data.notes && typeof data.notes==='object') { notes = data.notes; saveNotes(); }
         currentChapter = 0;
         renderChapters();
         loadChapter(0, true);
-        toast('✓ Backup сэргээгдлээ');
+        persistAllChapters().then(()=>toast('✓ Backup сэргээгдэж, хадгалагдлаа')).catch(markSaveError);
       }catch(err){
         toast('Файлыг уншихад алдаа гарлаа');
       }
@@ -2813,9 +3048,9 @@ function openProgress(){
 function openReadingMode(){
   if(typeof saveCurrentChapter==='function') saveCurrentChapter();
   const title = bookSettings?.title || 'Миний ном';
-  let html = '<div style="text-align:center;margin-bottom:50px"><div style="font-family:var(--serif);font-size:34px;color:var(--ink)">'+title+'</div><div style="color:var(--ink-40);margin-top:8px">'+(bookSettings?.author||'')+'</div></div>';
+  let html = '<div style="text-align:center;margin-bottom:50px"><div style="font-family:var(--serif);font-size:34px;color:var(--ink)">'+esc(title)+'</div><div style="color:var(--ink-40);margin-top:8px">'+esc(bookSettings?.author||'')+'</div></div>';
   chapters.forEach((ch,i)=>{
-    html += '<div style="margin-bottom:50px"><h2 style="font-family:var(--serif);font-size:24px;color:var(--ink);margin-bottom:20px">'+(i+1)+'. '+(ch.title||'Бүлэг')+'</h2><div style="font-family:var(--body-font);font-size:18px;line-height:1.9;color:var(--ink-80)">'+(ch.content||'<p style="color:var(--ink-40)">Хоосон бүлэг</p>')+'</div></div>';
+    html += '<div style="margin-bottom:50px"><h2 style="font-family:var(--serif);font-size:24px;color:var(--ink);margin-bottom:20px">'+(i+1)+'. '+esc(ch.title||'Бүлэг')+'</h2><div style="font-family:var(--body-font);font-size:18px;line-height:1.9;color:var(--ink-80)">'+(ch.content?safeHtml(ch.content):'<p style="color:var(--ink-40)">Хоосон бүлэг</p>')+'</div></div>';
   });
   document.getElementById('reading-content').innerHTML = html;
   openM('m-reading');
@@ -2965,8 +3200,9 @@ openEditor = function(){
     // Auto-snapshot every 5 min
     if(!window._autoSnapInterval){
       window._autoSnapInterval = setInterval(()=>{
-        const total = chapters.reduce((s,c)=>s+c.words, 0);
-        if(total > 0 && typeof saveSnapshot==='function') saveSnapshot();
+        if(typeof saveCurrentChapter==='function') saveCurrentChapter();
+        const total = chapters.reduce((s,c)=>s+(c.words||0), 0);
+        if(total > 0 && snapshotSignature() !== lastSnapSignature) saveSnapshot({ auto:true });
       }, 5*60*1000);
     }
   }, 100);
@@ -3088,15 +3324,15 @@ async function bootWithUser(user){
         ];
         const meta = { title:t.title, author:'Зохиолч нэр', genre:t.genre||'Роман', goal:500, description:t.desc||'' };
         const bookId = await store.createBook(user.uid, meta);
-        for(let i=0;i<tplChapters.length;i++) await store.saveChapter(user.uid, bookId, tplChapters[i], i);
+        for(let i=0;i<tplChapters.length;i++) tplChapters[i].rev = await store.saveChapter(user.uid, bookId, tplChapters[i], i);
         await store.saveBookMeta(user.uid, bookId, { totalWords: tplChapters.reduce((s,c)=>s+c.words,0), chapterCount: tplChapters.length });
         window.NBookCurrentBookId = bookId;
         localStorage.setItem('nbook_current_book_'+user.uid, bookId);
         chapters = tplChapters; currentChapter = 0; bookSettings = meta;
         coverState = { bg:'#1e3a5f', bg2:'#2563eb', icon:'📖', font:'serif' };
         pageSetup = Object.assign({}, DEFAULT_PAGE_SETUP);
-        renderChapters(); loadChapter(0, true); markSaved();
-        toast('✦ "' + t.title + '" template ашигласан!');
+        renderChapters(); loadChapter(0, true); markSaved(); afterBookLoaded();
+        toast('✦ "' + t.title + '" загвараар ном үүслээ');
         openEditor();
         return;
       }
@@ -3106,14 +3342,18 @@ async function bootWithUser(user){
     // or — for a brand-new account — create a starter book so the editor isn't empty.
     const store2 = store;
     let books = await store2.listBooks(user.uid);
+    // ?book=<id> (shareable/bookmarkable link from "Миний номнууд") wins over the remembered book.
+    const urlBookId = new URLSearchParams(location.search).get('book');
     const rememberedId = localStorage.getItem('nbook_current_book_'+user.uid);
-    let book = rememberedId ? books.find(b=>b.id===rememberedId) : null;
+    let book = urlBookId ? books.find(b=>b.id===urlBookId) : null;
+    if(urlBookId && !book) toast('⚠ Холбоосон дахь ном олдсонгүй — сүүлд нээсэн номыг нээлээ');
+    if(!book && rememberedId) book = books.find(b=>b.id===rememberedId) || null;
     if(!book && books.length>0) book = books[0];
     if(!book){
       const meta = {title:'Миний ном', author:'Зохиолч нэр', genre:'Роман', goal:500, description:''};
       const defaults = defaultChapterSet();
       const newId = await store2.createBook(user.uid, meta);
-      for(let i=0;i<defaults.length;i++) await store2.saveChapter(user.uid, newId, defaults[i], i);
+      for(let i=0;i<defaults.length;i++) defaults[i].rev = await store2.saveChapter(user.uid, newId, defaults[i], i);
       await store2.saveBookMeta(user.uid, newId, { totalWords:0, chapterCount:defaults.length });
       book = { id:newId, ...meta, totalWords:0, chapterCount:defaults.length };
     }
@@ -3126,22 +3366,35 @@ async function bootWithUser(user){
     let loadedChapters = await store2.listChapters(user.uid, book.id);
     if(loadedChapters.length===0){
       loadedChapters = defaultChapterSet();
-      for(let i=0;i<loadedChapters.length;i++) await store2.saveChapter(user.uid, book.id, loadedChapters[i], i);
+      for(let i=0;i<loadedChapters.length;i++) loadedChapters[i].rev = await store2.saveChapter(user.uid, book.id, loadedChapters[i], i);
     }
     chapters = loadedChapters;
     currentChapter = 0;
-    renderChapters(); loadChapter(0, true); markSaved();
+    renderChapters(); loadChapter(0, true); markSaved(); afterBookLoaded();
     const ttl = document.querySelector('.ed-book-title');
-    if(ttl) ttl.innerHTML = 'N<span style="color:#60a5fa;font-style:italic">Book</span> — ' + (book.title||'Миний ном');
+    if(ttl) ttl.innerHTML = 'N<span style="color:#60a5fa;font-style:italic">Book</span> — ' + esc(book.title||'Миний ном');
     openEditor();
   }catch(err){
     console.error('NBook: cloud boot failed —', err);
-    toast('⚠ Ном ачаалахад алдаа гарлаа: ' + (window.NBookAuth?window.NBookAuth.mapError(err.code, err):err.message));
-    // Fail open into a local-only session rather than leaving the user stuck on the loading screen.
-    chapters = defaultChapterSet(); currentChapter = 0;
-    renderChapters(); loadChapter(0, true); markSaved();
-    openEditor();
+    // Never open an editor that looks saved but isn't connected to the book (that used to
+    // happen here and silently lost everything typed). Explain and offer a retry instead.
+    showBootError(isOfflineError(err)
+      ? 'Интернет холболт алга байна. Холболт сэргэхэд автоматаар дахин ачаална.'
+      : (window.NBookAuth ? window.NBookAuth.mapError(err.code, err) : 'Ном ачаалахад алдаа гарлаа.'));
   }
+}
+
+function showBootError(msg){
+  const gate = document.getElementById('authGate');
+  if(!gate) { toast('⚠ '+msg); return; }
+  gate.innerHTML = '<div role="alert" style="max-width:420px;text-align:center;padding:24px">'
+    +'<div style="font-size:18px;font-weight:600;margin-bottom:8px">Номыг ачаалж чадсангүй</div>'
+    +'<div style="font-size:14px;color:var(--ink-60);margin-bottom:18px">'+esc(msg)+'</div>'
+    +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
+    +'<button type="button" onclick="location.reload()" style="padding:10px 18px;border-radius:8px;border:none;background:var(--blue);color:#fff;cursor:pointer;font-size:14px">Дахин оролдох</button>'
+    +'<a href="books" style="padding:10px 18px;border-radius:8px;border:1px solid var(--border);color:var(--ink);text-decoration:none;font-size:14px">Миний номнууд</a>'
+    +'</div></div>';
+  window.addEventListener('online', ()=>location.reload(), { once:true });
 }
 
 document.addEventListener('DOMContentLoaded', ()=>{
@@ -3152,7 +3405,8 @@ document.addEventListener('DOMContentLoaded', ()=>{
   }
   window.NBookAuth.onAuthChange(user=>{
     if(!user){
-      window.location.href = 'index.html?auth=required';
+      const next = 'editor' + location.search;
+      window.location.href = 'index?auth=required&next=' + encodeURIComponent(next);
       return;
     }
     bootWithUser(user);

@@ -9,7 +9,9 @@ import {
   onAuthStateChanged,
   updateProfile,
   GoogleAuthProvider,
-  signInWithPopup
+  signInWithPopup,
+  sendPasswordResetEmail,
+  sendEmailVerification
 } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js';
 
 // Firebase Auth error codes → Mongolian, user-facing messages.
@@ -18,6 +20,7 @@ const ERROR_MAP = {
   'auth/invalid-email': 'Имэйл хаягийн формат буруу байна.',
   'auth/weak-password': 'Нууц үг хэтэрхий богино байна (хамгийн багадаа 6 тэмдэгт).',
   'auth/missing-password': 'Нууц үгээ оруулна уу.',
+  'auth/missing-email': 'Имэйл хаягаа оруулна уу.',
   'auth/wrong-password': 'Нууц үг буруу байна.',
   'auth/invalid-credential': 'Имэйл эсвэл нууц үг буруу байна.',
   'auth/user-not-found': 'Ийм имэйлээр бүртгэлтэй хэрэглэгч олдсонгүй.',
@@ -60,7 +63,23 @@ async function signUp(name, email, password) {
     try { await updateProfile(cred.user, { displayName: name }); }
     catch (err) { console.warn('NBook: displayName update skipped —', err); }
   }
+  // Verification mail (free Firebase feature). Non-blocking: writing works without it; the
+  // paid AI/3D tools require a verified address (see api/_lib/auth.js).
+  sendVerification().catch((err) => console.warn('NBook: verification email not sent —', err && err.code));
   return cred.user;
+}
+
+async function sendVerification() {
+  const u = auth.currentUser;
+  if (!u || u.emailVerified) return false;
+  auth.languageCode = 'mn';
+  await sendEmailVerification(u);
+  return true;
+}
+
+async function resetPassword(email) {
+  auth.languageCode = 'mn';
+  await sendPasswordResetEmail(auth, email);
 }
 
 async function logIn(email, password) {
@@ -98,6 +117,6 @@ async function getIdToken(forceRefresh) {
   return u ? u.getIdToken(!!forceRefresh) : null;
 }
 
-const api = { signUp, logIn, logOut, signInWithGoogle, onAuthChange, getCurrentUser, getIdToken, mapError };
+const api = { signUp, logIn, logOut, signInWithGoogle, onAuthChange, getCurrentUser, getIdToken, sendVerification, resetPassword, mapError };
 window.NBookAuth = api;
 export default api;
