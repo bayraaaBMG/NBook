@@ -72,5 +72,11 @@
     return data.text;
   }
 
-  window.NBookAI = { complete, generateOutline, draftChapter, rewrite, summarize, continueWriting, suggestTitles, chat, AIError };
+  // Resolves 'ready' | 'not_configured' | 'signed_out' | 'error'. Costs nothing server-side.
+  async function status() {
+    try { await complete('status', {}); return 'ready'; }
+    catch (e) { return e.notConfigured ? 'not_configured' : (e.unauthenticated ? 'signed_out' : 'error'); }
+  }
+
+  window.NBookAI = { status, complete, generateOutline, draftChapter, rewrite, summarize, continueWriting, suggestTitles, chat, AIError };
 })();

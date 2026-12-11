@@ -102,6 +102,8 @@ module.exports = async function handler(req, res) {
     if (!apiKey) throw new HttpError(503, 'not_configured', 'AI үйлчилгээ одоогоор тохируулагдаагүй байна.');
 
     const { action, input } = requireJsonBody(req);
+    // Free availability probe for the editor's status label: no quota, no upstream call.
+    if (action === 'status') return res.status(200).json({ ok: true, configured: true });
     if (typeof action !== 'string' || !Object.prototype.hasOwnProperty.call(MAX_TOKENS, action)) {
       throw new HttpError(400, 'invalid_action');
     }

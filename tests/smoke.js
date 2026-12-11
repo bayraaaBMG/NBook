@@ -18,13 +18,18 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
   ok(h.get('x-frame-options') === 'DENY', 'X-Frame-Options: DENY');
   ok(h.get('x-content-type-options') === 'nosniff', 'X-Content-Type-Options: nosniff');
   ok(h.get('referrer-policy') === 'strict-origin-when-cross-origin', 'Referrer-Policy');
-  ok(/object-src 'none'/.test(h.get('content-security-policy-report-only') || ''), 'CSP (report-only) present');
+  ok(/frame-ancestors 'none'/.test(h.get('content-security-policy') || ''), 'CSP enforced');
   ok(/max-age=0/.test(h.get('cache-control') || ''), 'HTML revalidated on every load: ' + h.get('cache-control'));
 
   const san = await fetch(BASE + '/js/sanitize.js');
   ok(san.status === 200 && /NBookSanitize/.test(await san.text()), 'js/sanitize.js deployed');
   const ed = await (await fetch(BASE + '/editor')).text();
   ok(/SYNC ENGINE/.test(ed) && /js\/sanitize\.js/.test(ed), 'editor is the current build');
+  ok(/js\/demo-store\.js/.test(ed) && /NBOOK_DEMO/.test(ed), 'editor has demo mode');
+  const demo = await fetch(BASE + '/js/demo-store.js');
+  ok(demo.status === 200 && /NBookDemoStore/.test(await demo.text()), 'js/demo-store.js deployed');
+  const home = await (await fetch(BASE + '/')).text();
+  ok(/editor\?demo=1/.test(home) && !/3 сар үнэгүй|AI санал/.test(home), 'landing links the demo and has no fake promises');
 
   for (const [method, p, body] of [['POST', '/api/ai/complete', { action: 'chat', input: { prompt: 'x' } }], ['POST', '/api/tripo/generate', { mode: 'text', prompt: 'x' }], ['GET', '/api/tripo/status?taskId=abc']]) {
     const res = await fetch(BASE + p, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });

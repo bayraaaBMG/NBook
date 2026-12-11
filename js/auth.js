@@ -29,20 +29,20 @@ const ERROR_MAP = {
   'auth/network-request-failed': 'Сүлжээний алдаа гарлаа. Интернет холболтоо шалгаад дахин оролдоно уу.',
   'auth/requires-recent-login': 'Энэ үйлдлийг хийхийн тулд дахин нэвтэрнэ үү.',
   'auth/popup-closed-by-user': 'Google цонхыг хаасан байна. Дахин оролдоно уу.',
-  'auth/popup-blocked': 'Browser popup цонхыг блоклолоо. Popup зөвшөөрөөд дахин оролдоно уу.',
+  'auth/popup-blocked': 'Хөтөч Google-ийн цонхыг хаачихлаа. Энэ сайтад цонх нээхийг зөвшөөрөөд дахин дарна уу.',
   'auth/cancelled-popup-request': 'Өмнөх нэвтрэлтийн цонх хараахан хаагдаагүй байна. Дахин оролдоно уу.',
   'auth/account-exists-with-different-credential': 'Энэ имэйл өөр аргаар (имэйл/нууц үг) аль хэдийн бүртгэлтэй байна.',
-  'auth/unauthorized-domain': 'Энэ домэйноос Google-ээр нэвтрэх зөвшөөрөгдөөгүй байна. Firebase Console → Authentication → Settings → Authorized domains шалгана уу.',
-  'auth/operation-not-allowed': 'Google-ээр нэвтрэх идэвхжээгүй байна. Firebase Console-с Google provider-ийг Enable хийнэ үү.',
-  'auth/operation-not-supported-in-this-environment': 'Энэ browser орчинд Google нэвтрэлт дэмжигдэхгүй байна. Өөр browser-оор оролдоно уу.',
-  'auth/web-storage-unsupported': 'Танай browser cookie/storage-ыг блоклож байна. Тохиргоогоо шалгаад дахин оролдоно уу.',
-  'auth/invalid-api-key': 'Firebase тохиргооны алдаа. Админтай холбогдоно уу.',
-  'auth/app-deleted': 'Firebase тохиргооны алдаа. Админтай холбогдоно уу.',
+  'auth/unauthorized-domain': 'Энэ хаягаас Google-ээр нэвтрэх боломжгүй байна. Имэйл, нууц үгээр нэвтэрнэ үү.',
+  'auth/operation-not-allowed': 'Google-ээр нэвтрэх түр ажиллахгүй байна. Имэйл, нууц үгээр нэвтэрнэ үү.',
+  'auth/operation-not-supported-in-this-environment': 'Энэ хөтөчид Google нэвтрэлт ажиллахгүй. Chrome эсвэл Safari-д нээж оролдоно уу.',
+  'auth/web-storage-unsupported': 'Хөтөч тань cookie-г хориглосон байна. Тохиргоогоо шалгаад дахин оролдоно уу.',
+  'auth/invalid-api-key': 'Үйлчилгээний тохиргооны алдаа гарлаа. Дараа дахин оролдоно уу.',
+  'auth/app-deleted': 'Үйлчилгээний тохиргооны алдаа гарлаа. Дараа дахин оролдоно уу.',
   'auth/user-token-expired': 'Нэвтрэлтийн хугацаа дууссан байна. Дахин нэвтэрнэ үү.',
   'auth/timeout': 'Хугацаа хэтэрлээ. Дахин оролдоно уу.',
-  'auth/internal-error': 'Google-той холбогдоход дотоод алдаа гарлаа. Дахин оролдоно уу — үргэлжлүүл алдаа гарвал админд мэдэгдэнэ үү.',
+  'auth/internal-error': 'Google-тэй холбогдоход алдаа гарлаа. Дахин оролдоно уу.',
   'permission-denied': 'Энэ үйлдлийг хийх эрхгүй байна.',
-  'unavailable': 'Firestore-той холбогдож чадсангүй. Интернет холболтоо шалгана уу.',
+  'unavailable': 'Сервертэй холбогдож чадсангүй. Интернэт холболтоо шалгана уу.',
 };
 
 function mapError(code, err) {
@@ -95,6 +95,14 @@ async function logOut() {
 // in editor.html only ever looks at user.uid/user.email/user.displayName, which Firebase
 // populates the same way regardless of which provider signed the user in — so a Google
 // user's book saves/loads through the exact same Firestore path as an email/password user.
+// Google blocks OAuth inside embedded app browsers (Facebook, Instagram, Messenger, TikTok,
+// LINE, KakaoTalk, generic Android WebView) with "disallowed_useragent". Detect them so the UI
+// can explain how to open the page in a real browser instead of showing a cryptic Google error.
+function isInAppBrowser(ua) {
+  ua = ua || (typeof navigator !== 'undefined' ? navigator.userAgent : '');
+  return /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|KAKAOTALK|TikTok|musical_ly|Snapchat|Twitter|; wv\)/i.test(ua);
+}
+
 async function signInWithGoogle() {
   const provider = new GoogleAuthProvider();
   const cred = await signInWithPopup(auth, provider);
@@ -117,6 +125,6 @@ async function getIdToken(forceRefresh) {
   return u ? u.getIdToken(!!forceRefresh) : null;
 }
 
-const api = { signUp, logIn, logOut, signInWithGoogle, onAuthChange, getCurrentUser, getIdToken, sendVerification, resetPassword, mapError };
+const api = { signUp, logIn, logOut, signInWithGoogle, isInAppBrowser, onAuthChange, getCurrentUser, getIdToken, sendVerification, resetPassword, mapError };
 window.NBookAuth = api;
 export default api;

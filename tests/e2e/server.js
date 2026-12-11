@@ -17,6 +17,10 @@ function headersFor(urlPath) {
     const re = new RegExp('^' + rule.source.replace(/\(\.\*\)/g, '(.*)') + '$');
     if (re.test(urlPath)) rule.headers.forEach((h) => { out[h.key] = h.value; });
   }
+  // Local runs talk to the Firebase emulators; allow exactly those hosts on top of the
+  // production policy (production itself never gets them).
+  const csp = out['Content-Security-Policy'];
+  if (csp) out['Content-Security-Policy'] = csp.replace('connect-src ', 'connect-src http://127.0.0.1:9099 http://127.0.0.1:8080 http://127.0.0.1:9199 ws://127.0.0.1:8080 ');
   return out;
 }
 
