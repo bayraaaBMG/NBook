@@ -5,7 +5,8 @@
   "scripts": {
     "test:api": "firebase emulators:exec --only auth,firestore --project demo-nbook \"node --test tests/api.test.js\"",
     "test:e2e": "firebase emulators:exec --only auth,firestore,storage --project demo-nbook \"npx playwright test\"",
-    "test": "npm run test:api && npm run test:e2e"
+    "test": "npm run test:api && npm run test:e2e",
+    "test:smoke": "node tests/smoke.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.70.0",
@@ -14,5 +15,8 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.57.0"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }

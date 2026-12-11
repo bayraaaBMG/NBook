@@ -1,0 +1,39 @@
+// NBook production smoke test — read-only, no sign-in, nothing billable.
+//   node tests/smoke.js [baseUrl]      (default https://nbook-topaz.vercel.app)
+// Checks: pages respond, security headers, the deployed JS is the current one, and the paid
+// API endpoints refuse unauthenticated calls without reaching any paid provider.
+const BASE = (process.argv[2] || 'https://nbook-topaz.vercel.app').replace(/\/$/, '');
+let failed = 0;
+const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) failed++; };
+
+(async () => {
+  for (const p of ['/', '/editor', '/books', '/library', '/visual-studio', '/privacy', '/terms']) {
+    const r = await fetch(BASE + p, { redirect: 'manual' });
+    ok(r.status === 200, `GET ${p} → ${r.status}`);
+  }
+  const r = await fetch(BASE + '/editor.html', { redirect: 'manual' });
+  ok(r.status === 308 && r.headers.get('location') === '/editor', `/editor.html → ${r.status} ${r.headers.get('location')}`);
+
+  const h = (await fetch(BASE + '/')).headers;
+  ok(h.get('x-frame-options') === 'DENY', 'X-Frame-Options: DENY');
+  ok(h.get('x-content-type-options') === 'nosniff', 'X-Content-Type-Options: nosniff');
+  ok(h.get('referrer-policy') === 'strict-origin-when-cross-origin', 'Referrer-Policy');
+  ok(/object-src 'none'/.test(h.get('content-security-policy-report-only') || ''), 'CSP (report-only) present');
+  ok(/max-age=0/.test(h.get('cache-control') || ''), 'HTML revalidated on every load: ' + h.get('cache-control'));
+
+  const san = await fetch(BASE + '/js/sanitize.js');
+  ok(san.status === 200 && /NBookSanitize/.test(await san.text()), 'js/sanitize.js deployed');
+  const ed = await (await fetch(BASE + '/editor')).text();
+  ok(/SYNC ENGINE/.test(ed) && /js\/sanitize\.js/.test(ed), 'editor is the current build');
+
+  for (const [method, p, body] of [['POST', '/api/ai/complete', { action: 'chat', input: { prompt: 'x' } }], ['POST', '/api/tripo/generate', { mode: 'text', prompt: 'x' }], ['GET', '/api/tripo/status?taskId=abc']]) {
+    const res = await fetch(BASE + p, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+    const j = await res.json().catch(() => ({}));
+    ok([401, 503].includes(res.status) && !/key|sk-|Anthropic|Tripo API/i.test(JSON.stringify(j)), `${method} ${p} without token → ${res.status} ${j.error || ''}`);
+  }
+  const opt = await fetch(BASE + '/api/ai/complete', { method: 'OPTIONS', headers: { Origin: 'https://evil.example', 'Access-Control-Request-Method': 'POST' } });
+  ok(!opt.headers.get('access-control-allow-origin'), 'no CORS allow-origin for foreign origins');
+
+  console.log(failed ? `\n${failed} check(s) FAILED` : '\nall checks passed');
+  process.exit(failed ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
