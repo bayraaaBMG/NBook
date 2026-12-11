@@ -4,7 +4,13 @@
 // never sees it, only calls this same-origin /api/ai/complete endpoint. Same pattern as
 // api/tripo/*.js: every action degrades to a clear "not_configured" response instead of
 // crashing or faking a result when the key isn't set.
+//
+// Access: Firebase ID token required (api/_lib/auth.js); per-user quota (api/_lib/quota.js).
 const Anthropic = require('@anthropic-ai/sdk');
+const { getAdmin } = require('../_lib/admin');
+const { requireUser } = require('../_lib/auth');
+const { HttpError, handleMethod, requireJsonBody, sendError } = require('../_lib/http');
+const { consume, refund, AI_UNITS } = require('../_lib/quota');
 
 const MODEL = 'claude-opus-5';
 
@@ -80,53 +86,60 @@ function stripJsonFence(text) {
   return fenced ? fenced[1].trim() : text.trim();
 }
 
+// The field each action actually needs content in — checked directly, since the assembled
+// prompt always has non-empty label text ("Текст:\n") even when the real field is blank.
+const REQUIRED_FIELD = { outline: 'idea', chapter_draft: 'chapterTitle', rewrite: 'text', summarize: 'text', continue: 'text', title: 'text', chat: 'prompt' };
+
+// Order matters: auth → configuration → input validation → quota → paid upstream call.
+// Nothing is counted against the user's quota until the request is known to be valid, and
+// an unauthenticated caller learns nothing beyond 401.
 module.exports = async function handler(req, res) {
-  if (req.method !== 'POST') {
-    res.status(405).json({ error: 'method_not_allowed' });
-    return;
-  }
-
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) {
-    res.status(503).json({ error: 'not_configured', message: 'ANTHROPIC_API_KEY тохируулагдаагүй байна. Vercel → Settings → Environment Variables-д нэмнэ үү.' });
-    return;
-  }
-
-  const { action, input } = req.body || {};
-  if (!action || !MAX_TOKENS[action]) {
-    res.status(400).json({ error: 'invalid_action' });
-    return;
-  }
-
-  // The field each action actually needs content in — checked directly, since the assembled
-  // prompt always has non-empty label text ("Текст:\n") even when the real field is blank.
-  const REQUIRED_FIELD = { outline: 'idea', chapter_draft: 'chapterTitle', rewrite: 'text', summarize: 'text', continue: 'text', title: 'text', chat: 'prompt' };
-  const requiredField = REQUIRED_FIELD[action];
-  if (requiredField && (!input || !input[requiredField] || !String(input[requiredField]).trim())) {
-    res.status(400).json({ error: 'empty_input' });
-    return;
-  }
-
-  const userPrompt = buildUserPrompt(action, input);
-  if (!userPrompt || !userPrompt.trim()) {
-    res.status(400).json({ error: 'empty_input' });
-    return;
-  }
-  if (userPrompt.length > 20000) {
-    res.status(400).json({ error: 'input_too_long', message: 'Оролт хэт урт байна.' });
-    return;
-  }
-
+  if (handleMethod(req, res, ['POST'])) return;
   try {
-    const client = new Anthropic({ apiKey });
-    const stream = client.messages.stream({
-      model: MODEL,
-      max_tokens: MAX_TOKENS[action],
-      output_config: { effort: 'medium' },
-      system: SYSTEM_BY_ACTION[action],
-      messages: [{ role: 'user', content: userPrompt }],
-    });
-    const message = await stream.finalMessage();
+    const user = await requireUser(req);
+
+    const apiKey = process.env.ANTHROPIC_API_KEY;
+    if (!apiKey) throw new HttpError(503, 'not_configured', 'AI үйлчилгээ одоогоор тохируулагдаагүй байна.');
+
+    const { action, input } = requireJsonBody(req);
+    if (typeof action !== 'string' || !Object.prototype.hasOwnProperty.call(MAX_TOKENS, action)) {
+      throw new HttpError(400, 'invalid_action');
+    }
+    if (input != null && (typeof input !== 'object' || Array.isArray(input))) {
+      throw new HttpError(400, 'invalid_body', 'Хүсэлтийн өгөгдөл буруу байна.');
+    }
+    const requiredField = REQUIRED_FIELD[action];
+    if (!input || typeof input[requiredField] !== 'string' || !input[requiredField].trim()) {
+      throw new HttpError(400, 'empty_input');
+    }
+    const userPrompt = buildUserPrompt(action, input);
+    if (userPrompt.length > 20000) throw new HttpError(400, 'input_too_long', 'Оролт хэт урт байна.');
+
+    const { db } = getAdmin();
+    const units = AI_UNITS[action] || 1;
+    await consume(db, user.uid, 'ai', units);
+
+    let message;
+    try {
+      const client = new Anthropic({ apiKey });
+      const stream = client.messages.stream({
+        model: MODEL,
+        max_tokens: MAX_TOKENS[action],
+        output_config: { effort: 'medium' },
+        system: SYSTEM_BY_ACTION[action],
+        messages: [{ role: 'user', content: userPrompt }],
+      });
+      message = await stream.finalMessage();
+    } catch (err) {
+      // Provider-side failures are logged here only; the client gets a generic code.
+      console.error('NBook: AI completion failed —', err && err.status, err && err.message);
+      const providerFault = !(err instanceof Anthropic.APIError) || !err.status || err.status >= 500 || err.status === 429;
+      if (providerFault) await refund(db, user.uid, 'ai', units);
+      if (err instanceof Anthropic.RateLimitError) {
+        throw new HttpError(503, 'upstream_busy', 'AI үйлчилгээ завгүй байна. Түр хүлээгээд дахин оролдоно уу.', { 'Retry-After': '30' });
+      }
+      throw new HttpError(502, 'completion_failed', 'AI хариу өгсөнгүй. Дахин оролдоно уу.');
+    }
 
     if (message.stop_reason === 'refusal') {
       res.status(200).json({ error: 'refused', message: 'AI энэ хүсэлтийг биелүүлж чадсангүй.' });
@@ -141,8 +154,7 @@ module.exports = async function handler(req, res) {
         outline = JSON.parse(stripJsonFence(text));
         if (!Array.isArray(outline)) throw new Error('not an array');
       } catch (parseErr) {
-        res.status(502).json({ error: 'parse_failed', message: 'Outline боловсруулахад алдаа гарлаа.', raw: text.slice(0, 500) });
-        return;
+        throw new HttpError(502, 'parse_failed', 'Outline боловсруулахад алдаа гарлаа. Дахин оролдоно уу.');
       }
       res.status(200).json({ outline });
       return;
@@ -150,17 +162,6 @@ module.exports = async function handler(req, res) {
 
     res.status(200).json({ text, stopReason: message.stop_reason });
   } catch (err) {
-    if (err instanceof Anthropic.AuthenticationError) {
-      res.status(502).json({ error: 'upstream_auth_failed', message: 'ANTHROPIC_API_KEY буруу байна.' });
-    } else if (err instanceof Anthropic.RateLimitError) {
-      res.status(429).json({ error: 'rate_limited', message: 'Хэт олон хүсэлт. Түр хүлээгээд дахин оролдоно уу.' });
-    } else if (err instanceof Anthropic.BadRequestError) {
-      res.status(502).json({ error: 'upstream_bad_request', message: String(err.message || err) });
-    } else if (err instanceof Anthropic.APIError) {
-      res.status(502).json({ error: 'upstream_api_error', message: String(err.message || err) });
-    } else {
-      console.error('NBook: AI completion failed —', err);
-      res.status(502).json({ error: 'completion_failed', message: String((err && err.message) || err) });
-    }
+    sendError(res, err, 'completion_failed');
   }
 };

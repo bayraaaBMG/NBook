@@ -91,6 +91,13 @@ function getCurrentUser() {
   return auth.currentUser;
 }
 
-const api = { signUp, logIn, logOut, signInWithGoogle, onAuthChange, getCurrentUser, mapError };
+// Firebase ID token for our own /api/* endpoints (sent as "Authorization: Bearer <token>" and
+// verified server-side). null when signed out. forceRefresh=true mints a fresh token.
+async function getIdToken(forceRefresh) {
+  const u = auth.currentUser;
+  return u ? u.getIdToken(!!forceRefresh) : null;
+}
+
+const api = { signUp, logIn, logOut, signInWithGoogle, onAuthChange, getCurrentUser, getIdToken, mapError };
 window.NBookAuth = api;
 export default api;

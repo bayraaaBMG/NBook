@@ -6,50 +6,64 @@
 // to avoid needing a multipart-parsing dependency on the way in); this function decodes it
 // and re-encodes it as multipart/form-data on the way out to Tripo, using Node's built-in
 // FormData/Blob (no extra package needed).
-const TRIPO_UPLOAD_URL = 'https://openapi.tripo3d.ai/v3/files';
-const MAX_BYTES = 20 * 1024 * 1024; // matches Tripo's own image size cap
-const ALLOWED_MIMES = ['image/jpeg', 'image/png', 'image/jpg'];
+//
+// Access: Firebase ID token required; per-user quota bucket "tripo_upload". The returned
+// file_token is recorded as owned by the caller (api/_lib/tripo.js) so nobody else can use it.
+const { getAdmin } = require('../_lib/admin');
+const { requireUser } = require('../_lib/auth');
+const { HttpError, handleMethod, requireJsonBody, sendError } = require('../_lib/http');
+const { consume, refund } = require('../_lib/quota');
+const { apiKeyOrThrow, tripoFetch, recordFile } = require('../_lib/tripo');
+
+// Vercel rejects request bodies over ~4.5 MB, and base64 inflates by 4/3, so ~3 MB of image is
+// the real ceiling for this JSON upload path (Tripo itself would accept up to 20 MB).
+const MAX_BYTES = 3 * 1024 * 1024;
+const BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
+
+// Trust the file's magic bytes, not the client-declared mime type.
+function sniffMime(buf) {
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf.length > 8 && buf.slice(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
+  return null;
+}
 
 module.exports = async function handler(req, res) {
-  if (req.method !== 'POST') {
-    res.status(405).json({ error: 'method_not_allowed' });
-    return;
-  }
-
-  const apiKey = process.env.TRIPO_API_KEY;
-  if (!apiKey) {
-    res.status(503).json({ error: 'not_configured', message: 'TRIPO_API_KEY тохируулагдаагүй байна. Vercel → Settings → Environment Variables-д нэмнэ үү.' });
-    return;
-  }
-
+  if (handleMethod(req, res, ['POST'])) return;
   try {
-    const { fileBase64, filename, mimeType } = req.body || {};
-    if (!fileBase64 || typeof fileBase64 !== 'string') {
-      res.status(400).json({ error: 'missing_file' });
-      return;
+    const user = await requireUser(req);
+    const apiKey = apiKeyOrThrow();
+
+    const { fileBase64, filename } = requireJsonBody(req);
+    if (typeof fileBase64 !== 'string' || !fileBase64) throw new HttpError(400, 'missing_file');
+    if (fileBase64.length > Math.ceil(MAX_BYTES / 3) * 4 + 4) {
+      throw new HttpError(413, 'file_too_large', 'Зураг 3MB-ээс бага байх ёстой.');
     }
+    if (!BASE64_RE.test(fileBase64)) throw new HttpError(400, 'invalid_file');
     const buffer = Buffer.from(fileBase64, 'base64');
-    if (buffer.length === 0) {
-      res.status(400).json({ error: 'empty_file' });
-      return;
-    }
-    if (buffer.length > MAX_BYTES) {
-      res.status(413).json({ error: 'file_too_large', message: 'Зураг 20MB-ээс бага байх ёстой.' });
-      return;
-    }
-    const mime = ALLOWED_MIMES.includes(mimeType) ? mimeType : 'image/jpeg';
+    if (buffer.length === 0) throw new HttpError(400, 'empty_file');
+    if (buffer.length > MAX_BYTES) throw new HttpError(413, 'file_too_large', 'Зураг 3MB-ээс бага байх ёстой.');
+    const mime = sniffMime(buffer);
+    if (!mime) throw new HttpError(415, 'unsupported_type', 'Зөвхөн JPG эсвэл PNG зураг оруулна уу.');
+    const safeName = (typeof filename === 'string' && /^[\w .-]{1,100}$/.test(filename))
+      ? filename : (mime === 'image/png' ? 'upload.png' : 'upload.jpg');
+
+    const { db } = getAdmin();
+    await consume(db, user.uid, 'tripo_upload');
 
     const form = new FormData();
-    form.append('file', new Blob([buffer], { type: mime }), filename || 'upload.jpg');
-
-    const upstream = await fetch(TRIPO_UPLOAD_URL, {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + apiKey },
-      body: form,
-    });
-    const data = await upstream.json();
-    res.status(upstream.status).json(data);
+    form.append('file', new Blob([buffer], { type: mime }), safeName);
+    let data;
+    try {
+      data = await tripoFetch('/files', { method: 'POST', headers: { Authorization: 'Bearer ' + apiKey }, body: form }, 'upload_failed');
+    } catch (err) {
+      if (err.providerFault) await refund(db, user.uid, 'tripo_upload');
+      throw err;
+    }
+    const fileToken = data && data.data && data.data.file_token;
+    if (typeof fileToken !== 'string' || !fileToken) throw new Error('Tripo upload: no file_token in response');
+    await recordFile(db, user.uid, fileToken);
+    res.status(200).json({ code: 0, data: { file_token: fileToken } });
   } catch (err) {
-    res.status(502).json({ error: 'upload_failed', message: String((err && err.message) || err) });
+    sendError(res, err, 'upload_failed');
   }
 };

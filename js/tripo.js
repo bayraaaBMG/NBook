@@ -10,7 +10,25 @@
       this.data = data;
       this.status = status;
       this.notConfigured = !!(data && data.error === 'not_configured');
+      this.unauthenticated = status === 401;
+      this.forbidden = status === 403;
+      this.rateLimited = status === 429;
     }
+  }
+
+  // Signed-in fetch: attaches the Firebase ID token; on an expired/invalid token retries once
+  // with a force-refreshed one. Throws {status:401,error:'unauthenticated'} when signed out.
+  async function authedFetch(url, options) {
+    const A = window.NBookAuth;
+    let token = A && A.getIdToken ? await A.getIdToken(false) : null;
+    if (!token) return { status: 401, ok: false, json: async () => ({ error: 'unauthenticated', message: 'Энэ үйлдлийг ашиглахын тулд нэвтэрнэ үү.' }) };
+    const go = (t) => fetch(url, Object.assign({}, options, { headers: Object.assign({}, (options && options.headers) || {}, { Authorization: 'Bearer ' + t }) }));
+    let res = await go(token);
+    if (res.status === 401) {
+      token = await A.getIdToken(true);
+      if (token) res = await go(token);
+    }
+    return res;
   }
 
   function fileToBase64(file) {
@@ -23,13 +41,15 @@
   }
 
   async function callJson(url, options) {
-    const res = await fetch(url, options);
+    const res = await authedFetch(url, options);
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new TripoError(data, res.status);
     return data;
   }
 
   async function uploadImage(file) {
+    // Server limit (Vercel body size): ~3 MB of image. Fail fast with a clear message.
+    if (file.size > 3 * 1024 * 1024) throw new TripoError({ error: 'file_too_large', message: 'Зураг 3MB-ээс бага байх ёстой.' }, 413);
     const fileBase64 = await fileToBase64(file);
     const data = await callJson('/api/tripo/upload', {
       method: 'POST',

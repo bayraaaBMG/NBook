@@ -3,58 +3,72 @@
 //
 // TRIPO_API_KEY is read server-side only (process.env) — see api/tripo/upload.js for the
 // same note on why this must never live in client-side JS.
-const TRIPO_TEXT_URL = 'https://openapi.tripo3d.ai/v3/generation/text-to-model';
-const TRIPO_IMAGE_URL = 'https://openapi.tripo3d.ai/v3/generation/image-to-model';
+//
+// Access: Firebase ID token required; per-user quota bucket "tripo_generate" (the expensive
+// call). Image mode only accepts a file_token the caller uploaded; the new task_id is recorded
+// as owned by the caller so only they can poll it.
+const { getAdmin } = require('../_lib/admin');
+const { requireUser } = require('../_lib/auth');
+const { HttpError, handleMethod, requireJsonBody, sendError } = require('../_lib/http');
+const { consume, refund } = require('../_lib/quota');
+const { TASK_ID_RE, apiKeyOrThrow, tripoFetch, assertFileOwner, recordTask } = require('../_lib/tripo');
+
 // Tripo's model identifiers are date-versioned and roll forward over time — these are the
 // current defaults as of this integration; update if Tripo deprecates them.
 const DEFAULT_TEXT_MODEL = 'v3.1-20260211';
 const DEFAULT_IMAGE_MODEL = 'P1-20260311';
 const MAX_PROMPT_LEN = 800;
+const FACE_LIMIT = { min: 500, max: 20000, default: 5000 };
 
 module.exports = async function handler(req, res) {
-  if (req.method !== 'POST') {
-    res.status(405).json({ error: 'method_not_allowed' });
-    return;
-  }
-
-  const apiKey = process.env.TRIPO_API_KEY;
-  if (!apiKey) {
-    res.status(503).json({ error: 'not_configured', message: 'TRIPO_API_KEY тохируулагдаагүй байна. Vercel → Settings → Environment Variables-д нэмнэ үү.' });
-    return;
-  }
-
+  if (handleMethod(req, res, ['POST'])) return;
   try {
-    const { mode, prompt, fileToken, faceLimit } = req.body || {};
-    let endpoint, payload;
+    const user = await requireUser(req);
+    const apiKey = apiKeyOrThrow();
+    const { mode, prompt, fileToken, faceLimit } = requireJsonBody(req);
+    const { db } = getAdmin();
 
+    let path, payload;
     if (mode === 'image') {
-      if (!fileToken || typeof fileToken !== 'string') {
-        res.status(400).json({ error: 'missing_file_token' });
-        return;
+      if (typeof fileToken !== 'string' || !fileToken || fileToken.length > 512) throw new HttpError(400, 'missing_file_token');
+      let face = FACE_LIMIT.default;
+      if (faceLimit !== undefined && faceLimit !== null) {
+        if (!Number.isInteger(faceLimit) || faceLimit < FACE_LIMIT.min || faceLimit > FACE_LIMIT.max) {
+          throw new HttpError(400, 'invalid_face_limit');
+        }
+        face = faceLimit;
       }
-      endpoint = TRIPO_IMAGE_URL;
-      payload = { file_token: fileToken, model: DEFAULT_IMAGE_MODEL, face_limit: faceLimit || 5000 };
-    } else {
-      if (!prompt || typeof prompt !== 'string' || !prompt.trim()) {
-        res.status(400).json({ error: 'missing_prompt' });
-        return;
-      }
+      await assertFileOwner(db, user.uid, fileToken);
+      path = '/generation/image-to-model';
+      payload = { file_token: fileToken, model: DEFAULT_IMAGE_MODEL, face_limit: face };
+    } else if (mode === 'text' || mode === undefined) {
+      if (typeof prompt !== 'string' || !prompt.trim()) throw new HttpError(400, 'missing_prompt');
       if (prompt.length > MAX_PROMPT_LEN) {
-        res.status(400).json({ error: 'prompt_too_long', message: 'Дээд тал нь ' + MAX_PROMPT_LEN + ' тэмдэгт.' });
-        return;
+        throw new HttpError(400, 'prompt_too_long', 'Дээд тал нь ' + MAX_PROMPT_LEN + ' тэмдэгт.');
       }
-      endpoint = TRIPO_TEXT_URL;
+      path = '/generation/text-to-model';
       payload = { prompt: prompt.trim(), model: DEFAULT_TEXT_MODEL };
+    } else {
+      throw new HttpError(400, 'invalid_mode');
     }
 
-    const upstream = await fetch(endpoint, {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const data = await upstream.json();
-    res.status(upstream.status).json(data);
+    await consume(db, user.uid, 'tripo_generate');
+    let data;
+    try {
+      data = await tripoFetch(path, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }, 'generate_failed');
+    } catch (err) {
+      if (err.providerFault) await refund(db, user.uid, 'tripo_generate');
+      throw err;
+    }
+    const taskId = data && data.data && data.data.task_id;
+    if (typeof taskId !== 'string' || !TASK_ID_RE.test(taskId)) throw new Error('Tripo generate: bad task_id in response');
+    await recordTask(db, user.uid, taskId, mode === 'image' ? 'image' : 'text');
+    res.status(200).json({ code: 0, data: { task_id: taskId } });
   } catch (err) {
-    res.status(502).json({ error: 'generate_failed', message: String((err && err.message) || err) });
+    sendError(res, err, 'generate_failed');
   }
 };

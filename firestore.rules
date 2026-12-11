@@ -10,6 +10,23 @@ service cloud.firestore {
       allow read, create, update, delete: if request.auth != null && request.auth.uid == userId;
     }
 
+    // Server-only bookkeeping for the paid /api endpoints (written by the Admin SDK, which
+    // bypasses these rules). Deliberately NOT under users/{uid}, where the owner could write
+    // and reset their own counters. Clients may read their own usage; nobody may write.
+    match /apiUsage/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+    match /apiBudget/{doc} {
+      allow read, write: if false;
+    }
+    match /tripoTasks/{taskId} {
+      allow read, write: if false;
+    }
+    match /tripoFiles/{fileKey} {
+      allow read, write: if false;
+    }
+
     // Everything else is denied by default (no matching rule = no access).
   }
 }
