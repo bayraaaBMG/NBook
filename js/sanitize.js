@@ -80,6 +80,8 @@
         keep = value;
       } else if (tag === 'FIGURE' && name === 'data-storage-path' && /^users\/[\w./-]{1,300}$/.test(value)) {
         keep = value;
+      } else if (tag === 'FIGURE' && name === 'data-img-id' && /^[\w-]{1,64}$/.test(value)) {
+        keep = value;
       } else if ((tag === 'OL' || tag === 'LI') && (name === 'start' || name === 'value') && /^\d{1,5}$/.test(value)) {
         keep = value;
       }

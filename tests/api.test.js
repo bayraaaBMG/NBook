@@ -60,6 +60,12 @@ globalThis.fetch = async (input, init) => {
     calls.tripoStatus++;
     return json({ code: 0, data: { task_id: url.split('/').pop(), status: 'running', progress: 10 } });
   }
+  if (url.startsWith('https://covers.openlibrary.org/b/id/')) {
+    calls.cover = (calls.cover || 0) + 1;
+    if (url.includes('/404-')) return new Response('', { status: 404 });
+    if (url.includes('/500-')) return new Response('<html>', { status: 200, headers: { 'content-type': 'text/html' } });
+    return new Response(Buffer.from('JPEGDATA'), { status: 200, headers: { 'content-type': 'image/jpeg' } });
+  }
   if (url.includes('anthropic') || url.includes('tripo3d')) throw new Error('unexpected upstream URL in test: ' + url);
   return realFetch(input, init);
 };
@@ -406,4 +412,22 @@ test('rules: users cannot read or write another user\'s books', async () => {
   const anon = await realFetch(base + `/users/${a.uid}/books/bk/chapters/c1`);
   assert.equal(anon.status, 403);
   assert.equal((await as(a, 'GET', `/apiBudget/global`)).status, 403);
+});
+
+test('cover proxy: numeric id and S/M/L only, image types only, long CDN cache on success', async () => {
+  const cover = require('../api/cover.js');
+  const before = calls.cover || 0;
+  for (const query of [{ id: '../x', s: 'M' }, { id: '12', s: 'XL' }, { id: 'https://evil.test/a', s: 'M' }, {}]) {
+    assert.equal((await call(cover, { method: 'GET', query })).statusCode, 400);
+  }
+  assert.equal(calls.cover || 0, before, 'invalid input never reaches the upstream');
+  assert.equal((await call(cover, { method: 'POST', query: { id: '1', s: 'M' } })).statusCode, 405);
+  const ok = await call(cover, { method: 'GET', query: { id: '123', s: 'L' } });
+  assert.equal(ok.statusCode, 200);
+  assert.equal(ok.headers['content-type'], 'image/jpeg');
+  assert.match(ok.headers['cache-control'], /s-maxage=31536000/);
+  assert.equal((await call(cover, { method: 'GET', query: { id: '404', s: 'M' } })).statusCode, 404);
+  const html = await call(cover, { method: 'GET', query: { id: '500', s: 'M' } });
+  assert.equal(html.statusCode, 502);
+  assert.equal(html.headers['cache-control'], 'no-store');
 });

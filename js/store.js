@@ -30,6 +30,7 @@ function vsStoryboardDoc(uid, bookId, cardId) { return doc(db, 'users', uid, 'bo
 function versionsCol(uid, bookId) { return collection(db, 'users', uid, 'books', bookId, 'versions'); }
 function versionDoc(uid, bookId, vid) { return doc(db, 'users', uid, 'books', bookId, 'versions', String(vid)); }
 function partsCol(uid, bookId, vid) { return collection(db, 'users', uid, 'books', bookId, 'versions', String(vid), 'parts'); }
+function imagesCol(uid, bookId) { return collection(db, 'users', uid, 'books', bookId, 'images'); }
 
 // Firestore caps a batch at 500 writes; stay well under it so very long books (hundreds of
 // chapters + versions + parts) still delete completely, one committed chunk at a time.
@@ -70,11 +71,12 @@ async function saveBookMeta(uid, bookId, meta) {
 // Deletes the book and everything under it. Children go first and the book document last, so
 // an interrupted delete leaves the book listed (and retryable) instead of orphaning data.
 async function deleteBook(uid, bookId) {
-  const [chSnap, assetSnap, cardSnap, verSnap] = await Promise.all([
+  const [chSnap, assetSnap, cardSnap, verSnap, imgSnap] = await Promise.all([
     getDocs(chaptersCol(uid, bookId)),
     getDocs(vsAssetsCol(uid, bookId)),
     getDocs(vsStoryboardCol(uid, bookId)),
     getDocs(versionsCol(uid, bookId)),
+    getDocs(imagesCol(uid, bookId)),
   ]);
   const partSnaps = await Promise.all(verSnap.docs.map((d) => getDocs(partsCol(uid, bookId, d.id))));
   const refs = [];
@@ -83,6 +85,7 @@ async function deleteBook(uid, bookId) {
   chSnap.docs.forEach((d) => refs.push(d.ref));
   assetSnap.docs.forEach((d) => refs.push(d.ref));
   cardSnap.docs.forEach((d) => refs.push(d.ref));
+  imgSnap.docs.forEach((d) => refs.push(d.ref));
   await deleteRefsChunked(refs);
   await deleteDoc(bookDoc(uid, bookId));
   return refs.length + 1;
@@ -244,7 +247,18 @@ async function reorderStoryboard(uid, bookId, orderedIds) {
   await batch.commit();
 }
 
+// Free image storage (no Firebase Storage / Blaze): one compressed data URL per document.
+async function saveImage(uid, bookId, imgId, dataUrl) {
+  if (!/^data:image\/(webp|jpeg|png);base64,/.test(dataUrl) || dataUrl.length > 1000000) throw new Error('nbook/image-too-big');
+  await setDoc(doc(imagesCol(uid, bookId), String(imgId)), { data: dataUrl, createdAt: serverTimestamp() });
+}
+async function getImage(uid, bookId, imgId) {
+  const snap = await getDoc(doc(imagesCol(uid, bookId), String(imgId)));
+  return snap.exists() ? snap.data().data : null;
+}
+
 const api = {
+  saveImage, getImage,
   listBooks, createBook, saveBookMeta, deleteBook,
   listChapters, saveChapter, getChapter, getBook, deleteChapterDoc, reorderChapters,
   saveVersion, listVersions, getVersion, deleteVersion,

@@ -15,6 +15,7 @@
 <script type="module" src="js/store.js"></script>
 <script type="module" src="js/storage.js"></script>
 <script src="js/sanitize.js"></script>
+<script src="js/bookio.js"></script>
 <script src="js/ai.js"></script>
 <script>window.NBOOK_DEMO = new URLSearchParams(location.search).get('demo') === '1';</script>
 <script src="js/demo-store.js"></script>
@@ -51,7 +52,7 @@ body { overflow: hidden; }
 <body>
 
 <!-- ══ ICONS ══ one sprite, 24px grid, 1.8 stroke -->
-<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="i-bold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/></symbol><symbol id="i-italic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5h8M6 19h8M15 5 9 19"/></symbol><symbol id="i-underline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v7a5 5 0 0 0 10 0V4M5 20h14"/></symbol><symbol id="i-color" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15 12 4l5 11M8.8 11h6.4"/></symbol><symbol id="i-marker" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-4 4v3h3l4-4M9 11l6-6 4 4-6 6z"/></symbol><symbol id="i-al-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></symbol><symbol id="i-al-center" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></symbol><symbol id="i-al-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></symbol><symbol id="i-al-justify" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></symbol><symbol id="i-outdent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6h9M11 12h9M11 18h9M7 9l-3 3 3 3"/></symbol><symbol id="i-indent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6h9M11 12h9M11 18h9M4 9l3 3-3 3"/></symbol><symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></symbol><symbol id="i-list-ol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h10M10 12h10M10 18h10M4 4.5h1.5V9M3.8 9h3.2M4 14.2c.4-.8 2.6-.9 2.6.4 0 1.1-2.6 1.8-2.6 3.4h2.8"/></symbol><symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/></symbol><symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></symbol><symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></symbol><symbol id="i-redo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></symbol><symbol id="i-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol><symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol><symbol id="i-rail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol><symbol id="i-panel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol><symbol id="i-export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5M5 15v4h14v-4"/></symbol><symbol id="i-pdf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M8.5 13h7M8.5 16.5h5"/></symbol><symbol id="i-txt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14M5 10h14M5 14h9M5 18h6"/></symbol><symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol><symbol id="i-restore" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/><path d="M12 8v4l3 2"/></symbol><symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></symbol><symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol></svg>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="i-bold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/></symbol><symbol id="i-italic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5h8M6 19h8M15 5 9 19"/></symbol><symbol id="i-underline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v7a5 5 0 0 0 10 0V4M5 20h14"/></symbol><symbol id="i-color" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15 12 4l5 11M8.8 11h6.4"/></symbol><symbol id="i-marker" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-4 4v3h3l4-4M9 11l6-6 4 4-6 6z"/></symbol><symbol id="i-al-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></symbol><symbol id="i-al-center" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></symbol><symbol id="i-al-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></symbol><symbol id="i-al-justify" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></symbol><symbol id="i-outdent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6h9M11 12h9M11 18h9M7 9l-3 3 3 3"/></symbol><symbol id="i-indent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6h9M11 12h9M11 18h9M4 9l3 3-3 3"/></symbol><symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></symbol><symbol id="i-list-ol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h10M10 12h10M10 18h10M4 4.5h1.5V9M3.8 9h3.2M4 14.2c.4-.8 2.6-.9 2.6.4 0 1.1-2.6 1.8-2.6 3.4h2.8"/></symbol><symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/></symbol><symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></symbol><symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></symbol><symbol id="i-redo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></symbol><symbol id="i-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol><symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol><symbol id="i-rail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol><symbol id="i-panel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol><symbol id="i-export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5M5 15v4h14v-4"/></symbol><symbol id="i-pdf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M8.5 13h7M8.5 16.5h5"/></symbol><symbol id="i-txt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14M5 10h14M5 14h9M5 18h6"/></symbol><symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol><symbol id="i-restore" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/><path d="M12 8v4l3 2"/></symbol><symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></symbol><symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol><symbol id="i-docx" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M8 12l1.3 5 1.7-4 1.7 4 1.3-5"/></symbol><symbol id="i-epub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/></symbol><symbol id="i-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 15v4h14v-4"/></symbol><symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol></svg>
 
 <!-- ══ TOAST ══ -->
 <div class="toast" id="toast"></div>
@@ -100,18 +101,21 @@ body { overflow: hidden; }
           <button type="button" class="tools-menu-item" onclick="openProgress();closeToolsMenu()">Бичих явц, дараалсан өдөр</button>
           <button type="button" class="tools-menu-item" onclick="openDetailStats();closeToolsMenu()">Дэлгэрэнгүй статистик</button>
           <button type="button" class="tools-menu-item" onclick="openWordStats();closeToolsMenu()">Үг давтагдалт</button>
+          <button type="button" class="tools-menu-item" onclick="openTextCheck();closeToolsMenu()">Бичвэр шалгах</button>
           <div class="tools-menu-sep"></div>
           <div class="tools-menu-label">Харагдац, гаргах</div>
           <button type="button" class="tools-menu-item" onclick="openReadingMode();closeToolsMenu()">Унших горим</button>
           <button type="button" class="tools-menu-item" onclick="openAppearance();closeToolsMenu()">🅰 Үсгийн хэлбэр, харагдац</button>
           <button type="button" class="tools-menu-item" onclick="openCoverDesigner();closeToolsMenu()">Хавтас</button>
           <button type="button" class="tools-menu-item" onclick="toggleFullscreen();closeToolsMenu()">Бүтэн дэлгэц</button>
-          <button type="button" class="tools-menu-item" onclick="openM('m-export');closeToolsMenu()">Гаргах: PDF, нөөц файл</button>
+          <button type="button" class="tools-menu-item" onclick="openM('m-export');closeToolsMenu()">Гаргах: PDF, Word, EPUB</button>
+          <button type="button" class="tools-menu-item" onclick="importBookFile();closeToolsMenu()">Оруулах: Word, EPUB, текст</button>
           <div class="tools-menu-sep"></div>
           <div class="tools-menu-label">Ном</div>
           <button type="button" class="tools-menu-item" onclick="openHistory();closeToolsMenu()">Хувилбарын түүх <span class="kbd">Ctrl+H</span></button>
           <button type="button" class="tools-menu-item" onclick="openLibrary();openM('m-library');closeToolsMenu()">Номын сан</button>
           <button type="button" class="tools-menu-item" onclick="openBookSettingsModal();closeToolsMenu()">Номын тохиргоо</button>
+          <button type="button" class="tools-menu-item" onclick="openStructure();closeToolsMenu()">Номын бүтэц</button>
           <button type="button" class="tools-menu-item" onclick="openPageSettingsModal();closeToolsMenu()">Хуудасны тохиргоо</button>
           <button type="button" class="tools-menu-item" onclick="newBook();closeToolsMenu()">Шинэ ном эхлэх</button>
           <div class="tools-menu-sep"></div>
@@ -212,6 +216,7 @@ body { overflow: hidden; }
         <button type="button" class="tb-btn tb-x" title="Дугаарлалт" aria-label="Дугаарлалт" onclick="fmt('insertOrderedList')"><svg class="ico" aria-hidden="true"><use href="#i-list-ol"/></svg></button>
         <button type="button" class="tb-btn" title="Зураг оруулах" aria-label="Зураг оруулах" onclick="document.getElementById('imgFileInput').click()"><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg></button>
         <input type="file" id="imgFileInput" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none" onchange="handleImageFileSelect(this.files);this.value=''">
+        <button type="button" class="tb-btn" id="voiceBtn" hidden title="Дуугаар бичих (монгол)" aria-label="Дуугаар бичих" aria-pressed="false" onclick="toggleVoice()"><svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg></button>
         <button type="button" class="tb-btn tb-x" title="Хайх, солих (Ctrl+F)" aria-label="Хайх, солих" onclick="openM('m-find')"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></button>
         </div>
         <div class="tb-group" data-label="Буцаах, давтах">
@@ -231,7 +236,7 @@ body { overflow: hidden; }
             <span id="pageCountLbl">1 хуудас</span>
           </div>
         </div>
-        <div class="ed-pages-flow" id="editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Бүлгийн эхийн текст"></div>
+        <div class="ed-pages-flow" id="editor" lang="mn" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Бүлгийн эхийн текст"></div>
       </div>
 
       <!-- Statusbar -->
@@ -269,6 +274,7 @@ body { overflow: hidden; }
         <div class="note-tabs">
           <button type="button" class="note-tab active" data-tab="characters" onclick="setNoteTab('characters')">Дүрүүд</button>
           <button type="button" class="note-tab" data-tab="places" onclick="setNoteTab('places')">Газар</button>
+          <button type="button" class="note-tab" data-tab="events" onclick="setNoteTab('events')">Үйл явдал</button>
           <button type="button" class="note-tab" data-tab="notes" onclick="setNoteTab('notes')">Бусад</button>
         </div>
         <div id="panelNotesList" class="ed-panel-notes"></div>
@@ -277,6 +283,10 @@ body { overflow: hidden; }
           <input id="noteName" class="form-input" autocomplete="off" required maxlength="120">
           <label class="note-form-lbl" for="noteDetail">Дэлгэрэнгүй <span>(заавал биш)</span></label>
           <textarea id="noteDetail" class="form-input" rows="3" maxlength="4000"></textarea>
+          <div id="noteChapterWrap" hidden>
+            <label class="note-form-lbl" for="noteChapter">Аль бүлэгт болох вэ</label>
+            <select id="noteChapter" class="form-input"></select>
+          </div>
           <div class="note-form-actions">
             <button type="button" class="snap-btn" onclick="closeNoteForm()">Болих</button>
             <button type="submit" class="snap-btn snap-btn-primary">Нэмэх</button>
@@ -311,6 +321,34 @@ body { overflow: hidden; }
   </div>
 </div>
 
+<!-- Book structure -->
+<div class="modal" id="m-structure">
+  <div class="modal-box" style="max-width:560px">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-structure')">✕</button>
+    <h3 class="modal-title">Номын бүтэц</h3>
+    <p class="modal-sub">Нүүр хуудас номын нэр, зохиогчоос, агуулга бүлгүүдээс автоматаар үүснэ. Word, EPUB, PDF гаргахад энэ дарааллаар орно.</p>
+    <ol class="struct-list" id="structList"></ol>
+    <div class="struct-add">
+      <div class="struct-add-col"><div class="struct-add-lbl">Эхэнд нэмэх</div><div id="structFront"></div></div>
+      <div class="struct-add-col"><div class="struct-add-lbl">Төгсгөлд нэмэх</div><div id="structBack"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Text check -->
+<div class="modal" id="m-check">
+  <div class="modal-box modal-wide">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-check')">✕</button>
+    <h3 class="modal-title">Бичвэр шалгах</h3>
+    <p class="modal-sub">Давхардсан үг, илүү зай, цэг таслал, холилдсон үсэг, урт өгүүлбэр болон дүр, үйл явдлын уялдааг шалгана. Төлбөртэй AI ашиглахгүй, таны төхөөрөмж дээр ажиллана.</p>
+    <div class="check-bar">
+      <select class="form-input" id="checkScope" aria-label="Шалгах хүрээ"><option value="chapter">Энэ бүлэг</option><option value="book">Бүх ном</option></select>
+      <button type="button" class="form-btn" onclick="runTextCheck()">Шалгах</button>
+    </div>
+    <div id="checkResults" class="check-results" aria-live="polite"></div>
+  </div>
+</div>
+
 <!-- Export Modal -->
 <div class="modal" id="m-export">
   <div class="modal-box modal-wide">
@@ -323,6 +361,16 @@ body { overflow: hidden; }
         <span class="export-opt-icon" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-pdf"/></svg></span>
         <span class="export-opt-name">PDF</span>
         <span class="export-opt-desc">Хэвлэх, уншигчдад илгээхэд</span>
+      </button>
+      <button type="button" class="export-opt" onclick="doExport('DOCX')">
+        <span class="export-opt-icon" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-docx"/></svg></span>
+        <span class="export-opt-name">Word (.docx)</span>
+        <span class="export-opt-desc">Агуулга, хуудасны дугаар, зурагтай</span>
+      </button>
+      <button type="button" class="export-opt" onclick="doExport('EPUB')">
+        <span class="export-opt-icon" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-epub"/></svg></span>
+        <span class="export-opt-name">EPUB</span>
+        <span class="export-opt-desc">Цахим ном уншигч, утсанд</span>
       </button>
       <button type="button" class="export-opt" onclick="doExport('TXT')">
         <span class="export-opt-icon" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-txt"/></svg></span>
@@ -340,7 +388,7 @@ body { overflow: hidden; }
         <span class="export-opt-desc">Одоогийн төлөв эхлээд хувилбар болж хадгалагдана</span>
       </button>
     </div>
-    <p class="modal-sub" style="margin-top:14px;margin-bottom:0">ePub формат хөгжүүлэлтийн шатанд байна.</p>
+    <button type="button" class="export-import" onclick="closeM('m-export');importBookFile()"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg> Word, EPUB, текст файлаас бүлэг оруулах</button>
   </div>
 </div>
 
@@ -535,6 +583,7 @@ body { overflow: hidden; }
     <div class="note-tabs">
       <button class="note-tab active" data-tab="characters" onclick="setNoteTab('characters')">Дүрүүд</button>
       <button class="note-tab" data-tab="places" onclick="setNoteTab('places')">Газар</button>
+      <button class="note-tab" data-tab="events" onclick="setNoteTab('events')">Үйл явдал</button>
       <button class="note-tab" data-tab="notes" onclick="setNoteTab('notes')">Тэмдэглэл</button>
     </div>
     <div id="notes-list" style="max-height:50vh;overflow-y:auto"></div>
@@ -827,9 +876,13 @@ function doExport(fmt){
 
   if(fmt === 'PDF'){
     exportAsPDF(title, author);
-  } else if(fmt === 'DOCX' || fmt === 'TXT'){
+  } else if(fmt === 'DOCX'){
+    exportAsDocx();
+  } else if(fmt === 'EPUB'){
+    exportAsEpub();
+  } else if(fmt === 'TXT'){
     exportAsText(title, author, fmt);
-  } else { // ePub, MOBI → HTML fallback (бодит ePub generation хүндэвтэр)
+  } else {
     exportAsHTML(title, author);
   }
 }
@@ -845,48 +898,69 @@ function buildBookHTML(title, author){
   return html;
 }
 
-function exportAsPDF(title, author){
-  // Open a print-ready window configured with the SAME page size/margins/typography as the
-  // live editor (pageSetup + editorPrefs) so the browser's print pagination lands on very
-  // close to the same page breaks the user sees while writing — the user then "Save as PDF"
-  // from the native print dialog. Images are already real <img src="https://firebasestorage
-  // .../..."> URLs in the saved HTML, so they render in the print window with no extra work.
+function cssStr(v){ return '"'+String(v||'').replace(/[\\"]/g,'\\$&').replace(/[\n\r]+/g,' ')+'"'; }
+// Print-ready window with the SAME page size/margins/typography as the live editor. It is also
+// the preview: the toolbar switches A4/A5/B5 live, then "Save as PDF" from the print dialog.
+// Header/footer and page numbers use CSS @page margin boxes (Chrome/Edge 131+; other browsers
+// print without them).
+async function exportAsPDF(title, author){
+  const printWin = window.open('', '_blank');
+  if(!printWin){ toast('Шинэ цонх нээгдсэнгүй. Browser-ийн popup хоригийг энэ сайтад зөвшөөрөөд дахин оролдоно уу.'); return; }
+  printWin.document.write('<p style="font-family:sans-serif;padding:40px">Бэлдэж байна…</p>');
+  const book = await exportBookModel();
+  const chs = window.NBookIO.numberedChapters(book.chapters);
   const dims = getPageDims();
-  // Fonts with full Cyrillic incl. Mongolian Ө/Ү (cyrillic-ext).
   const fontMap = {'Noto Serif':"'Noto Serif', Georgia, serif",'Noto Sans':"'Noto Sans', Arial, sans-serif",'Georgia':"Georgia, 'Noto Serif', serif",'Courier':"'Courier New', monospace"};
   const fontFamily = (typeof editorPrefs!=='undefined') ? editorPrefs.fontFamily : 'Noto Serif';
   const fontCss = fontMap[fontFamily] || fontMap['Noto Serif'];
   const fontSize = (typeof editorPrefs!=='undefined' && editorPrefs.fontSize) ? editorPrefs.fontSize : 16;
-  const lineHeight = (typeof pageSetup!=='undefined' && pageSetup.lineHeight) ? pageSetup.lineHeight : 1.95;
-  const paraGap = (typeof pageSetup!=='undefined' && pageSetup.paraGap) ? pageSetup.paraGap : '1em';
+  const lineHeight = pageSetup.lineHeight || 1.95;
+  const paraGap = pageSetup.paraGap || '1em';
   const mt = pageSetup.marginTop, mb = pageSetup.marginBottom, ml = pageSetup.marginLeft, mr = pageSetup.marginRight;
-  const printWin = window.open('', '_blank');
-  if(!printWin){ toast('⚠ Шинэ цонх нээгдсэнгүй. Browser-ийн popup хоригийг энэ сайтад зөвшөөрөөд дахин оролдоно уу.'); return; }
-  const body = buildBookHTML(title, author);
-  printWin.document.write(`
-    <html lang="mn"><head><meta charset="utf-8"><title>${esc(title)}</title>
+  const numPos = pageSetup.numbering==='bottom-right' ? 'bottom-right' : 'bottom-center';
+  const boxes = (pageSetup.showHeader ? '@top-center{content:'+cssStr(title)+';font:9pt sans-serif;color:#777}' : '')
+    + (pageSetup.numbering!=='none' ? '@'+numPos+'{content:counter(page);font:10pt sans-serif;color:#444}' : '')
+    + (pageSetup.showFooter && numPos!=='bottom-center' ? '@bottom-center{content:'+cssStr(author)+';font:9pt sans-serif;color:#777}' : '')
+    + (pageSetup.showFooter && numPos==='bottom-center' ? '@bottom-left{content:'+cssStr(author)+';font:9pt sans-serif;color:#777}' : '');
+  const pageRule = (w,h)=>'@page{size:'+w+'mm '+h+'mm;margin:'+mt+'mm '+mr+'mm '+mb+'mm '+ml+'mm;'+boxes+'}@page:first{@top-center{content:none}@bottom-center{content:none}@bottom-right{content:none}@bottom-left{content:none}}';
+  const sizes = {current:[dims.w,dims.h],A4:[210,297],A5:[148,210],B5:[176,250]};
+  const sizeRules = {}; Object.keys(sizes).forEach(k=>{ sizeRules[k]=pageRule(sizes[k][0],sizes[k][1]); });
+  const toc = '<section class="toc"><h2>Агуулга</h2><ol>'+chs.map((c,i)=>'<li><a href="#ch'+i+'">'+esc(c.heading)+'</a></li>').join('')+'</ol></section>';
+  const body = chs.map((c,i)=>'<section class="chapter" id="ch'+i+'"><h2>'+esc(c.heading)+'</h2>'+(c.html||'<p></p>')+'</section>').join('');
+  printWin.document.open();
+  printWin.document.write(`<!DOCTYPE html><html lang="mn"><head><meta charset="utf-8"><title>${esc(title)}</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600&family=Noto+Serif:ital,wght@0,400;0,600;1,400&display=block">
+    <style id="pg">${sizeRules.current}</style>
     <style>
-      @page { size: ${dims.w}mm ${dims.h}mm; margin: ${mt}mm ${mr}mm ${mb}mm ${ml}mm; }
       body { font-family: ${fontCss}; font-size: ${fontSize}pt; line-height: ${lineHeight}; color: #202622; margin: 0; }
       .cover { text-align: center; padding: 35vh 0 0; page-break-after: always; }
       .cover h1 { font-size: 28pt; margin-bottom: 16px; }
       .cover .author { font-size: 14pt; color: #555; }
+      .toc h2, .chapter h2 { font-size: 16pt; margin: 0 0 20px; padding-bottom: 8px; }
+      .toc ol { list-style: none; padding: 0; } .toc li { margin: 0 0 6px; } .toc a { color: inherit; text-decoration: none; }
       .chapter { page-break-before: always; }
-      .chapter h2 { font-size: 16pt; margin: 0 0 20px; padding-bottom: 8px; }
-      p { margin: 0 0 ${paraGap}; text-indent: 1.5em; text-align: justify; }
-      p:first-of-type { text-indent: 0; }
+      p { margin: 0 0 ${paraGap}; text-indent: 1.5em; text-align: justify; orphans: 2; widows: 2; }
+      h2 + p, h3 + p { text-indent: 0; }
+      h2, h3 { page-break-after: avoid; }
       figure { margin: 1em auto; text-align: center; page-break-inside: avoid; max-width: 100%; }
       figure img { max-width: 100%; height: auto; }
       figure figcaption { font-size: 9pt; color: #666; margin-top: 4px; }
-      @media print { .no-print { display: none; } }
+      .bar { position: fixed; top: 10px; right: 10px; display: flex; gap: 8px; align-items: center; background: #234d3f; color: #fff; padding: 8px 12px; border-radius: 8px; font: 14px sans-serif; z-index: 999 }
+      .bar select, .bar button { font: inherit; border-radius: 6px; border: 0; padding: 6px 10px; }
+      .bar button { background: #C4A574; color: #1b2a23; cursor: pointer; font-weight: 600 }
+      @media screen { body { background: #e9e6df; } .sheet { background: #fff; max-width: ${dims.w}mm; margin: 64px auto 40px; padding: ${mt}mm ${mr}mm ${mb}mm ${ml}mm; box-shadow: 0 2px 16px rgba(0,0,0,.15); } }
+      @media print { .bar { display: none; } }
     </style></head><body>
-    <div class="no-print" style="position:fixed;top:10px;right:10px;background:#234d3f;color:#fff;padding:10px 18px;border-radius:8px;font-family:sans-serif;cursor:pointer;z-index:999" onclick="(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>window.print())">🖨️ PDF болгон хадгалах (Ctrl+P)</div>
+    <div class="bar"><label>Хэмжээ <select id="sz" aria-label="Хуудасны хэмжээ" onchange="var o=this.selectedOptions[0];document.getElementById('pg').textContent=o.getAttribute('data-rule');document.querySelector('.sheet').style.maxWidth=o.getAttribute('data-w')+'mm'">${['current','A4','A5','B5'].map(k=>'<option value="'+k+'" data-w="'+sizes[k][0]+'" data-rule="'+esc(sizeRules[k])+'">'+(k==='current'?'Одоогийн ('+Math.round(dims.w)+'×'+Math.round(dims.h)+' мм)':k)+'</option>').join('')}</select></label>
+    <button type="button" id="printBtn" onclick="(document.fonts?document.fonts.ready:Promise.resolve()).then(function(){window.print()})">PDF болгон хадгалах</button></div>
+    <div class="sheet">
     <div class="cover"><h1>${esc(title)}</h1><div class="author">${esc(author)}</div></div>
+    ${toc}
     ${body}
+    </div>
     </body></html>`);
   printWin.document.close();
-  toast('PDF цонх нээгдлээ — Ctrl+P дарж хадгална уу ✓');
+  toast('Хэвлэх цонх нээгдлээ. Хэмжээг сонгоод "PDF болгон хадгалах" дарна уу');
 }
 
 function exportAsText(title, author, fmt){
@@ -913,11 +987,330 @@ function exportAsHTML(title, author){
   toast('HTML (ePub-д тохирох) файл татагдлаа ✓');
 }
 
+// ══ IMAGES: free Firestore fallback ══
+// Firebase Storage needs the paid Blaze plan, so when its bucket is missing (404) an image is
+// compressed on the device (WebP/JPEG, ≤1600px, <900 KB) and saved as its own Firestore doc
+// users/{uid}/books/{bookId}/images/{id} — already covered by the owner-only users/** rule.
+// The chapter HTML keeps only data-img-id and a 1px placeholder, so autosave stays small.
+const IMG_PLACEHOLDER='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+const IMG_MAX_CHARS=900000;
+const imgDataCache=new Map();
+async function compressImageToDataUrl(file){
+  const bmp=await createImageBitmap(file);
+  let scale=Math.min(1, 1600/Math.max(bmp.width,bmp.height)), q=0.82;
+  const c=document.createElement('canvas');
+  for(let i=0;i<7;i++){
+    c.width=Math.max(1,Math.round(bmp.width*scale)); c.height=Math.max(1,Math.round(bmp.height*scale));
+    const ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height); ctx.drawImage(bmp,0,0,c.width,c.height);
+    let url=c.toDataURL('image/webp', q);
+    if(!url.startsWith('data:image/webp')) url=c.toDataURL('image/jpeg', q);
+    if(url.length<=IMG_MAX_CHARS) return url;
+    scale*=0.8; q=Math.max(0.5,q-0.08);
+  }
+  throw new Error('nbook/image-too-big');
+}
+async function storeImageFile(file){
+  const uidv=window.NBookUser.uid, bookId=window.NBookCurrentBookId;
+  if(sessionStorage.getItem('nbook_img_backend')!=='firestore' && window.NBookStorage){
+    try{ return await window.NBookStorage.uploadImage(uidv, bookId, file); }
+    catch(err){ if(!storageMissing(err)) throw err; sessionStorage.setItem('nbook_img_backend','firestore'); }
+  }
+  const dataUrl=await compressImageToDataUrl(file);
+  const imgId='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  await window.NBookStore.saveImage(uidv, bookId, imgId, dataUrl);
+  imgDataCache.set(imgId, dataUrl);
+  return {url:dataUrl, imgId};
+}
+async function imageDataFor(id){
+  if(imgDataCache.has(id)) return imgDataCache.get(id);
+  if(!window.NBookUser || !window.NBookCurrentBookId || !window.NBookStore || !window.NBookStore.getImage) return null;
+  try{
+    const d=await window.NBookStore.getImage(window.NBookUser.uid, window.NBookCurrentBookId, id);
+    if(d) imgDataCache.set(id, d);
+    return d;
+  }catch(e){ return null; }
+}
+function hydrateStoredImages(root){
+  if(!root) return;
+  const figs=Array.from(root.querySelectorAll('figure[data-img-id]'));
+  if(!figs.length) return;
+  Promise.all(figs.map(async fig=>{
+    const img=fig.querySelector('img'); if(!img) return;
+    const d=await imageDataFor(fig.getAttribute('data-img-id'));
+    if(d && img.getAttribute('src')!==d) img.setAttribute('src', d);
+  })).then(()=>{ if(root.id==='editor'){ quickReflowFrom(0); scheduleFullReflow(); } });
+}
+async function resolveStoredImages(html){
+  if(!/data-img-id/.test(html)) return html;
+  const tmp=document.createElement('div'); tmp.innerHTML=html;
+  for(const fig of Array.from(tmp.querySelectorAll('figure[data-img-id]'))){
+    const img=fig.querySelector('img'); const d=await imageDataFor(fig.getAttribute('data-img-id'));
+    if(img && d) img.setAttribute('src', d); else fig.remove();
+  }
+  return tmp.innerHTML;
+}
+
+// ══ WORD / EPUB ══
+function fileBase(){ return String(bookSettings.title||'NBook').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').trim().slice(0,80) || 'NBook'; }
+async function exportBookModel(){
+  if(typeof saveCurrentChapter==='function') saveCurrentChapter();
+  const list=[];
+  for(const ch of chapters) list.push({ title: ch.title||'Бүлэг', html: await resolveStoredImages(safeHtml(ch.content)||'') });
+  const d=getPageDims();
+  return { title: bookSettings.title||'Миний ном', author: bookSettings.author||'', chapters: list,
+    setup: { w:d.w, h:d.h, marginTop:pageSetup.marginTop, marginBottom:pageSetup.marginBottom, marginLeft:pageSetup.marginLeft, marginRight:pageSetup.marginRight,
+      showHeader:!!pageSetup.showHeader, showFooter:!!pageSetup.showFooter, numbering:pageSetup.numbering },
+    font: (typeof editorPrefs!=='undefined' && editorPrefs.fontFamily) || 'Noto Serif',
+    fontSize: Math.round(((typeof editorPrefs!=='undefined' && editorPrefs.fontSize) || 16) * 0.75),
+    lineHeight: Math.min(2, pageSetup.lineHeight || 1.5) };
+}
+let exportBusy=false;
+async function runExport(kind){
+  if(exportBusy) return; exportBusy=true;
+  toast(kind==='docx' ? 'Word файл бэлдэж байна…' : 'EPUB файл бэлдэж байна…');
+  try{
+    const book=await exportBookModel();
+    const blob= kind==='docx' ? await window.NBookIO.toDocx(book) : await window.NBookIO.toEpub(book);
+    downloadBlob(blob, fileBase()+'.'+kind);
+    toast(kind==='docx' ? 'Word (.docx) файл татагдлаа' : 'EPUB файл татагдлаа');
+  }catch(err){ console.error('NBook export failed', err); toast('Файл үүсгэхэд алдаа гарлаа. Дахин оролдоно уу.'); }
+  finally{ exportBusy=false; }
+}
+function exportAsDocx(){ return runExport('docx'); }
+function exportAsEpub(){ return runExport('epub'); }
+
+function importBookFile(){
+  const input=document.createElement('input');
+  input.type='file';
+  input.accept='.docx,.epub,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/epub+zip,text/plain';
+  input.onchange=e=>{ const f=e.target.files[0]; if(f) importFromFile(f); };
+  input.click();
+}
+async function parseImportFile(file){
+  const name=file.name.replace(/\.[^.]+$/,'');
+  const ext=(file.name.split('.').pop()||'').toLowerCase();
+  if(ext==='docx') return window.NBookIO.fromDocx(await file.arrayBuffer(), name);
+  if(ext==='epub') return window.NBookIO.fromEpub(await file.arrayBuffer(), name);
+  if(ext==='txt'){
+    const t=(await file.text()).replace(/\r\n?/g,'\n');
+    return { title:name, chapters:[{ title:name, html:t.split(/\n{2,}/).map(p=>p.trim()).filter(Boolean).map(p=>'<p>'+esc(p).replace(/\n/g,'<br>')+'</p>').join('') }] };
+  }
+  throw new Error('nbook/bad-type');
+}
+// Imported pictures go through the same storage path as inserted ones; anything that can't be
+// stored is dropped (the text is never blocked by an image).
+async function storeImportedImages(html, stats){
+  const tmp=document.createElement('div'); tmp.innerHTML=html;
+  for(const img of Array.from(tmp.querySelectorAll('img'))){
+    const fig=img.closest('figure');
+    const cap=fig && fig.querySelector('figcaption') ? fig.querySelector('figcaption').textContent.trim() : '';
+    const src=img.getAttribute('src')||'';
+    let ref=null;
+    if(src.startsWith('data:') && !window.NBOOK_DEMO && window.NBookUser && window.NBookCurrentBookId && stats.stored<60){
+      try{
+        const blob=await (await fetch(src)).blob();
+        ref=await storeImageFile(new File([blob], 'import.'+(blob.type.split('/')[1]||'png'), {type:blob.type}));
+        stats.stored++;
+      }catch(e){ ref=null; }
+    }
+    const holder=document.createElement('div');
+    if(ref){
+      holder.innerHTML=buildImageFigureHtml(ref.url, ref.path, ref.imgId);
+      const fc=holder.querySelector('figcaption'); if(fc) fc.textContent=cap;
+    } else stats.dropped++;
+    (fig||img).replaceWith(...holder.childNodes);
+  }
+  return stripEditorChrome(tmp.innerHTML);
+}
+async function importFromFile(file){
+  if(file.size>40*1024*1024){ toast('Файл 40MB-ээс бага байх ёстой'); return; }
+  let book;
+  try{ book=await parseImportFile(file); }
+  catch(err){
+    console.error('NBook import failed', err);
+    const m=err&&err.message;
+    toast(m==='nbook/bad-type' ? 'Зөвхөн .docx, .epub, .txt файл оруулна' : m==='unsupported' ? 'Энэ browser шахсан файл задалж чадахгүй. Chrome, Edge, Safari-гийн шинэ хувилбар ашиглана уу.' : 'Файлыг уншиж чадсангүй. Гэмтээгүй .docx эсвэл .epub эсэхийг шалгана уу.');
+    return;
+  }
+  const list=(book.chapters||[]).filter(c=>c && (c.html||c.title));
+  if(!list.length){ toast('Файлаас бичвэр олдсонгүй'); return; }
+  if(!confirm('"'+file.name+'" файлаас '+list.length+' бүлэг олдлоо.\nОдоогийн номын төгсгөлд нэмэх үү? Одоогийн бүлгүүд хэвээр үлдэнэ.')) return;
+  saveCurrentChapter();
+  if(window.NBookUser && typeof saveSnapshot==='function'){ try{ saveSnapshot({ silent:true, label:'Импортын өмнөх байдал', kind:'pre-restore' }); }catch(e){} }
+  toast('Бүлгүүдийг оруулж байна…');
+  const stats={stored:0, dropped:0};
+  const start=chapters.length;
+  for(const c of list){
+    const html=await storeImportedImages(safeHtml(c.html||''), stats);
+    const tmp=document.createElement('div'); tmp.innerHTML=html;
+    const ch={ id:uid(), title:String(c.title||'Бүлэг').slice(0,300), content:html, words:countWords(tmp.textContent||'') };
+    chapters.push(ch); markChapterDirty(ch);
+  }
+  renderChapters();
+  loadChapter(start, true);
+  saveToLibrary();
+  toast(list.length+' бүлэг нэмэгдлээ'+(stats.dropped?' ('+stats.dropped+' зураг орсонгүй)':''));
+}
+
+// ══ BOOK STRUCTURE ══
+function openStructure(){ saveCurrentChapter(); renderStructure(); openM('m-structure'); }
+function renderStructure(){
+  const IO=window.NBookIO;
+  const rows=['<li class="struct-auto">Нүүр хуудас: '+esc(bookSettings.title||'Миний ном')+(bookSettings.author?', '+esc(bookSettings.author):'')+'</li>'];
+  let tocShown=false;
+  IO.numberedChapters(chapters).forEach((c,i)=>{
+    if(!tocShown && c.kind!=='front'){ rows.push('<li class="struct-auto">Агуулга (автоматаар)</li>'); tocShown=true; }
+    rows.push('<li class="struct-'+c.kind+'"><button type="button" class="struct-go" onclick="closeM(\'m-structure\');loadChapter('+i+')">'+esc(c.heading||'Нэргүй')+'</button><span>'+(c.words||0)+' үг</span></li>');
+  });
+  if(!tocShown) rows.push('<li class="struct-auto">Агуулга (автоматаар)</li>');
+  document.getElementById('structList').innerHTML=rows.join('');
+  const has=t=>chapters.some(c=>String(c.title||'').trim().startsWith(t));
+  const btns=(arr,kind)=>arr.map(t=>'<button type="button" class="snap-btn" '+(has(t)?'disabled title="Аль хэдийн байна"':'')+' onclick="addStructureSection(\''+t+'\',\''+kind+'\')">+ '+t+'</button>').join('');
+  document.getElementById('structFront').innerHTML=btns(['Зориулал','Өмнөх үг','Талархал'],'front');
+  document.getElementById('structBack').innerHTML=btns(['Төгсгөлийн үг','Зохиогчийн тухай','Хавсралт','Ном зүй'],'back');
+}
+function addStructureSection(title, kind){
+  saveCurrentChapter();
+  const ch={ id:uid(), title, content:'', words:0 };
+  let at=chapters.length;
+  if(kind==='front'){ at=0; while(at<chapters.length && window.NBookIO.chapterKind(chapters[at].title)==='front') at++; }
+  chapters.splice(at,0,ch);
+  markChapterDirty(ch);
+  renderChapters();
+  loadChapter(at, true);
+  Promise.resolve(saveToLibrary()).then(()=>cloudResyncOrder());
+  renderStructure();
+  toast('"'+title+'" нэмэгдлээ');
+}
+
+// ══ TEXT CHECKS (rule based, on device) ══
+function chapterPlain(ch){ const t=document.createElement('div'); t.innerHTML=(ch.content||'').replace(/<\/(p|div|h\d|li|blockquote|figcaption)>/gi,'$&\n').replace(/<br\s*\/?>/gi,'\n'); return t.textContent||''; }
+function openTextCheck(){ document.getElementById('checkResults').innerHTML=''; openM('m-check'); }
+let lastCheck=[];
+function runTextCheck(){
+  saveCurrentChapter();
+  const scope=document.getElementById('checkScope').value;
+  const idxs= scope==='book' ? chapters.map((_,i)=>i) : [currentChapter];
+  lastCheck=[];
+  idxs.forEach(i=>{ window.NBookIO.checkText(chapterPlain(chapters[i]), {max:150}).forEach(r=>lastCheck.push(Object.assign({ch:i}, r))); });
+  const coh= scope==='book' ? coherenceIssues() : [];
+  const box=document.getElementById('checkResults');
+  if(!lastCheck.length && !coh.length){ box.innerHTML='<div class="ed-empty"><strong>Асуудал олдсонгүй</strong><span>Энгийн дүрмээр шалгасан. Утга, найруулгыг өөрөө дахин уншаарай.</span></div>'; return; }
+  const counts={}; lastCheck.forEach(r=>{ counts[r.label]=(counts[r.label]||0)+1; });
+  const summary='<div class="check-summary">'+Object.keys(counts).map(k=>'<span>'+esc(k)+': '+counts[k]+'</span>').join('')+'</div>';
+  const items=lastCheck.slice(0,300).map((r,n)=>'<button type="button" class="check-item" onclick="jumpToCheck('+n+')"><span class="check-lbl">'+esc(r.label)+(scope==='book'?' · '+esc(chapters[r.ch].title||''):'')+'</span><span class="check-ex">'+esc(r.excerpt)+'</span></button>').join('');
+  const cohHtml=coh.length?'<div class="check-group">Зохиолын уялдаа</div>'+coh.map(c=>'<div class="check-item check-static"><span class="check-lbl">'+esc(c.label)+'</span><span class="check-ex">'+esc(c.detail)+'</span></div>').join(''):'';
+  box.innerHTML=summary+cohHtml+(lastCheck.length?'<div class="check-group">Бичвэр</div>'+items:'');
+}
+function jumpToCheck(n){
+  const r=lastCheck[n]; if(!r) return;
+  closeM('m-check');
+  if(r.ch!==currentChapter) loadChapter(r.ch);
+  const needle=(r.match||'').trim(); if(!needle) return;
+  const walker=document.createTreeWalker(document.getElementById('editor'), NodeFilter.SHOW_TEXT);
+  let node, seen=0;
+  const before=chapterPlain(chapters[r.ch]).slice(0, r.index).split(needle).length-1;
+  while((node=walker.nextNode())){
+    let at=node.nodeValue.indexOf(needle);
+    while(at>=0){
+      if(seen===before){
+        const range=document.createRange(); range.setStart(node, at); range.setEnd(node, at+needle.length);
+        const sel=getSelection(); sel.removeAllRanges(); sel.addRange(range);
+        node.parentElement.scrollIntoView({block:'center'});
+        return;
+      }
+      seen++; at=node.nodeValue.indexOf(needle, at+1);
+    }
+  }
+}
+// Characters/places never mentioned in the text, chapters with no known character, and timeline
+// events whose chapter no longer exists.
+function coherenceIssues(){
+  const out=[]; const texts=chapters.map(c=>chapterPlain(c).toLowerCase());
+  ['characters','places'].forEach(k=>(notes[k]||[]).forEach(n=>{
+    if(n.name && !mentionChapters(n.name, texts).length) out.push({label:(k==='characters'?'Дүр':'Газар')+' бичвэрт алга', detail:n.name});
+  }));
+  const chars=(notes.characters||[]).filter(n=>n.name);
+  if(chars.length) texts.forEach((t,i)=>{ if(t.trim().length>200 && !chars.some(n=>t.includes(n.name.toLowerCase()))) out.push({label:'Дүр дурдагдаагүй бүлэг', detail:chapters[i].title||('Бүлэг '+(i+1))}); });
+  (notes.events||[]).forEach(e=>{ if(e.ch && !chapters.some(c=>c.id===e.ch)) out.push({label:'Үйл явдлын бүлэг устсан', detail:e.name}); });
+  return out;
+}
+
+// ══ CHARACTERS, PLACES, TIMELINE ══
+function mentionChapters(name, texts){
+  const n=String(name||'').trim().toLowerCase(); if(n.length<2) return [];
+  texts=texts||chapters.map((c,i)=>(i===currentChapter ? getPageContents().map(x=>x.textContent).join('\n') : chapterPlain(c)).toLowerCase());
+  const out=[]; texts.forEach((t,i)=>{ if(t.includes(n)) out.push(i); });
+  return out;
+}
+function mentionsHtml(name){
+  const idx=mentionChapters(name);
+  if(!idx.length) return '<div class="note-mentions note-mentions-none">Бичвэрт хараахан дурдагдаагүй</div>';
+  return '<div class="note-mentions">Дурдсан: '+idx.slice(0,12).map(i=>'<button type="button" onclick="loadChapter('+i+')" title="'+esc(chapters[i].title||'')+'">'+(i+1)+'</button>').join('')+(idx.length>12?' …':'')+'</div>';
+}
+function fillChapterSelect(sel){
+  if(!sel) return;
+  sel.innerHTML='<option value="">Бүлэг сонгоогүй</option>'+window.NBookIO.numberedChapters(chapters).map(c=>'<option value="'+esc(c.id)+'">'+esc(c.heading||'Нэргүй')+'</option>').join('');
+  if(chapters[currentChapter]) sel.value=chapters[currentChapter].id;
+}
+function renderEventsInto(list){
+  const items=(notes.events||[]).map((e,i)=>({e,i,pos:chapters.findIndex(c=>c.id===e.ch)}));
+  if(!items.length){ list.innerHTML='<div class="ed-empty"><strong>Үйл явдал алга</strong><span>Гол үйл явдлуудаа бүлэгтэй нь холбож нэм. Дарааллаар нь харуулна.</span></div>'; return; }
+  items.sort((a,b)=>(a.pos<0?1e9:a.pos)-(b.pos<0?1e9:b.pos) || a.i-b.i);
+  list.innerHTML='<ol class="timeline">'+items.map(({e,i,pos})=>'<li class="note-card">'
+    +'<div style="display:flex;justify-content:space-between;align-items:start;gap:8px">'
+    +'<div><div class="tl-ch">'+(pos>=0?'<button type="button" onclick="loadChapter('+pos+')">'+esc(window.NBookIO.numberedChapters(chapters)[pos].heading)+'</button>':(e.ch?'Бүлэг устсан':'Бүлэггүй'))+'</div>'
+    +'<div style="font-weight:600;font-size:14px;color:var(--ink)">'+esc(e.name||'')+'</div></div>'
+    +'<button type="button" class="note-del" onclick="deleteNote('+i+')" aria-label="'+esc(e.name||'Үйл явдал')+' устгах">✕</button></div>'
+    +(e.detail?'<div style="font-size:12px;color:var(--ink-60);line-height:1.5;white-space:pre-wrap;margin-top:4px">'+esc(e.detail)+'</div>':'')
+    +'</li>').join('')+'</ol>';
+}
+
+// ══ VOICE TYPING (Web Speech API, mn-MN) ══
+// Chrome/Edge send the audio to their own speech service; Safari uses Apple's. Hidden where the
+// API is missing (Firefox). Nothing is sent to NBook servers.
+const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+let voiceRec=null, voiceOn=false;
+function initVoice(){ const b=document.getElementById('voiceBtn'); if(b) b.hidden=!SpeechRec; }
+function updateVoiceBtn(){ const b=document.getElementById('voiceBtn'); if(!b) return; b.setAttribute('aria-pressed', voiceOn?'true':'false'); b.classList.toggle('is-recording', voiceOn); b.title=voiceOn?'Дуугаар бичихийг зогсоох':'Дуугаар бичих (монгол)'; }
+function insertDictated(text){
+  const ed=document.getElementById('editor');
+  const sel=getSelection();
+  if(!sel.rangeCount || !ed.contains(sel.anchorNode)){
+    const last=getPageContents().slice(-1)[0]; if(!last) return;
+    const r=document.createRange(); r.selectNodeContents(last); r.collapse(false); sel.removeAllRanges(); sel.addRange(r);
+  }
+  const r=sel.getRangeAt(0); let prev='';
+  if(r.startContainer.nodeType===3) prev=r.startContainer.nodeValue.slice(0, r.startOffset).slice(-1);
+  const t=text.trim(); if(!t) return;
+  document.execCommand('insertText', false, (prev && !/\s/.test(prev) ? ' ' : '')+t);
+}
+function toggleVoice(){
+  if(!SpeechRec){ toast('Энэ browser дуугаар бичихийг дэмжихгүй байна'); return; }
+  if(voiceOn){ try{ voiceRec.stop(); }catch(e){} return; }
+  if(!localStorage.getItem('nbook_voice_ok')){
+    if(!confirm('Дуугаар бичих үед таны яриаг browser өөрийн яриа таних үйлчилгээгээр (Chrome, Edge дээр Google, Microsoft; Safari дээр Apple) текст болгоно. NBook дуу хадгалахгүй. Үргэлжлүүлэх үү?')) return;
+    localStorage.setItem('nbook_voice_ok','1');
+  }
+  const r=new SpeechRec();
+  r.lang='mn-MN'; r.continuous=true; r.interimResults=false;
+  r.onresult=e=>{ for(let i=e.resultIndex;i<e.results.length;i++) if(e.results[i].isFinal) insertDictated(e.results[i][0].transcript); };
+  r.onerror=e=>{
+    const m={'not-allowed':'Микрофоны зөвшөөрөл олгогдоогүй байна','service-not-allowed':'Энэ browser дуугаар бичихийг зөвшөөрөхгүй байна','language-not-supported':'Энэ browser монгол яриа танихгүй байна','no-speech':'Яриа сонсогдсонгүй','audio-capture':'Микрофон олдсонгүй','network':'Яриа таних үйлчилгээнд холбогдож чадсангүй'};
+    if(e.error!=='aborted') toast(m[e.error]||'Дуугаар бичихэд алдаа гарлаа');
+  };
+  r.onend=()=>{ voiceOn=false; updateVoiceBtn(); };
+  try{ r.start(); }catch(e){ toast('Дуугаар бичих эхэлсэнгүй'); return; }
+  voiceRec=r; voiceOn=true; updateVoiceBtn();
+  toast('Ярина уу. Зогсоохдоо микрофоныг дахин дарна.');
+}
+initVoice();
+
 function downloadBlob(blob, filename){
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; a.download = filename; a.click();
-  URL.revokeObjectURL(url);
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 4000);
 }
 
 // ══ EDITOR NAVIGATION ══
@@ -934,12 +1327,11 @@ function closeEditor(){
 
 function renderChapters(){
   const list=document.getElementById('chapterList');
-  const specials=['Танилцуулга','Дүгнэлт','Дэд үг','Өмнөх үг','Хавсралт'];
   let chapterNum=0;
   list.innerHTML=chapters.map((ch,i)=>{
-    const isSpecial=specials.some(s=>ch.title.startsWith(s));
-    if(!isSpecial) chapterNum++;
-    const numLabel=isSpecial?'──':`${chapterNum}-р бүлэг`;
+    const kind=window.NBookIO.chapterKind(ch.title);
+    if(kind==='body') chapterNum++;
+    const numLabel=kind==='front'?'Эхлэл':kind==='back'?'Төгсгөл':`${chapterNum}-р бүлэг`;
     const wLabel=ch.words?`${ch.words} үг`:'Хоосон';
     return `<div class="ed-chapter-item ${i===currentChapter?'active':''}" onclick="loadChapter(${i})">
       <div class="ed-chapter-num">${numLabel}</div>
@@ -972,6 +1364,7 @@ function loadChapter(idx, skipSave){
   loadContentIntoPages(ch.content);
   // Loading normalizes markup (sanitizing, wrapping loose text in <p>); that is not an edit.
   ch.content=serializeEditorContent();
+  hydrateStoredImages(document.getElementById('editor'));
   updateStats();
   renderChapters();
   document.getElementById('sb-chapter').textContent=idx+1;
@@ -1347,6 +1740,8 @@ function stripEditorChrome(html){
     parent.removeChild(mk);
   });
   tmp.querySelectorAll('.ed-img-toolbar,.ed-img-resize-handle').forEach(el=>el.remove());
+  // Firestore-stored images: the bytes live in images/{id}; the chapter keeps only the id.
+  tmp.querySelectorAll('figure[data-img-id] img').forEach(im=>im.setAttribute('src', IMG_PLACEHOLDER));
   // Pagination-only class (depends on screen size) — must not make two devices' text "differ".
   tmp.querySelectorAll('.ed-no-indent').forEach(el=>{ el.classList.remove('ed-no-indent'); if(!el.className) el.removeAttribute('class'); });
   return tmp.innerHTML;
@@ -1536,8 +1931,9 @@ async function handleImageFileSelect(files){
   }
   for(const file of Array.from(files)) await insertImageFile(file);
 }
-function buildImageFigureHtml(url, path){
-  return '<figure class="ed-img-block align-center" contenteditable="false" data-storage-path="'+String(path).replace(/"/g,'&quot;')+'">'
+function buildImageFigureHtml(url, path, imgId){
+  const ref = imgId ? 'data-img-id="'+String(imgId).replace(/[^\w-]/g,'')+'"' : 'data-storage-path="'+String(path).replace(/"/g,'&quot;')+'"';
+  return '<figure class="ed-img-block align-center" contenteditable="false" '+ref+'>'
     +imageToolbarHtml()
     +'<img src="'+url+'" alt="">'
     +'<div class="ed-img-resize-handle"></div>'
@@ -1588,10 +1984,10 @@ async function insertImageFile(file){
   const placeholderId='imgph-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
   document.execCommand('insertHTML', false, '<div class="ed-img-uploading" id="'+placeholderId+'" contenteditable="false">⏳ Зураг ачааллаж байна...</div>');
   try{
-    const {url, path} = await window.NBookStorage.uploadImage(window.NBookUser.uid, window.NBookCurrentBookId, file);
+    const {url, path, imgId} = await storeImageFile(file);
     const ph=document.getElementById(placeholderId);
     if(ph){
-      const tmp=document.createElement('div'); tmp.innerHTML=buildImageFigureHtml(url, path);
+      const tmp=document.createElement('div'); tmp.innerHTML=buildImageFigureHtml(url, path, imgId);
       ph.replaceWith(tmp.firstElementChild);
     }
     updateStats(); markUnsaved(); scheduleSave();
@@ -1601,7 +1997,7 @@ async function insertImageFile(file){
     console.error('NBook: image upload failed —', err);
     const ph=document.getElementById(placeholderId);
     if(ph) ph.remove();
-    toast(storageMissing(err) ? 'Зураг хадгалах сан одоогоор идэвхгүй байна. Бичвэр хэвийн хадгалагдана.' : '⚠ Зураг байршуулахад алдаа гарлаа. Дахин оролдоно уу.');
+    toast(err && err.message==='nbook/image-too-big' ? 'Зураг хэт том байна. Жижиг зураг сонгоно уу.' : '⚠ Зураг байршуулахад алдаа гарлаа. Дахин оролдоно уу.');
   }
 }
 async function replaceImageInFigure(fig, file){
@@ -1611,10 +2007,11 @@ async function replaceImageInFigure(fig, file){
   const img=fig.querySelector('img');
   img.style.opacity='.4';
   try{
-    const {url, path} = await window.NBookStorage.uploadImage(window.NBookUser.uid, window.NBookCurrentBookId, file);
+    const {url, path, imgId} = await storeImageFile(file);
     img.src=url;
     img.style.opacity='';
-    fig.setAttribute('data-storage-path', path);
+    if(imgId){ fig.removeAttribute('data-storage-path'); fig.setAttribute('data-img-id', imgId); }
+    else { fig.removeAttribute('data-img-id'); fig.setAttribute('data-storage-path', path); }
     if(oldPath) window.NBookStorage.deleteImage(oldPath);
     markUnsaved(); scheduleSave(); scheduleFullReflow();
     toast('Зураг солигдлоо ✓');
@@ -2726,6 +3123,7 @@ function renderNotes(){
   lists.forEach(renderNotesInto);
 }
 function renderNotesInto(list){
+  if(activeNoteTab==='events') return renderEventsInto(list);
   const items = notes[activeNoteTab] || [];
   if(items.length === 0){
     const what = activeNoteTab==='characters' ? 'Дүр' : activeNoteTab==='places' ? 'Газар' : 'Тэмдэглэл';
@@ -2739,6 +3137,7 @@ function renderNotesInto(list){
     +'<button type="button" class="note-del" onclick="deleteNote('+i+')" aria-label="'+esc(n.name||'Тэмдэглэл')+' устгах">✕</button>'
     +'</div>'
     +(n.detail ? '<div style="font-size:12px;color:var(--ink-60);line-height:1.5;white-space:pre-wrap">'+esc(n.detail)+'</div>' : '')
+    +(activeNoteTab!=='notes' ? mentionsHtml(n.name) : '')
     +'</div>'
   )).join('');
 }
@@ -2748,7 +3147,9 @@ function addNote(){
   else setPanelTab('notes');
   const f=document.getElementById('noteForm');
   const lbl=document.getElementById('noteNameLbl');
-  if(lbl) lbl.textContent = activeNoteTab==='characters'?'Дүрийн нэр':activeNoteTab==='places'?'Газрын нэр':'Гарчиг';
+  if(lbl) lbl.textContent = activeNoteTab==='characters'?'Дүрийн нэр':activeNoteTab==='places'?'Газрын нэр':activeNoteTab==='events'?'Юу болох вэ':'Гарчиг';
+  const cw=document.getElementById('noteChapterWrap');
+  if(cw){ cw.hidden = activeNoteTab!=='events'; if(activeNoteTab==='events') fillChapterSelect(document.getElementById('noteChapter')); }
   f.hidden=false;
   document.getElementById('noteAddBtn').hidden=true;
   document.getElementById('noteName').focus();
@@ -2763,7 +3164,9 @@ function submitNoteForm(e){
   const name=document.getElementById('noteName').value.trim();
   if(!name){ document.getElementById('noteName').focus(); return; }
   const detail=document.getElementById('noteDetail').value.trim();
-  notes[activeNoteTab].push({name, detail});
+  const item={name, detail};
+  if(activeNoteTab==='events') item.ch=document.getElementById('noteChapter').value||'';
+  (notes[activeNoteTab] = notes[activeNoteTab] || []).push(item);
   saveNotes();
   renderNotes();
   closeNoteForm();
@@ -3302,10 +3705,11 @@ function openReadingMode(){
   if(typeof saveCurrentChapter==='function') saveCurrentChapter();
   const title = bookSettings?.title || 'Миний ном';
   let html = '<div style="text-align:center;margin-bottom:50px"><div style="font-family:var(--serif);font-size:34px;color:var(--ink)">'+esc(title)+'</div><div style="color:var(--ink-40);margin-top:8px">'+esc(bookSettings?.author||'')+'</div></div>';
-  chapters.forEach((ch,i)=>{
-    html += '<div style="margin-bottom:50px"><h2 style="font-family:var(--serif);font-size:24px;color:var(--ink);margin-bottom:20px">'+(i+1)+'. '+esc(ch.title||'Бүлэг')+'</h2><div style="font-family:var(--body-font);font-size:18px;line-height:1.9;color:var(--ink-80)">'+(ch.content?safeHtml(ch.content):'<p style="color:var(--ink-40)">Хоосон бүлэг</p>')+'</div></div>';
+  window.NBookIO.numberedChapters(chapters).forEach((ch,i)=>{
+    html += '<div style="margin-bottom:50px"><h2 style="font-family:var(--serif);font-size:24px;color:var(--ink);margin-bottom:20px">'+esc(ch.heading||'Бүлэг')+'</h2><div style="font-family:var(--body-font);font-size:18px;line-height:1.9;color:var(--ink-80)">'+(ch.content?safeHtml(ch.content):'<p style="color:var(--ink-40)">Хоосон бүлэг</p>')+'</div></div>';
   });
   document.getElementById('reading-content').innerHTML = html;
+  hydrateStoredImages(document.getElementById('reading-content'));
   openM('m-reading');
 }
 

@@ -186,10 +186,10 @@ test('export: PDF print view, TXT and backup files from the export dialog', asyn
   await expect(popup.locator('body')).toContainText('Энэ бол туршилтын хуудас');
   await popup.close();
   await openExport(page);
-  const [txt] = await Promise.all([page.waitForEvent('download'), page.locator('#m-export button.export-opt').nth(1).click()]);
+  const [txt] = await Promise.all([page.waitForEvent('download'), page.locator('#m-export button.export-opt', { hasText: 'Текст' }).click()]);
   expect(txt.suggestedFilename()).toMatch(/\.txt$/);
   await openExport(page);
-  const [bak] = await Promise.all([page.waitForEvent('download'), page.locator('#m-export button.export-opt').nth(2).click()]);
+  const [bak] = await Promise.all([page.waitForEvent('download'), page.locator('#m-export button.export-opt', { hasText: 'Нөөц файл' }).click()]);
   expect(bak.suggestedFilename()).toMatch(/\.json$/);
 });
 

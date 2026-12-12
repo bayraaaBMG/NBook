@@ -338,7 +338,10 @@ const OL_TRENDING = 'https://openlibrary.org/trending/daily.json';
 const GUTENDEX = 'https://gutendex.com/books/';
 const SEARCH_FIELDS = 'key,title,author_name,first_publish_year,cover_i,subject,ia,ebook_access,edition_key,availability';
 
-function coverUrl(coverI, size){ return coverI ? `https://covers.openlibrary.org/b/id/${coverI}-${size||'M'}.jpg` : null; }
+// Covers come through /api/cover so Vercel's CDN caches them (Open Library redirects every
+// cover to a slow archive.org host). coverFallback() retries Open Library directly if it fails.
+function coverUrl(coverI, size){ return coverI ? `/api/cover?id=${encodeURIComponent(coverI)}&s=${size||'M'}` : null; }
+function coverFallback(img){ const m=/[?&]id=(\d+)&s=([SML])/.exec(img.getAttribute('src')||''); if(m && !img.dataset.fb){ img.dataset.fb='1'; img.src=`https://covers.openlibrary.org/b/id/${m[1]}-${m[2]}.jpg`; } else img.classList.add('img-broken'); }
 function authorPhotoUrl(key, size){ return key ? `https://covers.openlibrary.org/a/olid/${key}-${size||'M'}.jpg` : null; }
 function olWorkUrl(key){ return 'https://openlibrary.org'+key+'.json'; }
 function olEditionsUrl(key){ return 'https://openlibrary.org'+key+'/editions.json?limit=6'; }
@@ -580,7 +583,7 @@ function renderBooksGrid(docs){
     const authors = (d.author_name||[]).slice(0,2).join(', ') || 'Тодорхойгүй зохиогч';
     const year = d.first_publish_year || '—';
     return `<div class="ol-book-card" onclick="openBookDetail(${i})">
-      <div class="ol-book-cover">${cover?`<img src="${cover}" alt="" width="180" height="270" ${i<4?'fetchpriority="high"':'loading="lazy"'} decoding="async" onerror="this.classList.add('img-broken')">`:'<div class="ol-book-cover-ph">📖</div>'}</div>
+      <div class="ol-book-cover">${cover?`<img src="${cover}" alt="" width="180" height="270" ${i<4?'fetchpriority="high"':'loading="lazy"'} decoding="async" onerror="coverFallback(this)">`:'<div class="ol-book-cover-ph">📖</div>'}</div>
       <div class="ol-book-body">
         ${renderAccessBadge(d)}
         <button type="button" class="ol-book-title ol-title-btn" onclick="event.stopPropagation();this.closest('.ol-book-card').click()">${escapeHtml(d.title)}</button>
@@ -600,7 +603,7 @@ async function openBookDetail(idx){
   const subjects = (d.subject||[]).slice(0,8);
   document.getElementById('bookDetailBody').innerHTML = `
     <div class="ol-detail-layout">
-      <div class="ol-detail-cover">${cover?`<img src="${cover}" alt="" onerror="this.classList.add('img-broken')">`:'<div class="ol-book-cover-ph" style="height:100%">📖</div>'}</div>
+      <div class="ol-detail-cover">${cover?`<img src="${cover}" alt="" onerror="coverFallback(this)">`:'<div class="ol-book-cover-ph" style="height:100%">📖</div>'}</div>
       <div class="ol-detail-info">
         <h3 class="modal-title" style="margin-bottom:4px">${escapeHtml(d.title)}</h3>
         <p class="modal-sub" style="margin-bottom:10px">${escapeHtml(authors)} · ${escapeHtml(String(d.first_publish_year||'—'))}</p>
@@ -751,7 +754,7 @@ async function loadAuthorWorks(authorName){
     area.innerHTML = `<div class="lib-grid">` + docs.map((d,i)=>{
       const cover = coverUrl(d.cover_i);
       return `<div class="ol-book-card" onclick="closeM('m-author-detail');openBookDetail(${i})">
-        <div class="ol-book-cover">${cover?`<img src="${cover}" alt="" loading="lazy" onerror="this.classList.add('img-broken')">`:'<div class="ol-book-cover-ph">📖</div>'}</div>
+        <div class="ol-book-cover">${cover?`<img src="${cover}" alt="" loading="lazy" onerror="coverFallback(this)">`:'<div class="ol-book-cover-ph">📖</div>'}</div>
         <div class="ol-book-body">
           ${renderAccessBadge(d)}
           <button type="button" class="ol-book-title ol-title-btn" onclick="event.stopPropagation();this.closest('.ol-book-card').click()">${escapeHtml(d.title)}</button>
