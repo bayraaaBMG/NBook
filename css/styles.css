@@ -1153,3 +1153,62 @@ button.ol-title-btn{background:none;border:0;padding:0;margin:0;text-align:left;
 [data-theme=dark] .ol-avail-checkedout{color:#fbbf24}
 .lib-section-label{text-transform:none!important;letter-spacing:0!important;font-size:14px!important;color:var(--ink-60)!important}
 .tpl-body h3.tpl-h{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:4px;font-family:var(--sans)}
+
+/* ══════════════════════════════════════════════════════════════════
+   SHARED LAYOUT SYSTEM — every page band (header, hero, sections, footer)
+   is full-width; its content sits on ONE centered column:
+   max-width var(--container), side gutter var(--gutter).
+   --edge = the left/right inset that puts content on that column, so a
+   band's background can stay full-bleed while its content lines up.
+   ══════════════════════════════════════════════════════════════════ */
+:root{
+  --container:1120px;
+  --gutter:clamp(16px,4vw,40px);
+  --edge:max(var(--gutter), calc((100% - var(--container)) / 2));
+}
+html,body{width:100%;max-width:100%}
+.container{width:100%;max-width:calc(var(--container) + 2 * var(--gutter));margin:0 auto;padding-left:var(--gutter);padding-right:var(--gutter);box-sizing:border-box}
+
+/* bands: full-width background, content on the shared column */
+.site-nav,.books-nav,body > nav,
+section,.cta-sec,footer,
+.hero-wrap,.lib-wrap,.books-wrap,.legal-wrap{
+  width:100%;max-width:none!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box;
+  padding-left:var(--edge)!important;padding-right:var(--edge)!important;
+}
+/* inner wrappers no longer add their own width or side padding */
+.sec-inner,.hero,.foot-top,.foot-bot{max-width:none!important;width:100%;margin-left:0;margin-right:0;padding-left:0!important;padding-right:0!important}
+.cta-inner{margin:0 auto}
+/* legal pages: same left edge as the header, comfortable reading measure */
+.legal-wrap > *{max-width:720px}
+/* simple header used on privacy/terms */
+body > nav{display:flex;align-items:center;height:60px;border-bottom:1px solid var(--border);background:rgba(247,244,238,.94)}
+
+/* header: one row on desktop, never wider than the column */
+.site-nav,.books-nav{gap:16px}
+.site-nav-links{min-width:0}
+.nav-right,.books-nav-right{flex-shrink:0}
+.nav-logo{flex-shrink:0}
+@media (max-width:1024px){
+  .site-nav-links{display:none!important}
+  .site-nav .nav-hamburger{display:flex}
+  .site-nav .nav-right{margin-left:auto}
+  .nav-right #navLoggedOut .btn-ghost,.nav-right #navLoggedIn{display:none!important}
+  .hero{grid-template-columns:1fr!important;gap:36px!important}
+  .tools-grid{grid-template-columns:repeat(2,1fr)!important}
+  .tools-grid .tool-card{padding:24px 24px 24px 0!important;border-left:none!important}
+  .tools-grid .tool-card:nth-child(2n){padding-left:24px!important;border-left:1px solid var(--border)!important}
+  .tpl-grid{grid-template-columns:repeat(2,1fr)!important}
+  #trust .trust-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:640px){
+  .tools-grid,.tpl-grid,#trust .trust-grid{grid-template-columns:1fr!important}
+  .tools-grid .tool-card,.tools-grid .tool-card:nth-child(2n){padding:22px 0!important;border-left:none!important}
+  .foot-top{grid-template-columns:1fr!important}
+}
+/* the genre chip row may scroll sideways inside the column, bleeding exactly to the gutter */
+@media (max-width:900px){
+  .genre-row{margin:0 calc(-1 * var(--gutter))!important;padding:2px var(--gutter)!important}
+}
+/* grid/flex children may shrink below their content width instead of pushing the page wider */
+.hero > *,.tools-grid > *,.tpl-grid > *,.foot-top > *,.trust-grid > *{min-width:0}
