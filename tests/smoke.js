@@ -28,7 +28,7 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
   const san = await fetch(BASE + '/src/shared/sanitize.js');
   ok(san.status === 200 && /NBookSanitize/.test(await san.text()), 'src/shared/sanitize.js deployed');
   const ed = await (await fetch(BASE + '/editor')).text();
-  const sync = await (await fetch(BASE + '/src/editor/sync.js')).text();
+  const sync = await (await fetch(BASE + '/src/editor/main.js')).text();
   ok(/SYNC ENGINE/.test(sync) && /src\/shared\/sanitize\.js/.test(ed) && /src\/editor\/main\.js/.test(ed), 'editor is the current build');
   ok(/src\/services\/demo\/demo-store\.js/.test(ed) && /NBOOK_DEMO/.test(ed), 'editor has demo mode');
   const demo = await fetch(BASE + '/src/services/demo/demo-store.js');
@@ -37,7 +37,7 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
     const res = await fetch(BASE + p); ok(res.status === 200, `GET ${p} → ${res.status}`);
   }
   for (const p of ['/package.json', '/tests/smoke.js', '/firebase/firestore.rules', '/api/_lib/auth.js', '/README.md']) {
-    const res = await fetch(BASE + p, { redirect: 'manual' }); ok(res.status === 404, `source file not published: ${p} → ${res.status}`);
+    const res = await fetch(BASE + p); ok(res.status === 404, `source file not published: ${p} → ${res.status}`);
   }
   const home = await (await fetch(BASE + '/')).text();
   ok(/editor\?demo=1/.test(home) && !/3 сар үнэгүй|AI санал/.test(home), 'landing links the demo and has no fake promises');
