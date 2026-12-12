@@ -1212,3 +1212,93 @@ body > nav{display:flex;align-items:center;height:60px;border-bottom:1px solid v
 }
 /* grid/flex children may shrink below their content width instead of pushing the page wider */
 .hero > *,.tools-grid > *,.tpl-grid > *,.foot-top > *,.trust-grid > *{min-width:0}
+
+/* ══ EDITOR v4 — one token set for both themes ══
+   rail (nav + chapter list) · chrome (toolbar, side panel, statusbar) · desk · sheet */
+:root{
+  --ed-rail:#1b211e;--ed-rail-ink:rgba(255,253,248,.9);--ed-rail-muted:rgba(255,253,248,.66);--ed-rail-line:rgba(255,253,248,.1);
+  --ed-chrome:#f7f4ee;--ed-chrome-ink:#202622;--ed-chrome-muted:rgba(32,38,34,.74);--ed-line:rgba(32,38,34,.14);--ed-hover:rgba(32,38,34,.07);
+  --ed-desk:#234d3f;--ed-sheet:#fffdf8;--ed-text:#202622;--ed-placeholder:rgba(32,38,34,.5);--ed-caret:#234d3f;
+  --ed-thumb:rgba(32,38,34,.3);--ed-thumb-on-dark:rgba(255,253,248,.28);
+}
+[data-theme=dark]{
+  color-scheme:dark;
+  --ink-80:rgba(236,231,221,.86);--ink-60:rgba(236,231,221,.72);--ink-40:rgba(236,231,221,.66);
+  --ed-rail:#111714;--ed-rail-line:rgba(236,231,221,.08);
+  --ed-chrome:#18201c;--ed-chrome-ink:#ece7dd;--ed-chrome-muted:rgba(236,231,221,.74);--ed-line:rgba(236,231,221,.12);--ed-hover:rgba(236,231,221,.08);
+  --ed-desk:#0e1512;--ed-sheet:#1d2622;--ed-text:#e8e2d6;--ed-placeholder:rgba(236,231,221,.5);--ed-caret:#d4b98a;
+  --ed-thumb:rgba(236,231,221,.26);
+}
+.ed-nav,.ed-sidebar{background:var(--ed-rail)}
+.ed-sidebar{border-right-color:var(--ed-rail-line)}
+.ed-sidebar-top,.ed-sidebar-book-hdr,.ed-sidebar-stats{border-color:var(--ed-rail-line)!important}
+.ed-toolbar,.ed-statusbar,.ed-ai-panel{background:var(--ed-chrome);color:var(--ed-chrome-ink);border-color:var(--ed-line)}
+.ed-ai-panel{border-left:1px solid var(--ed-line)}
+.ed-panel-tabs,.note-tabs{border-color:var(--ed-line)}
+.tb-btn{color:var(--ed-chrome-muted)}
+.tb-btn:hover{background:var(--ed-hover);color:var(--ed-chrome-ink)}
+.tb-btn:active,.tb-btn.active{background:var(--ed-hover);color:var(--ed-chrome-ink)}
+.tb-select,.ed-zoom-select{background:var(--ed-chrome);color:var(--ed-chrome-ink);border:1px solid var(--ed-line)}
+.tb-sep{background:var(--ed-line)}
+.ed-panel-tab,.note-tab{color:var(--ed-chrome-muted)}
+.ed-panel-tab.active,.note-tab.active{color:var(--ed-chrome-ink);border-bottom-color:var(--accent);font-weight:600}
+.ed-panel-close{color:var(--ed-chrome-muted)}
+.ed-empty{color:var(--ed-chrome-muted)}
+.ed-empty strong{color:var(--ed-chrome-ink);font-size:15px}
+
+/* desk + sheet */
+.ed-writing{background-color:var(--ed-desk)}
+.ed-page{background:var(--ed-sheet)}
+.ed-content{color:var(--ed-text);caret-color:var(--ed-caret);position:relative}
+.ed-content:empty::before{color:var(--ed-placeholder);font-style:italic}
+.ed-content.ed-is-empty::before{content:attr(data-placeholder);position:absolute;left:0;top:0;right:0;color:var(--ed-placeholder);font-style:italic;pointer-events:none;text-indent:0}
+.ed-content ::selection,.ed-chapter-title-input::selection{background:rgba(196,165,116,.38)}
+.ed-chapter-title-input{caret-color:var(--accent)}
+.ed-page-num{color:var(--ed-placeholder)}
+
+/* statusbar: one line, no wrapping */
+.ed-statusbar{gap:18px;white-space:nowrap;overflow:hidden}
+.ed-status-item{color:var(--ed-chrome-muted);font-size:12px;white-space:nowrap;flex-shrink:0}
+.ed-zoom-controls{margin-left:auto;display:flex;align-items:center;gap:4px;flex-shrink:0}
+.ed-zoom-btn{width:26px;height:24px;border:1px solid var(--ed-line);background:transparent;border-radius:6px;color:var(--ed-chrome-ink);font:500 14px var(--sans);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.ed-zoom-btn:hover{background:var(--ed-hover)}
+.ed-zoom-select{height:24px;border-radius:6px;font:12px var(--sans);padding:0 4px;cursor:pointer}
+
+/* chapter rail toggle + collapsing both rails */
+.ed-rail-toggle{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;background:none;border:1px solid var(--ed-rail-line);border-radius:6px;color:var(--ed-rail-ink);font-size:15px;cursor:pointer}
+.ed-rail-toggle:hover{background:rgba(255,253,248,.08)}
+.ed-rail-toggle[aria-pressed=false]{border-color:var(--accent);color:var(--accent)}
+#togglePanelBtn[aria-pressed=false]{border-color:var(--accent);color:var(--accent)}
+@media (min-width:901px){ body.ed-sidebar-hidden .ed-sidebar{display:none} }
+.ed-add-chapter{font-size:13px}
+
+/* scrollbars follow the surface they sit on */
+#editor-app,#editor-app *{scrollbar-width:thin;scrollbar-color:var(--ed-thumb) transparent}
+.ed-sidebar,.ed-sidebar *,.ed-writing{scrollbar-color:var(--ed-thumb-on-dark) transparent}
+#editor-app ::-webkit-scrollbar{width:10px;height:10px}
+#editor-app ::-webkit-scrollbar-track{background:transparent}
+#editor-app ::-webkit-scrollbar-thumb{background:var(--ed-thumb);border-radius:10px;border:3px solid transparent;background-clip:padding-box}
+.ed-sidebar ::-webkit-scrollbar-thumb,.ed-writing::-webkit-scrollbar-thumb{background:var(--ed-thumb-on-dark);background-clip:padding-box}
+
+/* menus and modals in dark mode use the same chrome */
+[data-theme=dark] .tools-menu{background:var(--ed-chrome);border-color:var(--ed-line)}
+
+@media (max-width:900px){
+  .ed-writing{background:var(--ed-chrome);background-image:none}
+  .ed-writing{scrollbar-color:var(--ed-thumb) transparent}
+  .ed-page{border:1px solid var(--ed-line)}
+  .ed-chapter-meta{color:var(--ed-chrome-muted)}
+  .ed-zoom-controls{display:none}
+  .ed-statusbar{justify-content:space-between}
+}
+.note-form{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding:12px;border:1px solid var(--ed-line);border-radius:8px;background:var(--ed-sheet)}
+.note-form[hidden],.ed-panel-add[hidden]{display:none}
+.note-form-lbl{font:600 12px var(--sans);color:var(--ed-chrome-ink)}
+.note-form-lbl span{font-weight:400;color:var(--ed-chrome-muted)}
+.note-form .form-input{background:var(--ed-chrome);color:var(--ed-text);border:1px solid var(--ed-line);border-radius:6px;padding:8px 10px;font:14px var(--sans);width:100%}
+.note-form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.note-card{background:var(--ed-sheet);border-color:var(--ed-line)}
+.ed-page{contain:layout style}
+/* the caret is the focus indicator on the writing surface */
+#editor:focus,#editor:focus-visible{outline:none}
+@media (max-width:900px){ .ed-content{min-height:55vh} }

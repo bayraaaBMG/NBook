@@ -21,17 +21,6 @@
 <style>
 body { overflow: hidden; }
 
-/* Dark mode: writing area */
-[data-theme=dark] .ed-writing { background: #0a0f1e; }
-[data-theme=dark] .ed-page {
-  background: #1a2235;
-  box-shadow: 0 2px 8px rgba(0,0,0,.3), 0 8px 40px rgba(0,0,0,.25);
-}
-[data-theme=dark] .ed-chapter-title-input { color: #ece7dd; }
-[data-theme=dark] .ed-content { color: rgba(236,231,221,.88); }
-[data-theme=dark] .ed-chapter-meta { border-color: rgba(236,231,221,.06); }
-[data-theme=dark] .ed-content blockquote { border-color: var(--blue); color: rgba(236,231,221,.5); }
-
 /* Sidebar book header */
 .ed-sidebar-book-hdr{
   padding:16px 16px 12px;
@@ -82,6 +71,7 @@ body { overflow: hidden; }
   <div class="ed-nav">
     <div class="ed-nav-left">
       <button type="button" class="ed-back" onclick="closeEditor()" aria-label="Буцах">←<span class="ed-lbl"> Буцах</span></button>
+      <button type="button" class="ed-rail-toggle ed-desktop-only" id="toggleSidebarBtn" onclick="toggleChapterRail()" aria-pressed="true" aria-label="Бүлгийн жагсаалт" title="Бүлгийн жагсаалтыг нуух, харуулах">☰</button>
       <svg class="brand-mark brand-mark--light" width="18" height="18" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>
       <div class="ed-book-title">N<span>Book</span> Editor</div>
     </div>
@@ -89,12 +79,12 @@ body { overflow: hidden; }
       <div class="ed-status"><div class="ed-saved-dot" id="savedDot"></div><span id="savedTxt">Хадгалагдлаа</span></div>
     </div>
     <div class="ed-nav-right">
-      <button type="button" class="ed-btn ed-btn-ghost ed-mobile-essential ed-hide-narrow" onclick="addChapter()">+ Бүлэг</button>
       <div style="position:relative;display:inline-block">
         <button type="button" class="ed-btn ed-btn-ghost ed-mobile-essential" onclick="toggleToolsMenu(event)" aria-haspopup="true" aria-expanded="false" aria-controls="toolsMenu" aria-label="Хэрэгсэл">⋯<span class="ed-lbl"> Хэрэгсэл</span></button>
         <div id="toolsMenu" class="tools-menu" aria-label="Хэрэгсэл">
           <div class="tools-menu-label">Бичих горим</div>
           <button type="button" class="tools-menu-item" onclick="toggleFocus();closeToolsMenu()"><span id="focusBtn">⊙ Анхаарал төвлөрүүлэх горим</span> <span class="kbd">Ctrl+Enter</span></button>
+          <button type="button" class="tools-menu-item ed-desktop-only" onclick="toggleWideWriting();closeToolsMenu()"><span id="wideBtn">⇔ Хажуугийн самбаруудыг хураах</span> <span class="kbd">Ctrl+\</span></button>
           <button type="button" class="tools-menu-item" onclick="toggleDark();closeToolsMenu()"><span id="darkBtn">◑ Харанхуй горимд шилжих</span></button>
           <button type="button" class="tools-menu-item" onclick="openPomodoro();closeToolsMenu()">🍅 Бичих цаг хэмжигч</button>
           <div class="tools-menu-sep"></div>
@@ -141,7 +131,7 @@ body { overflow: hidden; }
       </div>
       <div class="ed-sidebar-top">
         <div class="ed-sidebar-label">Бүлгүүд</div>
-        <button class="ed-add-chapter" onclick="addChapter()">+ Нэмэх</button>
+        <button type="button" class="ed-add-chapter" onclick="addChapter()">+ Бүлэг нэмэх</button>
       </div>
       <div class="ed-chapters" id="chapterList"></div>
       <div class="ed-sidebar-stats">
@@ -240,23 +230,23 @@ body { overflow: hidden; }
 
       <!-- Statusbar -->
       <div class="ed-statusbar">
-        <span class="ed-status-item">📄 <span id="sb-words">0</span> үг</span>
-        <span class="ed-status-item sb-opt">Тэмдэгт: <span id="sb-chars">0</span></span>
-        <span class="ed-status-item sb-opt">⏱ <span id="sb-read">0</span> мин уншлага</span>
-        <span class="ed-status-item sb-opt">📑 Бүлэг <span id="sb-chapter">1</span></span>
-        <div class="ed-zoom-controls" style="margin-left:auto;display:flex;align-items:center;gap:4px">
-          <button class="tb-btn" style="width:22px;height:22px;font-size:12px" title="Жижигрүүлэх" onclick="stepZoom(-1)">−</button>
-          <select id="zoomSelect" aria-label="Томруулалт" style="height:22px;border:1px solid var(--border);border-radius:4px;font-size:11px;background:transparent;color:var(--ink-60)" onchange="setZoom(parseFloat(this.value))">
+        <span class="ed-status-item">Бүлэг <span id="sb-chapter">1</span> / <span id="sb-chapters">1</span></span>
+        <span class="ed-status-item sb-opt">Тэмдэгт <span id="sb-chars">0</span></span>
+        <div class="ed-zoom-controls">
+          <button type="button" class="ed-zoom-btn" title="Жижигрүүлэх" aria-label="Жижигрүүлэх" onclick="stepZoom(-1)">−</button>
+          <select id="zoomSelect" class="ed-zoom-select" aria-label="Томруулалт" onchange="setZoom(this.value)">
             <option value="0.5">50%</option>
             <option value="0.75">75%</option>
             <option value="1" selected>100%</option>
             <option value="1.25">125%</option>
+            <option value="1.5">150%</option>
+            <option value="2">200%</option>
             <option value="fitw">Өргөнд тааруулах</option>
             <option value="fitp">Хуудсанд тааруулах</option>
+            <option value="custom" hidden disabled>—</option>
           </select>
-          <button class="tb-btn" style="width:22px;height:22px;font-size:12px" title="Томруулах" onclick="stepZoom(1)">+</button>
+          <button type="button" class="ed-zoom-btn" title="Томруулах" aria-label="Томруулах" onclick="stepZoom(1)">+</button>
         </div>
-        <span class="ed-status-item" style="color:var(--green)" id="sb-autosave">● Автоматаар хадгалагдана</span>
       </div>
     </div>
 
@@ -276,7 +266,17 @@ body { overflow: hidden; }
           <button type="button" class="note-tab" data-tab="notes" onclick="setNoteTab('notes')">Бусад</button>
         </div>
         <div id="panelNotesList" class="ed-panel-notes"></div>
-        <button type="button" class="ed-panel-add" onclick="addNote()">+ Тэмдэглэл нэмэх</button>
+        <form id="noteForm" class="note-form" hidden onsubmit="submitNoteForm(event)">
+          <label class="note-form-lbl" for="noteName" id="noteNameLbl">Дүрийн нэр</label>
+          <input id="noteName" class="form-input" autocomplete="off" required maxlength="120">
+          <label class="note-form-lbl" for="noteDetail">Дэлгэрэнгүй <span>(заавал биш)</span></label>
+          <textarea id="noteDetail" class="form-input" rows="3" maxlength="4000"></textarea>
+          <div class="note-form-actions">
+            <button type="button" class="snap-btn" onclick="closeNoteForm()">Болих</button>
+            <button type="submit" class="snap-btn snap-btn-primary">Нэмэх</button>
+          </div>
+        </form>
+        <button type="button" class="ed-panel-add" id="noteAddBtn" onclick="addNote()">+ Тэмдэглэл нэмэх</button>
       </div>
       <div class="ed-panel-pane" id="ppane-ai" role="tabpanel" aria-labelledby="ptab-ai" hidden>
         <div class="ed-ai-header">
@@ -506,9 +506,6 @@ body { overflow: hidden; }
 </style>
 
 <style>
-.note-tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:12px;padding-bottom:0}
-.note-tab{padding:8px 14px;background:transparent;border:none;font-size:13px;font-family:var(--sans);color:var(--ink-60);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
-.note-tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:500}
 .note-card{padding:12px 14px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;background:var(--surface);transition:border-color .15s}
 .note-card:hover{border-color:var(--border-strong)}
 .gs-result{padding:12px 14px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;background:var(--surface);cursor:pointer;transition:all .15s}
@@ -535,7 +532,7 @@ body { overflow: hidden; }
       <button class="note-tab" data-tab="notes" onclick="setNoteTab('notes')">📝 Тэмдэглэл</button>
     </div>
     <div id="notes-list" style="max-height:50vh;overflow-y:auto"></div>
-    <button class="form-btn" style="margin-top:14px" onclick="addNote()">+ Шинэ тэмдэглэл нэмэх</button>
+    <button class="form-btn" style="margin-top:14px" onclick="closeM('m-notes');addNote()">+ Шинэ тэмдэглэл нэмэх</button>
   </div>
 </div>
 
@@ -972,6 +969,7 @@ function loadChapter(idx, skipSave){
   updateStats();
   renderChapters();
   document.getElementById('sb-chapter').textContent=idx+1;
+  const sbn=document.getElementById('sb-chapters'); if(sbn) sbn.textContent=chapters.length;
   // Move cursor to end of the last page's content and focus
   const ed=document.getElementById('editor');
   ed.focus();
@@ -1040,12 +1038,11 @@ function countWords(txt){ return txt.trim()===''?0:txt.trim().split(/\s+/).lengt
 function updateStats(){
   const text=getPageContents().map(c=>c.innerText).join('\n');
   const w=countWords(text);
-  const r=Math.max(1,Math.ceil(w/200));
+  const r=w===0?0:Math.max(1,Math.ceil(w/200));
   const chars=text.replace(/\s/g,'').length;
   document.getElementById('chapterWordCount').textContent=w+' үг';
   document.getElementById('chapterReadTime').textContent=r+' мин уншлага';
-  document.getElementById('sb-words').textContent=w;
-  document.getElementById('sb-read').textContent=r;
+  syncEmptyState();
   const sbChars=document.getElementById('sb-chars');
   if(sbChars) sbChars.textContent=chars.toLocaleString();
 }
@@ -1167,14 +1164,69 @@ function updatePageNumbers(){
 
 // Fast path: only pushes overflow forward starting at the page being actively edited — runs
 // on every input event, so it must be cheap (usually 0 DOM moves per keystroke).
+// Moves everything below the page's bottom edge to the next page in ONE operation (binary
+// search over block rects), so a 300-page chapter paginates in O(pages) layouts instead of
+// one forced layout per paragraph. The per-block loops after it only fix the last block or two.
+function splitOverflow(content, i){
+  if(!(content.scrollHeight>content.clientHeight+1) || content.children.length<2) return false;
+  const kids=content.children;
+  const limit=content.getBoundingClientRect().top+content.clientHeight+1;
+  let lo=1, hi=kids.length-1, k=kids.length;
+  while(lo<=hi){ const mid=(lo+hi)>>1; if(kids[mid].getBoundingClientRect().bottom>limit){ k=mid; hi=mid-1; } else lo=mid+1; }
+  if(k>=kids.length) return false;
+  const frag=document.createDocumentFragment();
+  Array.from(kids).slice(k).forEach(n=>frag.appendChild(n));
+  const next=ensurePageAt(i+1);
+  next.insertBefore(frag, next.firstChild);
+  return true;
+}
+
+// Greedy fill from scratch: used on load and whenever a page overflows by several pages
+// (a big paste). Blocks are moved, never recreated, so the caret is restored exactly.
+function repaginateAll(){
+  const flow=document.getElementById('editor');
+  if(!flow) return;
+  const sel=window.getSelection();
+  const saved=(sel && sel.rangeCount && flow.contains(sel.anchorNode)) ? [sel.anchorNode, sel.anchorOffset, sel.focusNode, sel.focusOffset] : null;
+  const contents=getPageContents();
+  const blocks=[];
+  contents.forEach(c=>{ blocks.push(...Array.from(c.children)); c.replaceChildren(); });
+  let pi=0, cur=contents[0], idx=0, chunk=16;
+  while(idx<blocks.length){
+    const part=blocks.slice(idx, idx+chunk);
+    cur.append(...part);
+    if(cur.scrollHeight<=cur.clientHeight+1){ idx+=part.length; continue; }
+    const kids=cur.children;
+    const limit=cur.getBoundingClientRect().top+cur.clientHeight+1;
+    let lo=1, hi=kids.length-1, k=kids.length;
+    while(lo<=hi){ const mid=(lo+hi)>>1; if(kids[mid].getBoundingClientRect().bottom>limit){ k=mid; hi=mid-1; } else lo=mid+1; }
+    const inPart=new Set(part);
+    const keep=Math.max(1,k);
+    while(kids.length>keep && inPart.has(cur.lastElementChild)) cur.lastElementChild.remove();
+    while(cur.scrollHeight>cur.clientHeight+1 && kids.length>1 && inPart.has(cur.lastElementChild)) cur.lastElementChild.remove();
+    idx += part.filter(n=>n.parentNode===cur).length;
+    pi++;
+    cur=ensurePageAt(pi);
+  }
+  const sheets=getPageSheets();
+  for(let j=sheets.length-1;j>pi;j--) sheets[j].remove();
+  if(!getPageContents()[0].children.length) getPageContents()[0].appendChild(document.createElement('p'));
+  removeEmptyTrailingPages();
+  fixFirstParaIndent();
+  updatePageNumbers();
+  if(saved && saved[0].isConnected && saved[2].isConnected){ try{ sel.setBaseAndExtent(saved[0],saved[1],saved[2],saved[3]); }catch(e){} }
+}
+const hugeOverflow = c => c && c.scrollHeight > c.clientHeight*3;
+
 function quickReflowFrom(startIndex){
   if(isSimplifiedMode()) return;
+  if(hugeOverflow(getPageContents()[Math.max(0,startIndex)])){ repaginateAll(); return; }
   let i=Math.max(0,startIndex), guard=0;
-  while(guard++<3000){
+  while(guard++<20000){
     const content=getPageContents()[i];
     if(!content) break;
-    let moved=false;
-    while(content.scrollHeight>content.clientHeight+1 && content.children.length>1 && guard++<3000){
+    let moved=splitOverflow(content, i);
+    while(content.scrollHeight>content.clientHeight+1 && content.children.length>1 && guard++<20000){
       const next=ensurePageAt(i+1);
       next.insertBefore(content.lastElementChild, next.firstChild);
       moved=true;
@@ -1192,17 +1244,19 @@ function quickReflowFrom(startIndex){
 // every keystroke, just keeps pages tidy after edits/deletes shrink earlier pages.
 function fullReflow(){
   if(isSimplifiedMode()){ removeEmptyTrailingPages(); fixFirstParaIndent(); updatePageNumbers(); return; }
+  if(getPageContents().some(hugeOverflow)){ repaginateAll(); return; } // greedy fill is already tight
   let i=0, guard=0;
-  while(i<getPageContents().length && guard++<3000){
+  while(i<getPageContents().length && guard++<20000){
     const content=getPageContents()[i];
-    while(content.scrollHeight>content.clientHeight+1 && content.children.length>1 && guard++<3000){
+    splitOverflow(content, i);
+    while(content.scrollHeight>content.clientHeight+1 && content.children.length>1 && guard++<20000){
       const next=ensurePageAt(i+1);
       next.insertBefore(content.lastElementChild, next.firstChild);
     }
     i++;
   }
   let changed=true, guard2=0;
-  while(changed && guard2++<2000){
+  while(changed && guard2++<20000){
     changed=false;
     const list=getPageContents();
     for(let j=0;j<list.length-1;j++){
@@ -1293,21 +1347,37 @@ function stripEditorChrome(html){
 }
 
 // ── ZOOM ──
-function setZoom(z){
-  if(z==='fitw'||z==='fitp'){ fitZoom(z); return; }
-  currentZoom=z;
+const ZOOM_STEPS=[0.5,0.75,1,1.25,1.5,2];
+let zoomMode='fixed'; // 'fixed' | 'fitw' | 'fitp'
+function syncZoomSelect(){
   const sel=document.getElementById('zoomSelect');
-  if(sel) sel.value=String(z);
+  if(!sel) return;
+  if(zoomMode!=='fixed'){ sel.value=zoomMode; return; }
+  const hit=ZOOM_STEPS.find(s=>Math.abs(s-currentZoom)<0.001);
+  if(hit!==undefined){ sel.value=String(hit); return; }
+  const c=sel.querySelector('option[value="custom"]');
+  if(c){ c.textContent=Math.round(currentZoom*100)+'%'; sel.value='custom'; }
+}
+function applyZoom(z){
+  if(!Number.isFinite(z)||z<=0) return;
+  currentZoom=Math.max(0.25,Math.min(3,z));
+  syncZoomSelect();
   applyPageGeometry();
   quickReflowFrom(0);
   scheduleFullReflow();
 }
+function setZoom(v){
+  if(v==='fitw'||v==='fitp'){ fitZoom(v); return; }
+  const z=typeof v==='number'?v:parseFloat(v);
+  if(!Number.isFinite(z)){ syncZoomSelect(); return; }
+  zoomMode='fixed';
+  applyZoom(z);
+}
 function stepZoom(dir){
-  const steps=[0.5,0.75,1,1.25,1.5];
-  let idx=steps.findIndex(s=>Math.abs(s-currentZoom)<0.01);
-  if(idx===-1) idx=2;
-  idx=Math.min(steps.length-1,Math.max(0,idx+dir));
-  setZoom(steps[idx]);
+  const z=currentZoom;
+  const next=dir>0 ? ZOOM_STEPS.find(s=>s>z+0.001) : [...ZOOM_STEPS].reverse().find(s=>s<z-0.001);
+  if(next===undefined) return;
+  setZoom(next);
 }
 function fitZoom(mode){
   const writing=document.getElementById('edWriting');
@@ -1316,14 +1386,26 @@ function fitZoom(mode){
   const mmToPx=96/25.4;
   const naturalWpx=w*mmToPx, naturalHpx=h*mmToPx;
   const availW=writing.clientWidth-48;
+  if(!(availW>0) || !(naturalWpx>0)) return;
   let z;
   if(mode==='fitw'){ z=availW/naturalWpx; }
   else { const availH=writing.clientHeight-80; z=Math.min(availW/naturalWpx, availH/naturalHpx); }
-  z=Math.max(0.25,Math.min(2,z));
-  currentZoom=z;
-  applyPageGeometry();
-  quickReflowFrom(0);
-  scheduleFullReflow();
+  zoomMode=mode;
+  applyZoom(Math.round(z*100)/100);
+}
+window.addEventListener('resize',()=>{
+  if(zoomMode==='fixed') return;
+  clearTimeout(window._fitT);
+  window._fitT=setTimeout(()=>fitZoom(zoomMode),150);
+});
+
+// Empty chapter: show a visible prompt where the first line goes.
+function syncEmptyState(){
+  const pages=getPageContents();
+  const first=pages[0];
+  if(!first) return;
+  const empty=pages.length===1 && first.innerText.replace(/\u200b/g,'').trim()==='' && !first.querySelector('img,figure,hr,table');
+  first.classList.toggle('ed-is-empty', empty);
 }
 
 // ── WORD-LIKE FORMATTING ──
@@ -1449,6 +1531,7 @@ function rehydrateImageChrome(){
 async function insertImageFile(file){
   if(!file.type || !file.type.startsWith('image/')){ toast('⚠ Зөвхөн зураг оруулна уу'); return; }
   if(file.size>MAX_IMAGE_MB*1024*1024){ toast('⚠ Зураг '+MAX_IMAGE_MB+'MB-ээс бага байх ёстой'); return; }
+  if(window.NBOOK_DEMO){ toast('Туршилтын горимд зураг оруулах боломжгүй. Бүртгүүлсний дараа ажиллана.'); return; }
   if(!window.NBookStorage || !window.NBookUser || !window.NBookCurrentBookId){
     toast('⚠ Зураг оруулахын тулд эхлээд номоо нэг удаа хадгална уу');
     return;
@@ -2076,19 +2159,6 @@ document.addEventListener('DOMContentLoaded', ()=>{ setTimeout(renderTplGrid, 10
 setTimeout(renderTplGrid, 300);
 
 
-// ── KEYBOARD SHORTCUT HINT in statusbar ──
-(function(){
-  const sb = document.querySelector('.ed-statusbar');
-  if(sb && !sb.querySelector('.shortcut-hint')){
-    const hint = document.createElement('span');
-    hint.className = 'ed-status-item shortcut-hint';
-    hint.style.cssText = 'margin-left:auto;opacity:.4;font-size:11px';
-    hint.title = 'Ctrl+S хадгалах · Ctrl+F хайх · Ctrl+Enter төвлөрөх горим';
-    hint.textContent = '⌨ Ctrl+S · Ctrl+F · Ctrl+Enter';
-    sb.appendChild(hint);
-  }
-})();
-
 // ── LIBRARY DASHBOARD (Firestore-backed) ──
 async function openLibrary(){
   const grid = document.getElementById('lib-grid');
@@ -2627,13 +2697,30 @@ function renderNotesInto(list){
 }
 
 function addNote(){
-  const name = prompt(activeNoteTab==='characters'?'Дүрийн нэр:':activeNoteTab==='places'?'Газрын нэр:':'Тэмдэглэлийн гарчиг:');
-  if(!name?.trim()) return;
-  const detail = prompt('Дэлгэрэнгүй (заавал биш):', '');
-  notes[activeNoteTab].push({name:name.trim(), detail:detail?.trim()||''});
+  if(isNarrow() || document.body.classList.contains('ed-panel-hidden')) openSidePanel('notes');
+  else setPanelTab('notes');
+  const f=document.getElementById('noteForm');
+  const lbl=document.getElementById('noteNameLbl');
+  if(lbl) lbl.textContent = activeNoteTab==='characters'?'Дүрийн нэр':activeNoteTab==='places'?'Газрын нэр':'Гарчиг';
+  f.hidden=false;
+  document.getElementById('noteAddBtn').hidden=true;
+  document.getElementById('noteName').focus();
+}
+function closeNoteForm(){
+  const f=document.getElementById('noteForm');
+  f.reset(); f.hidden=true;
+  const b=document.getElementById('noteAddBtn'); b.hidden=false; b.focus();
+}
+function submitNoteForm(e){
+  e.preventDefault();
+  const name=document.getElementById('noteName').value.trim();
+  if(!name){ document.getElementById('noteName').focus(); return; }
+  const detail=document.getElementById('noteDetail').value.trim();
+  notes[activeNoteTab].push({name, detail});
   saveNotes();
   renderNotes();
-  toast('Тэмдэглэл нэмэгдлээ ✓');
+  closeNoteForm();
+  toast('Тэмдэглэл нэмэгдлээ');
 }
 
 function deleteNote(i){
@@ -3225,10 +3312,35 @@ function closeSidePanel(){
   syncPanelBtn();
   document.getElementById('togglePanelBtn')?.focus();
 }
+function syncRailBtn(){
+  const b=document.getElementById('toggleSidebarBtn');
+  if(b) b.setAttribute('aria-pressed', document.body.classList.contains('ed-sidebar-hidden')?'false':'true');
+  const w=document.getElementById('wideBtn');
+  const wide=document.body.classList.contains('ed-sidebar-hidden') && document.body.classList.contains('ed-panel-hidden');
+  if(w) w.textContent = wide ? '⇔ Хажуугийн самбаруудыг дэлгэх' : '⇔ Хажуугийн самбаруудыг хураах';
+}
+function setChapterRail(hidden){
+  document.body.classList.toggle('ed-sidebar-hidden', hidden);
+  try{ localStorage.setItem('nbook_sidebar_hidden', hidden?'1':'0'); }catch(e){}
+  syncRailBtn();
+  if(zoomMode!=='fixed') fitZoom(zoomMode);
+}
+function toggleChapterRail(){ setChapterRail(!document.body.classList.contains('ed-sidebar-hidden')); }
+function toggleWideWriting(){
+  const wide=document.body.classList.contains('ed-sidebar-hidden') && document.body.classList.contains('ed-panel-hidden');
+  setChapterRail(!wide);
+  if(wide) openSidePanel(); else closeSidePanel();
+  syncRailBtn();
+}
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey) && e.key==='\\' && !isNarrow()){ e.preventDefault(); toggleWideWriting(); }
+});
 function toggleSidePanel(){
   if(document.body.classList.contains('ed-panel-hidden')) openSidePanel(); else closeSidePanel();
 }
 function syncPanelBtn(){
+  syncRailBtn();
+  if(typeof zoomMode!=='undefined' && zoomMode!=='fixed') fitZoom(zoomMode);
   const b = document.getElementById('togglePanelBtn');
   if(b) b.setAttribute('aria-pressed', document.body.classList.contains('ed-panel-hidden') ? 'false' : 'true');
 }
@@ -3271,6 +3383,7 @@ async function checkAiStatus(){
   let hidden = false;
   try{ hidden = localStorage.getItem('nbook_panel_hidden')==='1'; }catch(e){}
   if(hidden) document.body.classList.add('ed-panel-hidden');
+  try{ if(localStorage.getItem('nbook_sidebar_hidden')==='1') document.body.classList.add('ed-sidebar-hidden'); }catch(e){}
   syncPanelBtn();
   renderNotes();
 })();
