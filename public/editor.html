@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NBook — Редактор</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap"></noscript>
+<link rel="stylesheet" href="src/styles/base.css">
+<link rel="stylesheet" href="src/styles/landing.css">
+<link rel="stylesheet" href="src/styles/modals.css">
+<link rel="stylesheet" href="src/styles/editor.css">
+<link rel="stylesheet" href="src/styles/site-nav-library.css">
+<link rel="stylesheet" href="src/styles/site-theme.css">
+<link rel="stylesheet" href="src/styles/editor-v3.css">
+<link rel="stylesheet" href="src/styles/layout.css">
+<link rel="stylesheet" href="src/styles/editor-v4.css">
+<link rel="stylesheet" href="src/styles/icons.css">
+<link rel="stylesheet" href="src/styles/modals-v4.css">
+<link rel="stylesheet" href="src/styles/editor-tools.css">
+<link rel="stylesheet" href="src/styles/publishing.css">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<script type="module" src="src/services/auth.js"></script>
+<script type="module" src="src/services/store.js"></script>
+<script type="module" src="src/services/storage.js"></script>
+<script type="module" src="src/services/publish.js"></script>
+<script src="src/shared/sanitize.js"></script>
+<script src="src/export/book-io.js"></script>
+<script src="src/services/api/ai-client.js"></script>
+<script>window.NBOOK_DEMO = new URLSearchParams(location.search).get('demo') === '1';</script>
+<script src="src/services/demo/demo-store.js"></script>
+<link rel="stylesheet" href="src/editor/editor-page.css">
+</head>
+<body>
+
+<!-- ══ ICONS ══ one sprite, 24px grid, 1.8 stroke -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="i-bold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/></symbol><symbol id="i-italic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5h8M6 19h8M15 5 9 19"/></symbol><symbol id="i-underline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v7a5 5 0 0 0 10 0V4M5 20h14"/></symbol><symbol id="i-color" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15 12 4l5 11M8.8 11h6.4"/></symbol><symbol id="i-marker" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-4 4v3h3l4-4M9 11l6-6 4 4-6 6z"/></symbol><symbol id="i-al-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></symbol><symbol id="i-al-center" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></symbol><symbol id="i-al-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></symbol><symbol id="i-al-justify" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></symbol><symbol id="i-outdent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6h9M11 12h9M11 18h9M7 9l-3 3 3 3"/></symbol><symbol id="i-indent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6h9M11 12h9M11 18h9M4 9l3 3-3 3"/></symbol><symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></symbol><symbol id="i-list-ol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h10M10 12h10M10 18h10M4 4.5h1.5V9M3.8 9h3.2M4 14.2c.4-.8 2.6-.9 2.6.4 0 1.1-2.6 1.8-2.6 3.4h2.8"/></symbol><symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/></symbol><symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></symbol><symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></symbol><symbol id="i-redo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></symbol><symbol id="i-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol><symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol><symbol id="i-rail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol><symbol id="i-panel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol><symbol id="i-export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5M5 15v4h14v-4"/></symbol><symbol id="i-pdf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M8.5 13h7M8.5 16.5h5"/></symbol><symbol id="i-txt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14M5 10h14M5 14h9M5 18h6"/></symbol><symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol><symbol id="i-restore" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/><path d="M12 8v4l3 2"/></symbol><symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></symbol><symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol><symbol id="i-docx" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M8 12l1.3 5 1.7-4 1.7 4 1.3-5"/></symbol><symbol id="i-epub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/></symbol><symbol id="i-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 15v4h14v-4"/></symbol><symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol></svg>
+
+<!-- ══ TOAST ══ -->
+<div class="toast" id="toast"></div>
+
+<!-- ══ AUTH GATE ══ (removed once the signed-in user's book has loaded; see bootstrap script) -->
+<div id="authGate" style="position:fixed;inset:0;z-index:900;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--ink);font-family:var(--sans)">
+  <svg class="brand-mark" width="40" height="40" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>
+  <div style="font-size:14px;color:var(--ink-60)">Ачааллаж байна...</div>
+</div>
+
+<!-- ══ EDITOR APP ══ -->
+<div id="editor-app">
+  <div class="demo-bar" id="demoBar" role="note" hidden>
+    <span class="demo-bar-msg"><strong>Туршилтын горим.</strong> <span class="demo-long">Бичсэн зүйл зөвхөн энэ хөтчид хадгалагдана, серверт илгээгдэхгүй.</span><span class="demo-short">Зөвхөн энэ хөтчид хадгална.</span></span>
+    <span class="demo-bar-actions">
+      <a href="index?auth=signup" class="demo-bar-cta">Бүртгүүлэх</a>
+      <button type="button" class="demo-bar-reset" onclick="resetDemo()">Шинээр эхлэх</button>
+    </span>
+  </div>
+  <div class="ed-nav">
+    <div class="ed-nav-left">
+      <button type="button" class="ed-back" onclick="closeEditor()" aria-label="Буцах"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg><span class="ed-lbl">Буцах</span></button>
+      <button type="button" class="ed-rail-toggle ed-desktop-only" id="toggleSidebarBtn" onclick="toggleChapterRail()" aria-pressed="true" aria-label="Бүлгийн жагсаалт" title="Бүлгийн жагсаалтыг нуух, харуулах"><svg class="ico" aria-hidden="true"><use href="#i-rail"/></svg></button>
+      <svg class="brand-mark brand-mark--light" width="18" height="18" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>
+      <div class="ed-book-title">N<span>Book</span> Editor</div>
+    </div>
+    <div class="ed-nav-center">
+      <div class="ed-status"><div class="ed-saved-dot" id="savedDot"></div><span id="savedTxt">Хадгалагдлаа</span></div>
+    </div>
+    <div class="ed-nav-right">
+      <div style="position:relative;display:inline-block">
+        <button type="button" class="ed-btn ed-btn-ghost ed-mobile-essential" onclick="toggleToolsMenu(event)" aria-haspopup="true" aria-expanded="false" aria-controls="toolsMenu" aria-label="Хэрэгсэл"><svg class="ico" aria-hidden="true"><use href="#i-more"/></svg><span class="ed-lbl">Хэрэгсэл</span></button>
+        <div id="toolsMenu" class="tools-menu" aria-label="Хэрэгсэл">
+          <div class="tools-menu-label">Бичих горим</div>
+          <button type="button" class="tools-menu-item" onclick="toggleFocus();closeToolsMenu()"><span id="focusBtn">Анхаарал төвлөрүүлэх горим</span> <span class="kbd">Ctrl+Enter</span></button>
+          <button type="button" class="tools-menu-item ed-desktop-only" onclick="toggleWideWriting();closeToolsMenu()"><span id="wideBtn">Хажуугийн самбаруудыг хураах</span> <span class="kbd">Ctrl+\</span></button>
+          <button type="button" class="tools-menu-item" onclick="toggleDark();closeToolsMenu()"><span id="darkBtn">Харанхуй горимд шилжих</span></button>
+          <button type="button" class="tools-menu-item" onclick="openPomodoro();closeToolsMenu()">Бичих цаг хэмжигч</button>
+          <div class="tools-menu-sep"></div>
+          <div class="tools-menu-label">Хайх, тэмдэглэл</div>
+          <button type="button" class="tools-menu-item" onclick="openSidePanel('notes');closeToolsMenu()">Зохиолын тэмдэглэл</button>
+          <button type="button" class="tools-menu-item" onclick="openGlobalSearch();closeToolsMenu()">Бүх бүлэгт хайх <span class="kbd">Ctrl+K</span></button>
+          <button type="button" class="tools-menu-item" onclick="openM('m-find');closeToolsMenu()">⌕ Хайх, солих <span class="kbd">Ctrl+F</span></button>
+          <div class="tools-menu-sep"></div>
+          <div class="tools-menu-label">Явц, статистик</div>
+          <button type="button" class="tools-menu-item" onclick="openProgress();closeToolsMenu()">Бичих явц, дараалсан өдөр</button>
+          <button type="button" class="tools-menu-item" onclick="openDetailStats();closeToolsMenu()">Дэлгэрэнгүй статистик</button>
+          <button type="button" class="tools-menu-item" onclick="openWordStats();closeToolsMenu()">Үг давтагдалт</button>
+          <button type="button" class="tools-menu-item" onclick="openTextCheck();closeToolsMenu()">Бичвэр шалгах</button>
+          <div class="tools-menu-sep"></div>
+          <div class="tools-menu-label">Харагдац, гаргах</div>
+          <button type="button" class="tools-menu-item" onclick="openReadingMode();closeToolsMenu()">Унших горим</button>
+          <button type="button" class="tools-menu-item" onclick="openAppearance();closeToolsMenu()">🅰 Үсгийн хэлбэр, харагдац</button>
+          <button type="button" class="tools-menu-item" onclick="openCoverDesigner();closeToolsMenu()">Хавтас</button>
+          <button type="button" class="tools-menu-item" onclick="toggleFullscreen();closeToolsMenu()">Бүтэн дэлгэц</button>
+          <button type="button" class="tools-menu-item" onclick="openM('m-export');closeToolsMenu()">Гаргах: PDF, Word, EPUB</button>
+          <button type="button" class="tools-menu-item" onclick="importBookFile();closeToolsMenu()">Оруулах: Word, EPUB, текст</button>
+          <div class="tools-menu-sep"></div>
+          <div class="tools-menu-label">Ном</div>
+          <button type="button" class="tools-menu-item" onclick="openHistory();closeToolsMenu()">Хувилбарын түүх <span class="kbd">Ctrl+H</span></button>
+          <button type="button" class="tools-menu-item" onclick="openLibrary();openM('m-library');closeToolsMenu()">Номын сан</button>
+          <button type="button" class="tools-menu-item" onclick="openBookSettingsModal();closeToolsMenu()">Номын тохиргоо</button>
+          <button type="button" class="tools-menu-item" onclick="openStructure();closeToolsMenu()">Номын бүтэц</button>
+          <button type="button" class="tools-menu-item" onclick="openPublish();closeToolsMenu()">Ном нийтлэх</button>
+          <button type="button" class="tools-menu-item" onclick="closeToolsMenu();location.href='print'+(window.NBookCurrentBookId?'?book='+encodeURIComponent(window.NBookCurrentBookId):'')">Хэвлэлийн тооцоолуур, захиалга</button>
+          <button type="button" class="tools-menu-item" onclick="closeToolsMenu();location.href='author'">Зохиолчийн профайл</button>
+          <button type="button" class="tools-menu-item" onclick="cleanupImages();closeToolsMenu()">Ашиглагдаагүй зураг цэвэрлэх</button>
+          <button type="button" class="tools-menu-item" onclick="openPageSettingsModal();closeToolsMenu()">Хуудасны тохиргоо</button>
+          <button type="button" class="tools-menu-item" onclick="newBook();closeToolsMenu()">Шинэ ном эхлэх</button>
+          <div class="tools-menu-sep"></div>
+          <div class="tools-menu-item tools-menu-static" id="toolsMenuUserEmail">—</div>
+          <button type="button" class="tools-menu-item" id="toolsMenuLogout" onclick="doLogout();closeToolsMenu()">Гарах</button>
+        </div>
+      </div>
+      <button type="button" class="ed-btn ed-btn-ghost ed-desktop-only" id="togglePanelBtn" onclick="toggleSidePanel()" aria-pressed="true" title="Тэмдэглэл, AI самбар"><svg class="ico" aria-hidden="true"><use href="#i-panel"/></svg><span>Самбар</span></button>
+      <button type="button" class="ed-btn ed-btn-ghost ed-mobile-essential ed-hide-narrow" onclick="openM('m-export')" aria-label="Гаргах"><svg class="ico" aria-hidden="true"><use href="#i-export"/></svg><span>Гаргах</span></button>
+      <button type="button" class="ed-btn ed-btn-green ed-mobile-essential" onclick="saveNow()" aria-label="Хадгалах" title="Хадгалах (Ctrl+S)"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span class="ed-lbl">Хадгалах</span></button>
+    </div>
+  </div>
+
+  <div class="ed-body">
+    <!-- Sidebar -->
+    <div class="ed-sidebar">
+      <div class="ed-sidebar-book-hdr" id="sidebarBookHdr" onclick="openBookSettingsModal()" title="Номын тохиргоо">
+        <div class="ed-sidebar-book-icon"><svg class="brand-mark brand-mark--light" width="20" height="18" viewBox="0 0 40 32" fill="none" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.4"/></svg></div>
+        <div class="ed-sidebar-book-name" id="sidebarBookName">Миний ном</div>
+      </div>
+      <div class="ed-sidebar-top">
+        <div class="ed-sidebar-label">Бүлгүүд</div>
+        <button type="button" class="ed-add-chapter" onclick="addChapter()">+ Бүлэг нэмэх</button>
+      </div>
+      <div class="ed-chapters" id="chapterList"></div>
+      <div class="ed-sidebar-stats">
+        <div class="ed-stat-row"><span class="ed-stat-lbl">Нийт үг</span><span class="ed-stat-val" id="totalWords">0</span></div>
+        <div class="ed-stat-row"><span class="ed-stat-lbl">Бүлэг</span><span class="ed-stat-val" id="totalChapters">0</span></div>
+        <div class="ed-stat-row"><span class="ed-stat-lbl">Өнөөдрийн</span><span class="ed-stat-val" id="todayWords">0 / 500</span></div>
+        <div class="ed-goal-bar-wrap">
+          <div class="ed-goal-bar-lbl">
+            <span>Өнөөдрийн зорилго</span>
+            <span id="goalBarPct">0%</span>
+          </div>
+          <div class="ed-goal-bar">
+            <div class="ed-goal-bar-fill" id="goalBarFill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main editor -->
+    <div class="ed-main">
+      <!-- Toolbar -->
+      <div class="ed-toolbar" id="edToolbar" role="toolbar" aria-label="Форматлах хэрэгсэл">
+        <div class="tb-group" data-label="Хэв маяг">
+        <select class="tb-select" aria-label="Хэв маяг" onchange="formatBlock(this.value);this.value=''">
+          <option value="">Хэв маяг</option>
+          <option value="p">Параграф</option>
+          <option value="h2">Гарчиг 1</option>
+          <option value="h3">Гарчиг 2</option>
+          <option value="blockquote">Иш таталт</option>
+        </select>
+        <select class="tb-select tb-x" id="tbFontFamily" title="Фонт" aria-label="Үсгийн хэлбэр" onchange="applyFontFamily(this.value)">
+          <option value="Noto Serif">Noto Serif</option>
+          <option value="Noto Sans">Noto Sans</option>
+          <option value="Georgia">Georgia</option>
+          <option value="Courier New">Courier New</option>
+          <option value="Times New Roman">Times New Roman</option>
+        </select>
+        <input class="tb-select tb-size" id="tbFontSize" aria-label="Үсгийн хэмжээ" type="number" min="8" max="72" value="16" title="Үсгийн хэмжээ" onchange="applyFontSize(this.value)">
+        </div>
+        <div class="tb-group" data-label="Үсэг">
+        <button type="button" class="tb-btn tb-m" title="Тод (Ctrl+B)" aria-label="Тод" onclick="fmt('bold')"><svg class="ico" aria-hidden="true"><use href="#i-bold"/></svg></button>
+        <button type="button" class="tb-btn tb-m" title="Налуу (Ctrl+I)" aria-label="Налуу" onclick="fmt('italic')"><svg class="ico" aria-hidden="true"><use href="#i-italic"/></svg></button>
+        <button type="button" class="tb-btn tb-m" title="Доогуур зур (Ctrl+U)" aria-label="Доогуур зур" onclick="fmt('underline')"><svg class="ico" aria-hidden="true"><use href="#i-underline"/></svg></button>
+        <label class="tb-btn tb-swatch" title="Бичвэрийн өнгө"><svg class="ico" aria-hidden="true"><use href="#i-color"/></svg><span class="tb-bar" id="tbTextColorBar" style="background:#202622"></span>
+          <input type="color" id="tbTextColor" aria-label="Бичвэрийн өнгө" value="#202622" oninput="applyTextColor(this.value);document.getElementById('tbTextColorBar').style.background=this.value">
+        </label>
+        <label class="tb-btn tb-swatch" title="Онцлох (highlight)"><svg class="ico" aria-hidden="true"><use href="#i-marker"/></svg><span class="tb-bar" id="tbHighlightBar" style="background:#fef08a"></span>
+          <input type="color" id="tbHighlight" aria-label="Онцлох өнгө" value="#fef08a" oninput="applyHighlight(this.value);document.getElementById('tbHighlightBar').style.background=this.value">
+        </label>
+        </div>
+        <div class="tb-group" data-label="Догол мөр">
+        <button type="button" class="tb-btn" title="Зүүн" aria-label="Зүүн" onclick="fmt('justifyLeft')"><svg class="ico" aria-hidden="true"><use href="#i-al-left"/></svg></button>
+        <button type="button" class="tb-btn" title="Төв" aria-label="Төв" onclick="fmt('justifyCenter')"><svg class="ico" aria-hidden="true"><use href="#i-al-center"/></svg></button>
+        <button type="button" class="tb-btn" title="Баруун" aria-label="Баруун" onclick="fmt('justifyRight')"><svg class="ico" aria-hidden="true"><use href="#i-al-right"/></svg></button>
+        <button type="button" class="tb-btn tb-x" title="Тэгшлэх (justify)" aria-label="Тэгшлэх" onclick="fmt('justifyFull')"><svg class="ico" aria-hidden="true"><use href="#i-al-justify"/></svg></button>
+        <button type="button" class="tb-btn tb-x" title="Догол мөр багасгах" aria-label="Догол мөр багасгах" onclick="indentSelection(-1)"><svg class="ico" aria-hidden="true"><use href="#i-outdent"/></svg></button>
+        <button type="button" class="tb-btn tb-x" title="Догол мөр нэмэх" aria-label="Догол мөр нэмэх" onclick="indentSelection(1)"><svg class="ico" aria-hidden="true"><use href="#i-indent"/></svg></button>
+        <select class="tb-select tb-x" id="tbLineSpacing" title="Мөр хоорондын зай" aria-label="Мөр хоорондын зай" onchange="applyLineSpacing(this.value)">
+          <option value="">Мөрийн зай</option>
+          <option value="1">1.0</option>
+          <option value="1.5">1.5</option>
+          <option value="1.95">1.95</option>
+          <option value="2.5">2.5</option>
+        </select>
+        <select class="tb-select tb-x" id="tbParaSpacing" title="Догол мөрийн зай" aria-label="Догол мөрийн зай" onchange="applyParaSpacing(this.value)">
+          <option value="">Догол зай</option>
+          <option value="0">Байхгүй</option>
+          <option value="0.5em">Жижиг</option>
+          <option value="1em">Дунд</option>
+          <option value="1.6em">Том</option>
+        </select>
+        </div>
+        <div class="tb-group" data-label="Жагсаалт, оруулах">
+        <button type="button" class="tb-btn tb-m" title="Жагсаалт" aria-label="Жагсаалт" onclick="fmt('insertUnorderedList')"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></button>
+        <button type="button" class="tb-btn tb-x" title="Дугаарлалт" aria-label="Дугаарлалт" onclick="fmt('insertOrderedList')"><svg class="ico" aria-hidden="true"><use href="#i-list-ol"/></svg></button>
+        <button type="button" class="tb-btn" title="Зураг оруулах" aria-label="Зураг оруулах" onclick="document.getElementById('imgFileInput').click()"><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg></button>
+        <input type="file" id="imgFileInput" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none" onchange="handleImageFileSelect(this.files);this.value=''">
+        <button type="button" class="tb-btn" id="voiceBtn" hidden title="Дуугаар бичих (монгол)" aria-label="Дуугаар бичих" aria-pressed="false" onclick="toggleVoice()"><svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg></button>
+        <button type="button" class="tb-btn tb-x" title="Хайх, солих (Ctrl+F)" aria-label="Хайх, солих" onclick="openM('m-find')"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></button>
+        </div>
+        <div class="tb-group" data-label="Буцаах, давтах">
+        <button type="button" class="tb-btn tb-m" title="Буцаах (Ctrl+Z)" aria-label="Буцаах" onclick="fmt('undo')"><svg class="ico" aria-hidden="true"><use href="#i-undo"/></svg></button>
+        <button type="button" class="tb-btn tb-m" title="Давтах (Ctrl+Y)" aria-label="Давтах" onclick="fmt('redo')"><svg class="ico" aria-hidden="true"><use href="#i-redo"/></svg></button>
+        </div>
+        <button type="button" class="tb-btn tb-more" id="tbMoreBtn" aria-expanded="false" aria-controls="edToolbar" aria-label="Бүх формат" title="Бүх формат" onclick="toggleToolbarMore()"><svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg></button>
+      </div>
+
+      <!-- Writing area -->
+      <div class="ed-writing" id="edWriting">
+        <div class="ed-doc-header">
+          <input class="ed-chapter-title-input" id="chapterTitleInput" placeholder="Бүлгийн гарчиг..." oninput="updateChapterTitle(this.value)">
+          <div class="ed-chapter-meta">
+            <span id="chapterWordCount">0 үг</span>
+            <span id="chapterReadTime">0 мин уншлага</span>
+            <span id="pageCountLbl">1 хуудас</span>
+          </div>
+        </div>
+        <div class="ed-pages-flow" id="editor" lang="mn" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Бүлгийн эхийн текст"></div>
+      </div>
+
+      <!-- Statusbar -->
+      <div class="ed-statusbar">
+        <span class="ed-status-item">Бүлэг <span id="sb-chapter">1</span> / <span id="sb-chapters">1</span></span>
+        <span class="ed-status-item sb-opt">Тэмдэгт <span id="sb-chars">0</span></span>
+        <div class="ed-zoom-controls">
+          <button type="button" class="ed-zoom-btn" title="Жижигрүүлэх" aria-label="Жижигрүүлэх" onclick="stepZoom(-1)"><svg class="ico" aria-hidden="true"><path d="M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+          <select id="zoomSelect" class="ed-zoom-select" aria-label="Томруулалт" onchange="setZoom(this.value)">
+            <option value="0.5">50%</option>
+            <option value="0.75">75%</option>
+            <option value="1" selected>100%</option>
+            <option value="1.25">125%</option>
+            <option value="1.5">150%</option>
+            <option value="2">200%</option>
+            <option value="fitw">Өргөнд тааруулах</option>
+            <option value="fitp">Хуудсанд тааруулах</option>
+            <option value="custom" hidden disabled>—</option>
+          </select>
+          <button type="button" class="ed-zoom-btn" title="Томруулах" aria-label="Томруулах" onclick="stepZoom(1)"><svg class="ico" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Side panel: notes + AI (third column on desktop, drawer on mobile) -->
+    <aside class="ed-ai-panel" aria-label="Хажуугийн самбар">
+      <div class="ed-panel-tabs">
+        <div role="tablist" aria-label="Самбар" class="ed-panel-tablist">
+        <button type="button" role="tab" id="ptab-notes" class="ed-panel-tab active" aria-selected="true" aria-controls="ppane-notes" onclick="setPanelTab('notes')">Тэмдэглэл</button>
+        <button type="button" role="tab" id="ptab-ai" class="ed-panel-tab" aria-selected="false" aria-controls="ppane-ai" tabindex="-1" onclick="setPanelTab('ai')">AI туслах</button>
+        </div>
+        <button type="button" class="ed-panel-close" onclick="closeSidePanel()" aria-label="Самбарыг хаах"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="ed-panel-pane" id="ppane-notes" role="tabpanel" aria-labelledby="ptab-notes">
+        <div class="note-tabs">
+          <button type="button" class="note-tab active" data-tab="characters" onclick="setNoteTab('characters')">Дүрүүд</button>
+          <button type="button" class="note-tab" data-tab="places" onclick="setNoteTab('places')">Газар</button>
+          <button type="button" class="note-tab" data-tab="events" onclick="setNoteTab('events')">Үйл явдал</button>
+          <button type="button" class="note-tab" data-tab="notes" onclick="setNoteTab('notes')">Бусад</button>
+        </div>
+        <div id="panelNotesList" class="ed-panel-notes"></div>
+        <form id="noteForm" class="note-form" hidden onsubmit="submitNoteForm(event)">
+          <label class="note-form-lbl" for="noteName" id="noteNameLbl">Дүрийн нэр</label>
+          <input id="noteName" class="form-input" autocomplete="off" required maxlength="120">
+          <label class="note-form-lbl" for="noteDetail">Дэлгэрэнгүй <span>(заавал биш)</span></label>
+          <textarea id="noteDetail" class="form-input" rows="3" maxlength="4000"></textarea>
+          <div id="noteChapterWrap" hidden>
+            <label class="note-form-lbl" for="noteChapter">Аль бүлэгт болох вэ</label>
+            <select id="noteChapter" class="form-input"></select>
+          </div>
+          <div class="note-form-actions">
+            <button type="button" class="snap-btn" onclick="closeNoteForm()">Болих</button>
+            <button type="submit" class="snap-btn snap-btn-primary">Нэмэх</button>
+          </div>
+        </form>
+        <button type="button" class="ed-panel-add" id="noteAddBtn" onclick="addNote()">+ Тэмдэглэл нэмэх</button>
+      </div>
+      <div class="ed-panel-pane" id="ppane-ai" role="tabpanel" aria-labelledby="ptab-ai" hidden>
+        <div class="ed-ai-header">
+          <h4>AI туслах</h4>
+          <span id="aiStatus" class="ai-status" data-state="unknown">Шалгаж байна</span>
+        </div>
+        <div class="ed-ai-msgs" id="aiMsgs" aria-live="polite">
+          <div class="ai-msg ai-msg-ai" id="aiIntro">Бүлгээ үргэлжлүүлэх, найруулгаа сайжруулах санал авахад зориулсан туслах. Таны бичвэр зөвхөн хүсэлт илгээх үед л серверт очно.</div>
+        </div>
+        <div class="ed-ai-input-area">
+          <div class="ed-ai-chips">
+            <button type="button" class="ai-chip" onclick="askAI('Энэ бүлгийг үргэлжлүүл')">Үргэлжлүүлэх</button>
+            <button type="button" class="ai-chip" onclick="askAI('Найруулгыг сайжруул')">Найруулга</button>
+            <button type="button" class="ai-chip" onclick="askAI('Алдааг засаж өг')">Алдаа засах</button>
+            <button type="button" class="ai-chip" onclick="askAI('Энэ бүлэгт тохирох гарчиг санал болго')">Гарчиг</button>
+            <button type="button" class="ai-chip" onclick="askAI('Энэ номд зориулж бүлгийн төлөвлөгөө гаргаж өг')">Бүлгийн төлөвлөгөө</button>
+          </div>
+          <div class="ed-ai-row">
+            <label for="aiInput" class="sr-only">AI-д асуулт</label>
+            <input class="ed-ai-txt" id="aiInput" placeholder="Жишээ нь: энэ хэсгийг богиносго">
+            <button type="button" class="ed-ai-send" onclick="sendAI()" aria-label="Илгээх"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- Publish -->
+<div class="modal" id="m-publish">
+  <div class="modal-box modal-wide">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-publish')">✕</button>
+    <h3 class="modal-title">Ном нийтлэх</h3>
+    <p class="modal-sub">Нийтлэхэд номын хуулбар үүснэ. Цаашид бичсэнээ "Нийтлэлийг шинэчлэх"-ээр оруулна. Эх ном тань хувийн хэвээр.</p>
+    <div class="pub-status" id="pubStatus" aria-live="polite"></div>
+    <div class="form-group"><label for="pubDesc">Номын тайлбар</label><textarea id="pubDesc" class="form-input" rows="4" maxlength="3000"></textarea></div>
+    <div class="pub-two">
+      <div class="form-group"><label for="pubGenre">Төрөл</label><input id="pubGenre" class="form-input" maxlength="100"></div>
+      <div class="form-group"><label for="pubSample">Жишээ бүлэг</label><select id="pubSample" class="form-input"></select></div>
+    </div>
+    <fieldset class="pub-vis"><legend>Хэн унших вэ</legend>
+      <label><input type="radio" name="pubVis" value="unlisted" checked> Холбоостой хүн. Шууд нийтлэгдэнэ, номын санд харагдахгүй.</label>
+      <label><input type="radio" name="pubVis" value="public"> Бүх хүн. Админ шалгасны дараа номын санд гарна.</label>
+    </fieldset>
+    <label class="pub-rights"><input type="checkbox" id="pubRights"> Энэ бүтээлийн зохиогч нь би, эсвэл нийтлэх эрхтэй. Бусдын зохиогчийн эрх, хувийн мэдээллийг зөрчөөгүй.</label>
+    <div class="pub-btns">
+      <button type="button" class="snap-btn" onclick="previewPublish()">Урьдчилан харах</button>
+      <button type="button" class="snap-btn" id="pubWithdrawBtn" hidden onclick="withdrawPublish()">Буцаан татах</button>
+      <button type="button" class="form-btn" id="pubSubmitBtn" onclick="doPublish()">Нийтлэх</button>
+    </div>
+  </div>
+</div>
+
+<!-- Book structure -->
+<div class="modal" id="m-structure">
+  <div class="modal-box" style="max-width:560px">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-structure')">✕</button>
+    <h3 class="modal-title">Номын бүтэц</h3>
+    <p class="modal-sub">Нүүр хуудас номын нэр, зохиогчоос, агуулга бүлгүүдээс автоматаар үүснэ. Word, EPUB, PDF гаргахад энэ дарааллаар орно.</p>
+    <ol class="struct-list" id="structList"></ol>
+    <div class="struct-add">
+      <div class="struct-add-col"><div class="struct-add-lbl">Эхэнд нэмэх</div><div id="structFront"></div></div>
+      <div class="struct-add-col"><div class="struct-add-lbl">Төгсгөлд нэмэх</div><div id="structBack"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Text check -->
+<div class="modal" id="m-check">
+  <div class="modal-box modal-wide">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-check')">✕</button>
+    <h3 class="modal-title">Бичвэр шалгах</h3>
+    <p class="modal-sub">Давхардсан үг, илүү зай, цэг таслал, холилдсон үсэг, урт өгүүлбэр болон дүр, үйл явдлын уялдааг шалгана. Төлбөртэй AI ашиглахгүй, таны төхөөрөмж дээр ажиллана.</p>
+    <div class="check-bar">
+      <select class="form-input" id="checkScope" aria-label="Шалгах хүрээ"><option value="chapter">Энэ бүлэг</option><option value="book">Бүх ном</option></select>
+      <button type="button" class="form-btn" onclick="runTextCheck()">Шалгах</button>
+    </div>
+    <div id="checkResults" class="check-results" aria-live="polite"></div>
+  </div>
+</div>
+
+<!-- Export Modal -->
+<div class="modal" id="m-export">
+  <div class="modal-box modal-wide">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-export')">✕</button>
+    <div class="modal-logo"><svg class="brand-mark" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></div>
+    <h3 class="modal-title" id="m-export-title">Номоо гаргах</h3>
+    <p class="modal-sub">Формат сонгоно уу</p>
+    <div class="export-options">
+      <button type="button" class="export-opt" onclick="doExport('PDF')">
+        <span class="export-opt-icon" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-pdf"/></svg></span>
+        <span class="export-opt-name">PDF</span>
+        <span class="export-opt-desc">Хэвлэх, уншигчдад илгээхэд</span>
+      </button>
+      <button type="button" class="export-opt" onclick="doExport('DOCX')">
+        <span class="export-opt-icon" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-docx"/></svg></span>
+        <span class="export-opt-name">Word (.docx)</span>
+        <span class="export-opt-desc">Агуулга, хуудасны дугаар, зурагтай</span>
+      </button>
+      <button type="button" class="export-opt" onclick="doExport('EPUB')">
+        <span class="export-opt-icon" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-epub"/></svg></span>
+        <span class="export-opt-name">EPUB</span>
+        <span class="export-opt-desc">Цахим ном уншигч, утсанд</span>
+      </button>
+      <button type="button" class="export-opt" onclick="doExport('TXT')">
+        <span class="export-opt-icon" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-txt"/></svg></span>
+        <span class="export-opt-name">Текст (.txt)</span>
+        <span class="export-opt-desc">Зөвхөн текст, хэлбэржүүлэлтгүй</span>
+      </button>
+      <button type="button" class="export-opt" onclick="closeM('m-export');backupBook()">
+        <span class="export-opt-icon" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-save"/></svg></span>
+        <span class="export-opt-name">Нөөц файл (.json)</span>
+        <span class="export-opt-desc">Бүх бүлэг, тэмдэглэл. Дараа нь сэргээж болно</span>
+      </button>
+      <button type="button" class="export-opt" onclick="closeM('m-export');restoreBackup()">
+        <span class="export-opt-icon" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-restore"/></svg></span>
+        <span class="export-opt-name">Нөөцөөс сэргээх</span>
+        <span class="export-opt-desc">Одоогийн төлөв эхлээд хувилбар болж хадгалагдана</span>
+      </button>
+    </div>
+    <button type="button" class="export-import" onclick="closeM('m-export');importBookFile()"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg> Word, EPUB, текст файлаас бүлэг оруулах</button>
+  </div>
+</div>
+
+<!-- FIND & REPLACE MODAL -->
+<div class="modal" id="m-find">
+  <div class="modal-box" style="max-width:460px">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-find');clearFind()">✕</button>
+    <h3 class="modal-title">Хайх &amp; Солих</h3>
+    <p class="modal-sub">Идэвхтэй бүлгийн текстэд хайна</p>
+    <div class="form-group">
+      <label>Хайх үг</label>
+      <div style="display:flex;gap:8px">
+        <input type="text" class="form-input" id="findInput" placeholder="Хайх үг..." style="flex:1" onkeydown="if(event.key==='Enter')doFind()">
+        <button class="form-btn" style="width:80px;margin:0" onclick="doFind()">Хайх</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Солих үг</label>
+      <div style="display:flex;gap:8px">
+        <input type="text" class="form-input" id="replaceInput" placeholder="Солих үг..." style="flex:1">
+        <button class="form-btn" style="width:80px;margin:0" onclick="doReplace()">Солих</button>
+      </div>
+    </div>
+    <div id="findCount" style="font-size:13px;color:var(--blue);font-weight:500;min-height:20px;margin-top:6px"></div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="form-btn-outline" onclick="clearFind()">Арилгах</button>
+      <button class="form-btn-outline" onclick="closeM('m-find');clearFind()">Хаах</button>
+    </div>
+  </div>
+</div>
+
+<!-- BOOK SETTINGS MODAL -->
+<div class="modal" id="m-book-settings">
+  <div class="modal-box" style="max-width:460px">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-book-settings')">✕</button>
+    <div class="modal-logo"><svg class="brand-mark" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></div>
+    <h3 class="modal-title">Номын тохиргоо</h3>
+    <p class="modal-sub">Номынхоо мэдээллийг бөглөнө үү</p>
+    <div class="form-group"><label>Номын нэр</label><input type="text" class="form-input" id="bs-title" placeholder="Миний ном"></div>
+    <div class="form-group"><label>Зохиолчийн нэр</label><input type="text" class="form-input" id="bs-author" placeholder="Таны нэр"></div>
+    <div class="form-group">
+      <label>Жанр</label>
+      <select class="form-input" id="bs-genre">
+        <option>Роман</option><option>Өгүүллэг</option><option>Бизнесийн ном</option>
+        <option>Гарын авлага</option><option>Хүүхдийн ном</option><option>Намтар</option><option>Яруу найраг</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Өдрийн зорилго (үг)</label><input type="number" class="form-input" id="bs-goal" placeholder="500" min="100" max="10000"></div>
+    <div class="form-group"><label>Тайлбар</label><textarea class="form-input" id="bs-desc" rows="3" placeholder="Номын товч тайлбар..."></textarea></div>
+    <button class="form-btn" onclick="saveBookSettings()">Хадгалах</button>
+  </div>
+</div>
+
+<!-- PAGE SETTINGS MODAL -->
+<div class="modal" id="m-page-settings">
+  <div class="modal-box" style="max-width:460px">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-page-settings')">✕</button>
+    <h3 class="modal-title">Хуудасны тохиргоо</h3>
+    <p class="modal-sub">Энэ ном даяар хэрэглэгдэнэ — PDF export-д мөн адил хэрэглэгдэнэ</p>
+    <div class="form-group">
+      <label>Хуудасны хэмжээ</label>
+      <select class="form-input" id="ps-size" onchange="onPageSizeChange()">
+        <option value="A4">A4 (210 × 297 мм)</option>
+        <option value="A5">A5 (148 × 210 мм)</option>
+        <option value="B5">B5 (176 × 250 мм)</option>
+        <option value="Letter">Letter (216 × 279 мм)</option>
+        <option value="custom">Custom…</option>
+      </select>
+    </div>
+    <div class="form-group" id="ps-custom-wrap" style="display:none">
+      <label>Custom хэмжээ (мм)</label>
+      <div style="display:flex;gap:8px">
+        <input type="number" class="form-input" id="ps-custom-w" placeholder="Өргөн" min="60" max="600">
+        <input type="number" class="form-input" id="ps-custom-h" placeholder="Өндөр" min="60" max="600">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Чиглэл</label>
+      <select class="form-input" id="ps-orientation">
+        <option value="portrait">Босоо (Portrait)</option>
+        <option value="landscape">Хэвтээ (Landscape)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Захын зай (мм) — дээд / доод / зүүн / баруун</label>
+      <div style="display:flex;gap:6px">
+        <input type="number" class="form-input" id="ps-mt" placeholder="25" min="0" max="80">
+        <input type="number" class="form-input" id="ps-mb" placeholder="25" min="0" max="80">
+        <input type="number" class="form-input" id="ps-ml" placeholder="25" min="0" max="80">
+        <input type="number" class="form-input" id="ps-mr" placeholder="25" min="0" max="80">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Мөр хоорондын зай</label>
+      <select class="form-input" id="ps-lineheight">
+        <option value="1.4">1.4</option>
+        <option value="1.6">1.6</option>
+        <option value="1.95">1.95 (үндсэн)</option>
+        <option value="2.2">2.2</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Догол мөр хоорондын зай</label>
+      <select class="form-input" id="ps-paragap">
+        <option value="0">Байхгүй</option>
+        <option value="0.5em">Жижиг</option>
+        <option value="1em">Дунд (үндсэн)</option>
+        <option value="1.6em">Том</option>
+      </select>
+    </div>
+    <div class="form-group" style="display:flex;gap:20px">
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-80);cursor:pointer">
+        <input type="checkbox" id="ps-header" style="width:auto"> Header харуулах
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-80);cursor:pointer">
+        <input type="checkbox" id="ps-footer" style="width:auto"> Footer харуулах
+      </label>
+    </div>
+    <div class="form-group">
+      <label>Хуудасны дугаарлалт</label>
+      <select class="form-input" id="ps-numbering">
+        <option value="none">Дугаарлахгүй</option>
+        <option value="bottom-center">Доод, төвд</option>
+        <option value="bottom-right">Доод, баруунд</option>
+      </select>
+    </div>
+    <button class="form-btn" onclick="savePageSettings()">Хадгалах</button>
+  </div>
+</div>
+
+
+
+<!-- LIBRARY MODAL -->
+<div class="modal" id="m-library">
+  <div class="modal-box modal-wide" style="max-width:740px">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-library')">✕</button>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div>
+        <h3 class="modal-title" style="margin-bottom:2px">Миний номын сан</h3>
+        <p class="modal-sub" style="margin:0">Бичиж байгаа болон бичиж дуусгасан номууд</p>
+      </div>
+      <button class="form-btn" style="width:auto;padding:9px 18px" onclick="newBook();closeM('m-library')">+ Шинэ ном</button>
+    </div>
+    <div id="lib-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-height:60vh;overflow-y:auto;padding-right:4px"></div>
+  </div>
+</div>
+
+
+
+
+<!-- ── NOTES (Characters/Places/Notes) ── -->
+<div class="modal" id="m-notes">
+  <div class="modal-box" style="max-width:560px">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-notes')">✕</button>
+    <h3 class="modal-title">Зохиолын тэмдэглэл</h3>
+    <p class="modal-sub">Дүр, газар, нэмэлт мэдээллээ нэг дор хадгал</p>
+    <div class="note-tabs">
+      <button class="note-tab active" data-tab="characters" onclick="setNoteTab('characters')">Дүрүүд</button>
+      <button class="note-tab" data-tab="places" onclick="setNoteTab('places')">Газар</button>
+      <button class="note-tab" data-tab="events" onclick="setNoteTab('events')">Үйл явдал</button>
+      <button class="note-tab" data-tab="notes" onclick="setNoteTab('notes')">Тэмдэглэл</button>
+    </div>
+    <div id="notes-list" style="max-height:50vh;overflow-y:auto"></div>
+    <button class="form-btn" style="margin-top:14px" onclick="closeM('m-notes');addNote()">+ Шинэ тэмдэглэл нэмэх</button>
+  </div>
+</div>
+
+<!-- ── GLOBAL SEARCH (cross-chapter) ── -->
+<div class="modal" id="m-global-search">
+  <div class="modal-box" style="max-width:640px">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-global-search')">✕</button>
+    <h3 class="modal-title">Бүх бүлэгт хайх</h3>
+    <p class="modal-sub">Номын бүх бүлэгт нэг дор хайна</p>
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <input type="text" class="form-input" id="gs-query" placeholder="Хайх үг..." onkeydown="if(event.key==='Enter')doGlobalSearch()" style="flex:1">
+      <button class="form-btn" style="width:80px;margin:0" onclick="doGlobalSearch()">Хайх</button>
+    </div>
+    <div id="gs-results" style="max-height:50vh;overflow-y:auto"></div>
+  </div>
+</div>
+
+<!-- ── POMODORO TIMER ── -->
+<div class="modal" id="m-pomodoro">
+  <div class="modal-box" style="max-width:420px;text-align:center">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-pomodoro')">✕</button>
+    <h3 class="modal-title">Бичих цаг хэмжигч</h3>
+    <p class="modal-sub">Тогтсон хугацаанд сатааруулагчгүй бичих</p>
+    <div class="pomo-display" id="pomo-display">25:00</div>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px">
+      <button class="pomo-btn" onclick="startPomo(15)">15 мин</button>
+      <button class="pomo-btn primary" onclick="startPomo(25)">25 мин</button>
+      <button class="pomo-btn" onclick="startPomo(45)">45 мин</button>
+      <button class="pomo-btn" onclick="startPomo(60)">60 мин</button>
+    </div>
+    <button class="form-btn-outline" onclick="stopPomo()" style="margin-top:8px">Зогсоох</button>
+    <p style="margin-top:14px;font-size:12px;color:var(--ink-40);line-height:1.6">Цаг эхлэхэд төвлөрөх горим автоматаар асна. Дуусахад дохио өгнө.</p>
+  </div>
+</div>
+
+<!-- ── VERSION HISTORY ── -->
+<div class="modal" id="m-history">
+  <div class="modal-box" style="max-width:580px">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-history')">✕</button>
+    <h3 class="modal-title">Хувилбарын түүх</h3>
+    <p class="modal-sub">Гараар хадгалсан болон сэргээхийн өмнөх хувилбарууд бүртгэлд, автомат хувилбарууд энэ төхөөрөмжид хадгалагдана.</p>
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <button class="form-btn" style="flex:1" onclick="saveSnapshot()">Одоо хувилбар хадгалах</button>
+      <button class="form-btn-outline" style="flex:1" onclick="backupBook()">Нөөц татах</button>
+      <button class="form-btn-outline" style="flex:1" onclick="restoreBackup()">Нөөцөөс сэргээх</button>
+    </div>
+    <div style="max-height:56vh;overflow-y:auto">
+      <h4 class="snap-h">Бүртгэлд</h4>
+      <div id="cloud-snap-list"></div>
+      <h4 class="snap-h">Энэ төхөөрөмжид</h4>
+      <div id="snap-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── WORD FREQUENCY STATS ── -->
+<div class="modal" id="m-wordstats">
+  <div class="modal-box" style="max-width:560px">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-wordstats')">✕</button>
+    <h3 class="modal-title">Үгийн давтагдалт</h3>
+    <p class="modal-sub">Хэт олон давтагдсан үгсийг олж, олон хувилбараар сольж бичих</p>
+    <div id="wordstats-list" style="max-height:55vh;overflow-y:auto"></div>
+  </div>
+</div>
+
+
+
+<!-- ── APPEARANCE ── -->
+<div class="modal" id="m-appearance">
+  <div class="modal-box" style="max-width:440px">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-appearance')">✕</button>
+    <h3 class="modal-title">🅰 Харагдацын тохиргоо</h3>
+    <p class="modal-sub">Үндсэн фонт (энэ төхөөрөмж дээр л хадгалагдана) — хуудасны хэмжээ, зай зэргийг Хуудасны тохиргооноос тохируулна уу</p>
+    <div class="form-group">
+      <label>Фонт</label>
+      <select class="form-input" id="ap-font" onchange="updatePref('fontFamily', this.value)">
+        <option value="Noto Serif">Noto Serif — ном уншихад тохиромжтой</option>
+        <option value="Noto Sans">Noto Sans — орчин үеийн, цэвэрхэн</option>
+        <option value="Georgia">Georgia — сонгодог</option>
+        <option value="Courier">Courier — бичгийн машин</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Үндсэн үсгийн хэмжээ: <span id="ap-fontsize-val">16px</span></label>
+      <input type="range" class="ap-slider" id="ap-fontsize" min="13" max="26" value="16" oninput="updatePref('fontSize', parseInt(this.value), 'ap-fontsize-val', 'px')">
+    </div>
+    <button class="form-btn-outline" style="width:100%" onclick="closeM('m-appearance');openPageSettingsModal()">Хуудасны тохиргоо руу очих</button>
+  </div>
+</div>
+
+<!-- ── DETAIL STATS ── -->
+<div class="modal" id="m-detail-stats">
+  <div class="modal-box" style="max-width:420px">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-detail-stats')">✕</button>
+    <h3 class="modal-title">Дэлгэрэнгүй статистик</h3>
+    <p class="modal-sub">Номын бүрэн хэмжүүр</p>
+    <div id="detail-stats-body" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<!-- ── PROGRESS & STREAK ── -->
+<div class="modal" id="m-progress">
+  <div class="modal-box" style="max-width:520px">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-progress')">✕</button>
+    <h3 class="modal-title">Бичих явц</h3>
+    <p class="modal-sub">Тогтмол бичих нь номыг дуусгадаг</p>
+    <div class="streak-badge">
+      
+      <div><div class="num" id="streak-num">0</div><div style="font-size:12px;opacity:.9">өдөр дараалан</div></div>
+    </div>
+    <div style="font-size:12px;color:var(--ink-40);margin-bottom:4px">Сүүлийн 14 өдрийн бичсэн үг:</div>
+    <div id="progress-chart"></div>
+    <div class="prog-legend"><span><i class="dot dot-goal"></i>500+ үг</span><span><i class="dot dot-wrote"></i>Бичсэн өдөр</span></div>
+  </div>
+</div>
+
+<!-- ── READING MODE ── -->
+<div class="modal" id="m-reading">
+  <div class="modal-box">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-reading')">✕</button>
+    <h3 class="modal-title" style="padding:0 20px">Унших горим</h3>
+    <p class="modal-sub" style="padding:0 20px">Бүтэн номоо уншигчийн нүдээр хар</p>
+    <div class="reading-scroll" id="reading-content"></div>
+  </div>
+</div>
+
+
+
+<!-- ── ONBOARDING ── -->
+<div class="modal" id="m-onboarding">
+  <div class="modal-box" style="max-width:480px;text-align:center">
+    <h3 class="modal-title" style="text-align:center">NBook-д тавтай морил</h3>
+    <p class="modal-sub" style="text-align:center;margin-bottom:24px">Ном бичих 4 алхам</p>
+    <div style="text-align:left;display:flex;flex-direction:column;gap:14px;margin-bottom:24px">
+      <div style="display:flex;gap:12px;align-items:start"><div style="width:28px;height:28px;border-radius:50%;background:var(--blue-mid);color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0">1</div><div><div style="font-weight:600;font-size:14px">Зүүн талд бүлэг нэм</div><div style="font-size:12px;color:var(--ink-60)">Бүлгүүдээ зохион байгуул, чирж дараалал солино</div></div></div>
+      <div style="display:flex;gap:12px;align-items:start"><div style="width:28px;height:28px;border-radius:50%;background:var(--blue-mid);color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0">2</div><div><div style="font-weight:600;font-size:14px">Дунд талд бич</div><div style="font-size:12px;color:var(--ink-60)">Автоматаар хадгалагдана. Толбар ашиглан форматла</div></div></div>
+      <div style="display:flex;gap:12px;align-items:start"><div style="width:28px;height:28px;border-radius:50%;background:var(--blue-mid);color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0">3</div><div><div style="font-weight:600;font-size:14px">Баруун талд тэмдэглэл хөтөл</div><div style="font-size:12px;color:var(--ink-60)">Дүр, газар, бусад санаагаа бичиж байхдаа харж байна</div></div></div>
+      <div style="display:flex;gap:12px;align-items:start"><div style="width:28px;height:28px;border-radius:50%;background:var(--blue-mid);color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0">4</div><div><div style="font-weight:600;font-size:14px">⋯ Хэрэгсэл цэснээс бусдыг ашигла</div><div style="font-size:12px;color:var(--ink-60)">Хувилбарын түүх, статистик, цаг хэмжигч, хавтас, PDF</div></div></div>
+    </div>
+    <button class="form-btn" onclick="finishOnboarding()">Бичиж эхлэх</button>
+  </div>
+</div>
+
+<!-- ── COVER DESIGNER ── -->
+<div class="modal" id="m-cover">
+  <div class="modal-box" style="max-width:480px">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-cover')">✕</button>
+    <h3 class="modal-title">Хавтас</h3>
+    <p class="modal-sub">Номынхоо хавтсыг бүтээ, PNG татаж ав</p>
+    <div class="cover-preview-box" id="cover-preview" style="background:linear-gradient(135deg,#234d3f,#234d3f)">
+      <div id="cover-icon-preview" style="font-size:48px;margin-bottom:16px">📖</div>
+      <div id="cover-title-preview" style="font-family:var(--serif);font-size:22px;line-height:1.2;margin-bottom:10px">Номын нэр</div>
+      <div id="cover-author-preview" style="font-size:13px;opacity:.8">Зохиолч</div>
+    </div>
+    <div class="form-group">
+      <label>Өнгө</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="cover-color-btn" aria-label="Хөх" style="background:linear-gradient(135deg,#234d3f,#234d3f)" onclick="setCoverColor('#234d3f','#234d3f')"></button>
+        <button type="button" class="cover-color-btn" aria-label="Ногоон" style="background:linear-gradient(135deg,#14532d,#16a34a)" onclick="setCoverColor('#14532d','#16a34a')"></button>
+        <button type="button" class="cover-color-btn" aria-label="Ягаан хүрэн" style="background:linear-gradient(135deg,#4c1d95,#7c3aed)" onclick="setCoverColor('#4c1d95','#7c3aed')"></button>
+        <button type="button" class="cover-color-btn" aria-label="Улбар шар" style="background:linear-gradient(135deg,#7c2d12,#c2410c)" onclick="setCoverColor('#7c2d12','#c2410c')"></button>
+        <button type="button" class="cover-color-btn" aria-label="Индиго" style="background:linear-gradient(135deg,#1e1b4b,#4338ca)" onclick="setCoverColor('#1e1b4b','#4338ca')"></button>
+        <button type="button" class="cover-color-btn" aria-label="Час улаан" style="background:linear-gradient(135deg,#831843,#db2777)" onclick="setCoverColor('#831843','#db2777')"></button>
+        <button type="button" class="cover-color-btn" aria-label="Шаргал хар" style="background:linear-gradient(135deg,#141d1a,#2b3a35)" onclick="setCoverColor('#141d1a','#2b3a35')"></button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Тэмдэг</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="cover-icon-btn" onclick="setCoverIcon('📖')">📖</button>
+        <button class="cover-icon-btn" onclick="setCoverIcon('✦')">✦</button>
+        <button class="cover-icon-btn" onclick="setCoverIcon('🗡️')">🗡️</button>
+        <button class="cover-icon-btn" onclick="setCoverIcon('💼')">💼</button>
+        <button class="cover-icon-btn" onclick="setCoverIcon('❤️')">❤️</button>
+        <button class="cover-icon-btn" onclick="setCoverIcon('🌙')">🌙</button>
+        <button class="cover-icon-btn" onclick="setCoverIcon('🔮')">🔮</button>
+        <button class="cover-icon-btn" onclick="setCoverIcon('')">Хоосон</button>
+      </div>
+    </div>
+    <button class="form-btn" onclick="downloadCover()">⬇ Хавтас PNG татах</button>
+  </div>
+</div>
+
+
+<script src="src/shared/book-templates.js"></script>
+<script src="src/editor/core.js"></script>
+<script src="src/editor/export.js"></script>
+<script src="src/editor/images.js"></script>
+<script src="src/editor/book-checks.js"></script>
+<script src="src/editor/voice.js"></script>
+<script src="src/editor/publishing.js"></script>
+<script src="src/editor/notes.js"></script>
+<script src="src/editor/chapters.js"></script>
+<script src="src/editor/pagination.js"></script>
+<script src="src/editor/toolbar.js"></script>
+<script src="src/editor/page-settings.js"></script>
+<script src="src/editor/sync.js"></script>
+<script src="src/editor/ai-panel.js"></script>
+<script src="src/editor/view-tools.js"></script>
+<script src="src/editor/dashboard.js"></script>
+<script src="src/editor/writing-tools.js"></script>
+<script src="src/editor/versions.js"></script>
+<script src="src/editor/typography.js"></script>
+<script src="src/editor/layout.js"></script>
+<script src="src/editor/cover.js"></script>
+<script src="src/editor/boot.js"></script>
+<script src="src/editor/main.js"></script>
+</body>
+</html>

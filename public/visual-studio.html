@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NBook — Дүр, газрын самбар</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap"></noscript>
+<link rel="stylesheet" href="src/styles/base.css">
+<link rel="stylesheet" href="src/styles/landing.css">
+<link rel="stylesheet" href="src/styles/modals.css">
+<link rel="stylesheet" href="src/styles/editor.css">
+<link rel="stylesheet" href="src/styles/site-nav-library.css">
+<link rel="stylesheet" href="src/styles/site-theme.css">
+<link rel="stylesheet" href="src/styles/editor-v3.css">
+<link rel="stylesheet" href="src/styles/layout.css">
+<link rel="stylesheet" href="src/styles/editor-v4.css">
+<link rel="stylesheet" href="src/styles/icons.css">
+<link rel="stylesheet" href="src/styles/modals-v4.css">
+<link rel="stylesheet" href="src/styles/editor-tools.css">
+<link rel="stylesheet" href="src/styles/publishing.css">
+<script>try{if(localStorage.getItem('nbook_theme')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}</script>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<script type="module" src="src/services/auth.js"></script>
+<script type="module" src="src/services/store.js"></script>
+<script type="module" src="src/services/storage.js"></script>
+<script src="src/services/api/tripo-client.js"></script>
+<link rel="stylesheet" href="src/visual-studio/visual-studio-page.css">
+</head>
+<body>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div id="authGate" style="position:fixed;inset:0;z-index:900;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--ink);font-family:var(--sans)">
+  <svg class="brand-mark" width="40" height="40" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>
+  <div style="font-size:14px;color:var(--ink-60)">Ачааллаж байна...</div>
+</div>
+
+<div class="vs-app">
+  <div class="vs-topbar">
+    <button type="button" class="vs-back" onclick="window.location.href='books.html'"><svg class="vs-tb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Буцах</button>
+    <svg class="brand-mark brand-mark--light" width="18" height="18" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>
+    <div class="vs-topbar-title">N<span>Book</span> Дүр, газрын самбар <span class="vs-topbar-book" id="vsBookLabel"></span></div>
+    <button class="ed-mobile-toggle" id="vsLeftToggle" style="display:none" onclick="toggleVsPanel('left')" aria-label="Дүр, газрын жагсаалт"><svg class="vs-tb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+    <button class="ed-mobile-toggle" id="vsRightToggle" style="display:none" onclick="toggleVsPanel('right')" aria-label="Дэлгэрэнгүй"><svg class="vs-tb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+  </div>
+
+  <div class="vs-body" id="vsBody" style="display:none">
+    <div class="vs-left" id="vsLeft">
+      <div class="vs-left-tabs">
+        <button class="vs-tab active" data-type="character" onclick="setAssetTab('character')">Дүр</button>
+        <button class="vs-tab" data-type="location" onclick="setAssetTab('location')">Газар</button>
+        <button class="vs-tab" data-type="prop" onclick="setAssetTab('prop')">Эд зүйл</button>
+      </div>
+      <button type="button" class="vs-left-add" onclick="vsAddAsset()">+ Шинэ нэмэх</button>
+      <div class="vs-asset-list" id="vsAssetList"></div>
+    </div>
+
+    <div class="vs-center">
+      <div class="vs-center-hdr">
+        <h3>Үйл явдлын самбар</h3>
+        <button class="btn-hero" style="padding:8px 16px;font-size:12.5px" onclick="vsAddStoryboardCard()">+ Шинэ хуудас</button>
+      </div>
+      <div id="vsStoryboardList"></div>
+    </div>
+
+    <div class="vs-right" id="vsRight">
+      <div id="vsPropsBody" class="vs-props-empty">Зүүн эсвэл дунд талаас зүйл сонгож дэлгэрэнгүйг харна уу</div>
+    </div>
+  </div>
+
+  <div id="vsNoBook" style="display:none;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:40px;text-align:center">
+    
+    <h3 style="font-family:var(--serif);font-size:20px;color:var(--ink)">Эхлээд ном сонгоно уу</h3>
+    <p style="font-size:13px;color:var(--ink-40);max-width:380px">Энэ самбар нь тухайн номынхоо дүр, орчин, эд зүйл, storyboard-ыг зохион байгуулдаг хэсэг. Эхлээд "Миний номнууд"-с ном нээнэ үү.</p>
+    <a href="books.html" class="btn-hero">Миний номнууд руу очих</a>
+  </div>
+</div>
+
+<!-- Mobile backdrop (shared class from styles.css) -->
+<div class="mobile-backdrop" id="vsBackdrop"></div>
+
+<script src="src/visual-studio/visual-studio-page.js"></script>
+</body>
+</html>

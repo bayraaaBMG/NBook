@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Хэвлэлийн тооцоолуур — NBook</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600&family=Noto+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="src/styles/base.css">
+<link rel="stylesheet" href="src/styles/landing.css">
+<link rel="stylesheet" href="src/styles/modals.css">
+<link rel="stylesheet" href="src/styles/editor.css">
+<link rel="stylesheet" href="src/styles/site-nav-library.css">
+<link rel="stylesheet" href="src/styles/site-theme.css">
+<link rel="stylesheet" href="src/styles/editor-v3.css">
+<link rel="stylesheet" href="src/styles/layout.css">
+<link rel="stylesheet" href="src/styles/editor-v4.css">
+<link rel="stylesheet" href="src/styles/icons.css">
+<link rel="stylesheet" href="src/styles/modals-v4.css">
+<link rel="stylesheet" href="src/styles/editor-tools.css">
+<link rel="stylesheet" href="src/styles/publishing.css">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<script src="src/publishing/pub-ui.js"></script>
+<script type="module" src="src/services/auth.js"></script>
+<script type="module" src="src/services/store.js"></script>
+<script type="module" src="src/services/publish.js"></script>
+</head>
+<body class="pub-page">
+<div id="hdr"></div>
+<main class="pub-wrap">
+  <h1>Хэвлэлийн тооцоолуур</h1>
+  <p class="pub-muted">Хэмжээ, хуудас, цаас, хавтсаар номын техникийн үзүүлэлтийг тооцно. Үнийг NBook тооцоолохгүй: захиалгын хүсэлт илгээхэд хэвлэх газраас баталгаажсан үнийн санал ирнэ.</p>
+  <form class="pc-grid" id="calc" oninput="calc()" onsubmit="event.preventDefault()">
+    <div class="form-group pc-wide"><label for="pcBook">Ном</label><select id="pcBook" class="form-input" onchange="useBook()"><option value="">Гараар оруулах</option></select></div>
+    <div class="form-group"><label for="pcSize">Хэмжээ</label><select id="pcSize" class="form-input"><option value="A5">A5 (148×210 мм)</option><option value="B5">B5 (176×250 мм)</option><option value="A4">A4 (210×297 мм)</option></select></div>
+    <div class="form-group"><label for="pcWords">Үгийн тоо</label><input id="pcWords" class="form-input" type="number" min="0" max="2000000" value="40000"></div>
+    <div class="form-group"><label for="pcPages">Дотор хуудас</label><input id="pcPages" class="form-input" type="number" min="4" max="2000" placeholder="Автоматаар"></div>
+    <div class="form-group"><label for="pcPaper">Дотор цаас</label><select id="pcPaper" class="form-input"><option value="offset70">Офсет 70 г/м²</option><option value="offset80" selected>Офсет 80 г/м²</option><option value="cream80">Шаргал 80 г/м²</option><option value="offset100">Офсет 100 г/м²</option></select></div>
+    <div class="form-group"><label for="pcColor">Дотор өнгө</label><select id="pcColor" class="form-input"><option value="bw">Хар цагаан</option><option value="color">Өнгөт</option></select></div>
+    <div class="form-group"><label for="pcCover">Хавтас</label><select id="pcCover" class="form-input"><option value="soft">Зөөлөн хавтас</option><option value="hard">Хатуу хавтас</option></select></div>
+    <div class="form-group"><label for="pcFinish">Хавтасны өнгөлгөө</label><select id="pcFinish" class="form-input"><option value="matte">Царцмал</option><option value="gloss">Гялгар</option></select></div>
+    <div class="form-group"><label for="pcBind">Үдэлт</label><select id="pcBind" class="form-input"><option value="perfect">Наалт</option><option value="sewn">Оёдол</option><option value="saddle">Төмөр үдээс</option><option value="spiral">Спираль</option></select></div>
+    <div class="form-group"><label for="pcQty">Тоо ширхэг</label><input id="pcQty" class="form-input" type="number" min="1" max="100000" value="100"></div>
+  </form>
+  <section class="pc-out" aria-live="polite"><h2>Үр дүн</h2><dl id="pcOut"></dl><ul id="pcWarn" class="pc-warn"></ul>
+    <p class="pub-muted">Нурууны зузаан, цаасны жин нь цаасны дундаж зузаанаар бодсон ойролцоо утга. Хэвлэх газар эцсийн хэмжээг баталгаажуулна.</p></section>
+
+  <section class="pub-section" id="orderSec"><h2>Хэвлэлийн захиалгын хүсэлт</h2>
+    <div id="orderGate"></div>
+    <form id="orderForm" hidden onsubmit="sendOrder(event)">
+      <div class="pc-grid">
+        <div class="form-group"><label for="oName">Нэр</label><input id="oName" class="form-input" required maxlength="100" autocomplete="name"></div>
+        <div class="form-group"><label for="oPhone">Утас</label><input id="oPhone" class="form-input" required maxlength="30" inputmode="tel" pattern="\+?[0-9 ]{6,30}" autocomplete="tel"></div>
+        <div class="form-group"><label for="oCity">Хот, аймаг</label><input id="oCity" class="form-input" required maxlength="100"></div>
+        <div class="form-group"><label for="oAddr">Хаяг <span class="pub-muted">(заавал биш)</span></label><input id="oAddr" class="form-input" maxlength="300" autocomplete="street-address"></div>
+        <div class="form-group pc-wide"><label for="oNote">Нэмэлт тайлбар</label><textarea id="oNote" class="form-input" rows="3" maxlength="1000"></textarea></div>
+      </div>
+      <p class="pub-muted">Хүсэлт илгээхэд төлбөр авахгүй. Үнийн санал ирсний дараа та баталгаажуулах эсвэл цуцлах боломжтой.</p>
+      <button type="submit" class="form-btn" id="oSubmit">Хүсэлт илгээх</button>
+    </form>
+    <h3 class="pc-h3">Миний захиалгууд</h3><ul id="myOrders" class="pc-orders"><li class="pub-muted">—</li></ul>
+  </section>
+</main>
+<script src="src/publishing/print-page.js"></script>
+</body>
+</html>

@@ -6,3 +6,4 @@ playwright-report/
 .agents/
 .claude/
 skills-lock.json
+dist/

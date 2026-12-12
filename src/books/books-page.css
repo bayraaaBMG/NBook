@@ -1,0 +1,48 @@
+/* NBook books page styles (moved out of the HTML; load after src/styles/*). */
+body{background:var(--surface)}
+.books-wrap{max-width:1120px;margin:0 auto;padding:40px 24px 100px}
+.books-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:32px;flex-wrap:wrap}
+.books-head h1{font-family:var(--serif);font-size:clamp(26px,3.5vw,34px);color:var(--ink);letter-spacing:-.5px}
+.books-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.book-card-actions{display:flex;gap:6px;margin-top:12px}
+.book-continue-btn{flex:1;padding:8px 10px;background:var(--blue);border:none;color:#fff;border-radius:6px;font-size:12.5px;cursor:pointer;font-family:var(--sans);font-weight:500;transition:opacity .15s}
+.book-continue-btn:hover{opacity:.88}
+.book-menu-btn{width:32px;flex-shrink:0;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:14px;cursor:pointer;color:var(--ink-40);transition:all .15s}
+.book-menu-btn:hover{border-color:var(--border-strong);color:var(--ink)}
+.books-state{grid-column:1/-1;text-align:center;padding:80px 20px;color:var(--ink-40)}
+.books-state .icon{font-size:40px;margin-bottom:16px}
+.books-state h3{font-family:var(--serif);font-size:22px;color:var(--ink);margin-bottom:8px}
+.books-state p{font-size:14px;max-width:360px;margin:0 auto 20px}
+.books-skel{background:var(--white);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.books-skel .sk-head{height:90px;background:var(--ink-08)}
+.books-skel .sk-line{height:10px;background:var(--ink-08);border-radius:4px;margin:14px 16px}
+.books-skel .sk-line.short{width:50%}
+@keyframes skpulse{0%,100%{opacity:.6}50%{opacity:1}}
+.books-skel{animation:skpulse 1.4s ease-in-out infinite}
+
+/* Simple top nav for this page */
+.books-nav{display:flex;align-items:center;justify-content:space-between;height:60px;padding:0 24px;border-bottom:1px solid var(--border);background:rgba(248,247,244,.92);backdrop-filter:blur(20px);position:sticky;top:0;z-index:100}
+.books-nav-right{display:flex;align-items:center;gap:8px;position:relative}
+
+/* New book modal */
+.new-book-opts{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.new-book-opt{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:all .15s;text-align:left;background:var(--white);width:100%;font-family:var(--sans)}
+.new-book-opt:hover{border-color:var(--blue);background:var(--blue-mid)}
+.new-book-opt .nb-icon{font-size:24px;flex-shrink:0}
+.new-book-opt .nb-title{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:2px}
+.new-book-opt .nb-desc{font-size:12.5px;color:var(--ink-40)}
+
+[data-theme=dark] .books-skel .sk-head,[data-theme=dark] .books-skel .sk-line{background:rgba(236,231,221,.06)}
+[data-theme=dark] .book-menu-btn{background:#141d1a;border-color:rgba(236,231,221,.1);color:rgba(236,231,221,.4)}
+[data-theme=dark] .new-book-opt{background:#1c2824;border-color:rgba(236,231,221,.08)}
+.new-book-opt:disabled{opacity:.55;cursor:not-allowed}
+
+@media (max-width:900px){
+  #booksNavRight{display:none!important}
+  .nav-hamburger{display:flex}
+}
+@media (max-width:640px){
+  .books-nav{padding:0 16px}
+  .books-wrap{padding:28px 16px 80px}
+  .books-head{align-items:flex-start}
+}

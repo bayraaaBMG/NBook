@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NBook — Нууцлалын бодлого</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap"></noscript>
+<link rel="stylesheet" href="src/styles/base.css">
+<link rel="stylesheet" href="src/styles/landing.css">
+<link rel="stylesheet" href="src/styles/modals.css">
+<link rel="stylesheet" href="src/styles/editor.css">
+<link rel="stylesheet" href="src/styles/site-nav-library.css">
+<link rel="stylesheet" href="src/styles/site-theme.css">
+<link rel="stylesheet" href="src/styles/editor-v3.css">
+<link rel="stylesheet" href="src/styles/layout.css">
+<link rel="stylesheet" href="src/styles/editor-v4.css">
+<link rel="stylesheet" href="src/styles/icons.css">
+<link rel="stylesheet" href="src/styles/modals-v4.css">
+<link rel="stylesheet" href="src/styles/editor-tools.css">
+<link rel="stylesheet" href="src/styles/publishing.css">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="src/legal/legal-page.css">
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="index.html"><svg class="brand-mark" width="22" height="22" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></a>
+</nav>
+
+<div class="legal-wrap">
+  <a class="legal-back" href="index.html">← Нүүр хуудас руу буцах</a>
+  <h1>Нууцлалын бодлого</h1>
+  <p class="legal-updated">Сүүлд шинэчлэгдсэн: 2026 он · NBook Beta хувилбар</p>
+
+  <h2>1. Бид ямар мэдээлэл цуглуулдаг вэ</h2>
+  <ul>
+    <li><strong>Бүртгэлийн мэдээлэл:</strong> имэйл хаяг, нэр (заавал биш), эсвэл Google бүртгэлээр нэвтэрсэн бол Google-с өгсөн нэр/имэйл.</li>
+    <li><strong>Таны бичсэн контент:</strong> ном, бүлгийн гарчиг, текст, номын тохиргоо (жанр, зорилго гэх мэт).</li>
+    <li><strong>Төхөөрөмжийн тохиргоо:</strong> фонт, харагдацын тохиргоо, харанхуй горим зэрэг зөвхөн таны браузерт (localStorage) хадгалагддаг, серверт илгээгддэггүй мэдээлэл.</li>
+    <li><strong>Хэрэглээний статистик:</strong> Firebase Analytics ашиглан вэбсайтын ерөнхий хэрэглээг (жишээ нь аль хуудас их үзэгдэж байгаа) нэрээр биш нэгтгэсэн байдлаар хардаг.</li>
+  </ul>
+
+  <h2>2. Хаана хадгалагддаг вэ</h2>
+  <p>Таны бүртгэл Firebase Authentication-д, номын агуулга Cloud Firestore-д хадгалагддаг — хоёулаа Google-ийн дэд бүтэц дээр ажилладаг. Хэрэглэгч бүрийн мэдээлэл зөвхөн тухайн хэрэглэгчийн бүртгэлтэй холбоотой хандах эрхтэй — өөр хэрэглэгч танай номд ямар ч аргаар хандах боломжгүй.</p>
+
+  <h2>3. Бид юу хийдэггүй вэ</h2>
+  <ul>
+    <li>Таны бичсэн номын агуулгыг гуравдагч этгээдэд зарахгүй, түрээслэхгүй.</li>
+    <li>Таны зөвшөөрөлгүйгээр номыг нийтэд харуулахгүй.</li>
+    <li>Одоогоор төлбөрийн мэдээлэл (карт, данс) огт цуглуулдаггүй — Beta үед бүх боломж үнэгүй.</li>
+  </ul>
+
+  <h2>4. Хэн харах эрхтэй вэ</h2>
+  <p>Зөвхөн та өөрийн бүртгэлээрээ нэвтэрч байгаа үедээ өөрийн номд хандах боломжтой. NBook-ийн баг техникийн алдаа шийдвэрлэх зорилгоор системийн лог үзэж болох ч таны номын агуулгыг тусгайлан унших, ашиглахгүй.</p>
+
+  <h2>4.1. Нийтлэл, хэвлэлийн захиалга, дуугаар бичих</h2>
+  <p>Ном нийтлэхэд номын хуулбар, зохиолчийн нэр, тайлбар таны сонгосон хүрээнд (холбоостой хүн эсвэл бүх хүн) харагдана. Профайлд оруулсан нэр, танилцуулга нийтэд нээлттэй. Нийтлэлээ хүссэн үедээ буцаан татаж, устгаж болно. Хэвлэлийн захиалгад оруулсан нэр, утас, хаягийг зөвхөн та болон NBook-ийн админ харна. Дуугаар бичих үед яриаг таны browser өөрийн үйлчилгээгээр (Chrome, Edge дээр Google, Microsoft; Safari дээр Apple) текст болгодог. NBook дуу хадгалдаггүй.</p>
+  <h2>5. Таны эрх</h2>
+  <p>Та хүссэн үедээ:</p>
+  <ul>
+    <li>Өөрийн номыг PDF/текст файл болгон бүрэн татаж авах,</li>
+    <li>Бүртгэл болон хадгалагдсан мэдээллээ устгуулах хүсэлт гаргах ("Холбоо барих" маягтаар),</li>
+  </ul>
+  <p>эрхтэй.</p>
+
+  <h2>6. Cookie болон localStorage</h2>
+  <p>NBook мэдээлэл цуглуулах зорилготой гуравдагч талын tracking cookie ашигладаггүй. Зөвхөн Firebase Authentication-ийн нэвтрэлтийг хадгалах, мөн таны фонт/харагдацын сонголтыг санах зорилгоор браузерийн localStorage ашигладаг — эдгээр нь таны төхөөрөмж дээр л үлддэг.</p>
+
+  <h2>7. Холбоо барих</h2>
+  <p>Нууцлалтай холбоотой асуулт, хүсэлт байвал сайтын "Холбоо барих" маягтаар бидэнд хандана уу.</p>
+</div>
+
+
+<footer class="site-footer">
+  <div class="foot-top">
+    <div class="foot-brand"><a class="foot-logo" href="index"><svg class="brand-mark brand-mark--light" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></a><p>Монгол хэлээр ном бичих орчин. Beta хувилбар.</p></div>
+    <div class="foot-col"><h2 class="foot-h">Платформ</h2><a class="foot-link" href="index#templates">Загварын сан</a><a class="foot-link" href="library">Номын сан</a><a class="foot-link" href="editor?demo=1">Туршиж үзэх</a></div>
+    <div class="foot-col"><h2 class="foot-h">Мэдээлэл</h2><a class="foot-link" href="privacy">Нууцлал</a><a class="foot-link" href="terms">Үйлчилгээний нөхцөл</a></div>
+  </div>
+  <div class="foot-bot"><p>© <span class="foot-year">2026</span> NBook</p></div>
+</footer>
+<script src="src/shared/footer-year.js"></script>
+</body>
+</html>

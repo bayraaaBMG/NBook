@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NBook — Үйлчилгээний нөхцөл</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap"></noscript>
+<link rel="stylesheet" href="src/styles/base.css">
+<link rel="stylesheet" href="src/styles/landing.css">
+<link rel="stylesheet" href="src/styles/modals.css">
+<link rel="stylesheet" href="src/styles/editor.css">
+<link rel="stylesheet" href="src/styles/site-nav-library.css">
+<link rel="stylesheet" href="src/styles/site-theme.css">
+<link rel="stylesheet" href="src/styles/editor-v3.css">
+<link rel="stylesheet" href="src/styles/layout.css">
+<link rel="stylesheet" href="src/styles/editor-v4.css">
+<link rel="stylesheet" href="src/styles/icons.css">
+<link rel="stylesheet" href="src/styles/modals-v4.css">
+<link rel="stylesheet" href="src/styles/editor-tools.css">
+<link rel="stylesheet" href="src/styles/publishing.css">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="src/legal/legal-page.css">
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="index.html"><svg class="brand-mark" width="22" height="22" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></a>
+</nav>
+
+<div class="legal-wrap">
+  <a class="legal-back" href="index.html">← Нүүр хуудас руу буцах</a>
+  <h1>Үйлчилгээний нөхцөл</h1>
+  <p class="legal-updated">Сүүлд шинэчлэгдсэн: 2026 он · NBook Beta хувилбар</p>
+
+  <h2>1. Үйлчилгээний тухай</h2>
+  <p>NBook нь монгол хэлээр ном бичих, бүлгээр зохион байгуулах, автоматаар хадгалах, PDF/текст форматаар бэлтгэх боломж олгодог веб платформ юм. Одоогоор Beta (туршилтын) шатанд байгаа тул зарим онцлог (жишээ нь: Монгол найруулга шалгагч, ePub/MOBI export) идэвхтэй хөгжиж байгаа бөгөөд бүрэн ажиллагаанд ороогүй байж болно.</p>
+
+  <h2>2. Бүртгэл</h2>
+  <p>Үйлчилгээг ашиглахын тулд имэйл хаяг + нууц үг, эсвэл Google бүртгэлээрээ нэвтэрч бүртгэл үүсгэнэ. Та өөрийн нэвтрэх мэдээллийн нууцлалыг хариуцна. Бүртгэлээ өөр хүнд шилжүүлэх, зөвшөөрөлгүй хандалт олгохоос татгалзана уу.</p>
+
+  <h2>3. Таны бичсэн контент</h2>
+  <p>Таны NBook дээр бичсэн бүх ном, бүлэг, текст — таны өмч хэвээр байна. Бид таны зөвшөөрөлгүйгээр таны контентыг гуравдагч этгээдэд шилжүүлэх, нийтэд харуулах, борлуулах эрхгүй. Та хүссэн үедээ өөрийн номоо PDF эсвэл текст файл болгон татаж, экспортлож болно.</p>
+
+  <h2>4. Beta үеийн хязгаарлалт</h2>
+  <p>Beta хувилбар үнэ төлбөргүй боловч дараах зүйлийг анхаарна уу:</p>
+  <ul>
+    <li>Үйлчилгээ тасралтгүй, алдаагүй ажиллана гэсэн баталгаа өгөхгүй.</li>
+    <li>Онцлог, интерфейс Beta хугацаанд өөрчлөгдөж болно.</li>
+    <li>Чухал бичвэрээ тогтмол JSON хэлбэрээр backup хийхийг зөвлөж байна (Editor доторх "Хувилбарын түүх" цэснээс боломжтой).</li>
+  </ul>
+
+  <h2>5. Хориглосон үйлдэл</h2>
+  <p>NBook-ийг хууль бус, бусдын эрхийг зөрчсөн, аюулгүй байдалд заналхийлсэн агуулга бичих, тараах зорилгоор ашиглахыг хориглоно. Ийм зөрчил илэрвэл бид таны бүртгэлийг цуцлах эрхтэй.</p>
+
+  <h2>6. Бүртгэл цуцлах</h2>
+  <p>Та өөрийн бүртгэл болон түүнд хадгалагдсан бүх мэдээллийг устгуулахыг хүсвэл "Холбоо барих" маягтаар бидэнд хандана уу. Бид боломжит хугацаанд таны хүсэлтийг биелүүлнэ.</p>
+
+  <h2>7. Холбоо барих</h2>
+  <p>Энэ нөхцөлтэй холбоотой асуулт байвал сайтын "Холбоо барих" маягтаар бидэнд хандана уу.</p>
+</div>
+
+
+<footer class="site-footer">
+  <div class="foot-top">
+    <div class="foot-brand"><a class="foot-logo" href="index"><svg class="brand-mark brand-mark--light" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></a><p>Монгол хэлээр ном бичих орчин. Beta хувилбар.</p></div>
+    <div class="foot-col"><h2 class="foot-h">Платформ</h2><a class="foot-link" href="index#templates">Загварын сан</a><a class="foot-link" href="library">Номын сан</a><a class="foot-link" href="editor?demo=1">Туршиж үзэх</a></div>
+    <div class="foot-col"><h2 class="foot-h">Мэдээлэл</h2><a class="foot-link" href="privacy">Нууцлал</a><a class="foot-link" href="terms">Үйлчилгээний нөхцөл</a></div>
+  </div>
+  <div class="foot-bot"><p>© <span class="foot-year">2026</span> NBook</p></div>
+</footer>
+<script src="src/shared/footer-year.js"></script>
+</body>
+</html>

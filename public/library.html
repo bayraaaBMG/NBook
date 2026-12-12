@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NBook — Номын сан</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://openlibrary.org" crossorigin>
+<link rel="preconnect" href="https://covers.openlibrary.org">
+<script>/* start the trending request while the page parses; loadTrendingBooks() picks it up */
+window.__olTrending = (location.hash==='#authors') ? null : fetch('https://openlibrary.org/trending/daily.json?limit=18&fields=key%2Ctitle%2Cauthor_name%2Cfirst_publish_year%2Ccover_i%2Csubject%2Cia%2Cebook_access%2Cedition_key%2Cavailability').then(r=>r.ok?r.json():Promise.reject(new Error('HTTP '+r.status)));
+window.__olTrending && window.__olTrending.catch(()=>{});</script>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap"></noscript>
+<link rel="stylesheet" href="src/styles/base.css">
+<link rel="stylesheet" href="src/styles/landing.css">
+<link rel="stylesheet" href="src/styles/modals.css">
+<link rel="stylesheet" href="src/styles/editor.css">
+<link rel="stylesheet" href="src/styles/site-nav-library.css">
+<link rel="stylesheet" href="src/styles/site-theme.css">
+<link rel="stylesheet" href="src/styles/editor-v3.css">
+<link rel="stylesheet" href="src/styles/layout.css">
+<link rel="stylesheet" href="src/styles/editor-v4.css">
+<link rel="stylesheet" href="src/styles/icons.css">
+<link rel="stylesheet" href="src/styles/modals-v4.css">
+<link rel="stylesheet" href="src/styles/editor-tools.css">
+<link rel="stylesheet" href="src/styles/publishing.css">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<script type="module" src="src/services/auth.js"></script>
+<script type="module" src="src/services/store.js"></script>
+<script type="module" src="src/services/catalog.js"></script>
+<script src="src/shared/sanitize.js"></script>
+</head>
+<body>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<nav class="site-nav">
+  <a class="nav-logo" href="index.html"><svg class="brand-mark" width="22" height="22" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></a>
+  <ul class="site-nav-links" id="siteNavLinks">
+    <li><a href="index.html">Нүүр</a></li>
+    <li><a href="library.html" class="active" data-tab-link="books">Номууд</a></li>
+    <li><a href="library.html#authors" data-tab-link="authors">Зохиолчид</a></li>
+    <li><a href="index.html#templates">Загварууд</a></li>
+    <li><a href="#" onclick="event.preventDefault();goWrite()">Бичих</a></li>
+    <li><a href="visual-studio.html">Дүр, газрын самбар</a></li>
+    <li><a href="#" onclick="event.preventDefault();goMyBooks()">Миний номнууд</a></li>
+  </ul>
+  <div class="nav-right">
+    <div id="navLoggedOut" style="display:flex;gap:8px;align-items:center">
+      <button class="btn-ghost" onclick="openM('m-login')">Нэвтрэх</button>
+    </div>
+    <div id="navLoggedIn" style="display:none;position:relative;align-items:center">
+      <button class="btn-ghost" onclick="toggleProfileMenu(event)" aria-haspopup="true" aria-expanded="false" aria-controls="profileMenu">Профайл ▾</button>
+      <div id="profileMenu" class="tools-menu">
+        <div class="tools-menu-item tools-menu-static" id="navProfileEmail">—</div>
+        <div class="tools-menu-sep"></div>
+        <a class="tools-menu-item" href="books.html" style="text-decoration:none">Миний номнууд</a>
+        <button type="button" class="tools-menu-item" onclick="doLogout()">Гарах</button>
+      </div>
+    </div>
+    <button class="nav-hamburger" id="navHamburger" onclick="toggleMobileNav()" aria-expanded="false" aria-controls="navMobilePanel" aria-label="Цэс"><svg class="hb-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path class="hb-open" d="M4 7h16M4 12h16M4 17h16"/><path class="hb-close" d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="nav-mobile-panel" id="navMobilePanel">
+    <a href="index.html">Нүүр</a>
+    <a href="library.html" onclick="toggleMobileNav()">Номууд</a>
+    <a href="library.html#authors" onclick="toggleMobileNav();switchTab('authors')">Зохиолчид</a>
+    <a href="index.html#templates">Загварууд</a>
+    <a href="#" onclick="event.preventDefault();toggleMobileNav();goWrite()">Бичих</a>
+    <a href="visual-studio.html">Дүр, газрын самбар</a>
+    <a href="#" onclick="event.preventDefault();toggleMobileNav();goMyBooks()">Миний номнууд</a>
+    <div class="nav-mobile-sep"></div>
+    <div class="nav-mobile-actions">
+      <div id="navMobileLoggedOut">
+        <button class="btn-ghost" onclick="toggleMobileNav();openM('m-login')">Нэвтрэх</button>
+      </div>
+      <div id="navMobileLoggedIn" style="display:none">
+        <span id="navMobileProfileEmail" style="font-size:12px;color:var(--ink-40);padding:2px 4px;display:block;margin-bottom:8px"></span>
+        <button class="btn-ghost" onclick="toggleMobileNav();doLogout()">Гарах</button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div class="lib-wrap">
+  <div class="lib-head">
+    <h1>Номын сан</h1>
+    <p>Open Library-ийн бодит өгөгдлөөр — алдартай ном, зохиолчдыг хайж, олон нийтийн эзэмшлийн номыг үнэгүй уншина уу.</p>
+  </div>
+
+  <section class="nb-shelf" id="nbookShelf" hidden aria-labelledby="nbShelfH">
+    <h2 id="nbShelfH">NBook зохиолчдын ном</h2>
+    <ul class="pub-grid" id="nbookShelfList"></ul>
+  </section>
+
+  <div class="lib-tabs">
+    <button class="lib-tab active" id="tabBtnBooks" onclick="switchTab('books')">Номууд</button>
+    <button class="lib-tab" id="tabBtnAuthors" onclick="switchTab('authors')">Зохиолчид</button>
+  </div>
+
+  <div class="lib-search-row">
+    <div class="lib-search-box">
+      <span class="lib-search-icon">⌕</span>
+      <input type="text" id="libSearchInput" placeholder="Ном, зохиолчийн нэрээр хайх..." oninput="onSearchInput()" onkeydown="if(event.key==='Enter')doSearch()">
+    </div>
+    <button class="btn-blue" onclick="doSearch()">Хайх</button>
+  </div>
+
+  <div id="booksPane">
+    <div class="lib-filter-row" id="libFilterRow">
+      <button class="lib-filter-chip active" data-filter="all" onclick="setAccessFilter('all')">Бүгд</button>
+      <button class="lib-filter-chip" data-filter="full" onclick="setAccessFilter('full')">Шууд унших</button>
+      <button class="lib-filter-chip" data-filter="lendable" onclick="setAccessFilter('lendable')">Үнэгүй зээлэх</button>
+      <button class="lib-filter-chip" data-filter="public" onclick="setAccessFilter('public')">Нийтийн өмч</button>
+    </div>
+    <div class="lib-section-label" id="booksResultLabel">Өнөөдрийн алдартай номууд</div>
+    <div class="lib-grid" id="booksGrid"></div>
+  </div>
+
+  <div id="authorsPane" style="display:none">
+    <div class="lib-section-label">Зохиолч хайх</div>
+    <div class="lib-quickpick" id="authorQuickPicks">
+      <span>Санал болгох:</span>
+      <button class="lib-chip" onclick="quickAuthorSearch('Jane Austen')">Jane Austen</button>
+      <button class="lib-chip" onclick="quickAuthorSearch('Mark Twain')">Mark Twain</button>
+      <button class="lib-chip" onclick="quickAuthorSearch('Leo Tolstoy')">Leo Tolstoy</button>
+      <button class="lib-chip" onclick="quickAuthorSearch('William Shakespeare')">William Shakespeare</button>
+      <button class="lib-chip" onclick="quickAuthorSearch('Fyodor Dostoevsky')">Fyodor Dostoevsky</button>
+      <button class="lib-chip" onclick="quickAuthorSearch('Agatha Christie')">Agatha Christie</button>
+    </div>
+    <div class="lib-grid lib-grid-authors" id="authorsGrid"></div>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <div class="foot-top">
+    <div class="foot-brand"><a class="foot-logo" href="index"><svg class="brand-mark brand-mark--light" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></a><p>Монгол хэлээр ном бичих орчин. Beta хувилбар.</p></div>
+    <div class="foot-col"><h2 class="foot-h">Платформ</h2><a class="foot-link" href="index#templates">Загварын сан</a><a class="foot-link" href="library">Номын сан</a><a class="foot-link" href="editor?demo=1">Туршиж үзэх</a></div>
+    <div class="foot-col"><h2 class="foot-h">Мэдээлэл</h2><a class="foot-link" href="privacy">Нууцлал</a><a class="foot-link" href="terms">Үйлчилгээний нөхцөл</a></div>
+  </div>
+  <div class="foot-bot"><p>© <span class="foot-year">2026</span> NBook</p></div>
+</footer>
+<script src="src/shared/footer-year.js"></script>
+
+<!-- BOOK DETAIL MODAL -->
+<div class="modal" id="m-book-detail">
+  <div class="modal-box modal-wide">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-book-detail')">✕</button>
+    <div id="bookDetailBody"></div>
+  </div>
+</div>
+
+<!-- AUTHOR DETAIL MODAL -->
+<div class="modal" id="m-author-detail">
+  <div class="modal-box modal-wide" style="max-width:760px">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-author-detail')">✕</button>
+    <div id="authorDetailBody"></div>
+  </div>
+</div>
+
+<!-- READING MODAL -->
+<div class="modal" id="m-reading-book">
+  <div class="modal-box modal-wide" style="max-width:760px">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-reading-book')">✕</button>
+    <div id="readingBody"></div>
+  </div>
+</div>
+
+<!-- Login (matches index.html) -->
+<div class="modal" id="m-login">
+  <div class="modal-box">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-login')">✕</button>
+    <div class="modal-logo"><svg class="brand-mark" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></div>
+    <h3 class="modal-title">Нэвтрэх</h3>
+    <p class="modal-sub">Тавтай морилно уу</p>
+    <div id="login-error" class="form-error" style="display:none"></div>
+    <button type="button" class="form-btn-outline google-btn" onclick="doGoogleAuth('m-login')"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20.4H24v7.2h11.3c-1.6 4.6-6 7.9-11.3 7.9-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.1-5.1C33.6 6.1 29 4.4 24 4.4 13.2 4.4 4.4 13.2 4.4 24S13.2 43.6 24 43.6 43.6 34.8 43.6 24c0-1.2-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l5.9 4.3C13.8 15.5 18.5 12.4 24 12.4c3.1 0 5.9 1.2 8 3.1l5.1-5.1C33.6 6.1 29 4.4 24 4.4c-7.6 0-14.1 4.3-17.7 10.3z"/><path fill="#4CAF50" d="M24 43.6c4.9 0 9.4-1.9 12.8-4.9l-5.9-5c-2 1.5-4.5 2.4-6.9 2.4-5.3 0-9.7-3.3-11.3-7.9l-5.9 4.5C10 39.4 16.5 43.6 24 43.6z"/><path fill="#1976D2" d="M43.6 20.5H42V20.4H24v7.2h11.3c-.8 2.2-2.2 4.1-4.1 5.4l5.9 5C40.5 35 43.6 30 43.6 24c0-1.2-.1-2.4-.4-3.5z"/></svg>Google-ээр нэвтрэх</button>
+    <div class="modal-divider"><span>эсвэл имэйлээр</span></div>
+    <div class="form-group"><label for="login-email">Имэйл</label><input type="email" class="form-input" id="login-email" placeholder="name@example.com" autocomplete="email"></div>
+    <div class="form-group"><label for="login-password">Нууц үг</label><input type="password" class="form-input" id="login-password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="form-btn" id="login-submit-btn" onclick="doLogin()">Нэвтрэх</button>
+    <div class="modal-divider"><span>эсвэл</span></div>
+    <button class="form-btn-outline" onclick="closeM('m-login');openM('m-signup')">Бүртгэл үүсгэх</button>
+  </div>
+</div>
+
+<!-- Signup (matches index.html) -->
+<div class="modal" id="m-signup">
+  <div class="modal-box">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-signup')">✕</button>
+    <div class="modal-logo"><svg class="brand-mark" width="19" height="19" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 10C17 7.5 11.5 6 5 6.6V25C11.5 24.4 17 25.7 20 28C23 25.7 28.5 24.4 35 25V6.6C28.5 6 23 7.5 20 10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 10V28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 2L21.1 5.2L24.4 6.3L21.1 7.4L20 10.6L18.9 7.4L15.6 6.3L18.9 5.2L20 2Z" fill="currentColor"/></svg>N<span>Book</span></div>
+    <h3 class="modal-title">Бүртгүүлэх</h3>
+    <p class="modal-sub">Beta үед бүх боломж үнэгүй — кредит карт шаардахгүй</p>
+    <div id="signup-error" class="form-error" style="display:none"></div>
+    <button type="button" class="form-btn-outline google-btn" onclick="doGoogleAuth('m-signup')"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20.4H24v7.2h11.3c-1.6 4.6-6 7.9-11.3 7.9-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.1-5.1C33.6 6.1 29 4.4 24 4.4 13.2 4.4 4.4 13.2 4.4 24S13.2 43.6 24 43.6 43.6 34.8 43.6 24c0-1.2-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l5.9 4.3C13.8 15.5 18.5 12.4 24 12.4c3.1 0 5.9 1.2 8 3.1l5.1-5.1C33.6 6.1 29 4.4 24 4.4c-7.6 0-14.1 4.3-17.7 10.3z"/><path fill="#4CAF50" d="M24 43.6c4.9 0 9.4-1.9 12.8-4.9l-5.9-5c-2 1.5-4.5 2.4-6.9 2.4-5.3 0-9.7-3.3-11.3-7.9l-5.9 4.5C10 39.4 16.5 43.6 24 43.6z"/><path fill="#1976D2" d="M43.6 20.5H42V20.4H24v7.2h11.3c-.8 2.2-2.2 4.1-4.1 5.4l5.9 5C40.5 35 43.6 30 43.6 24c0-1.2-.1-2.4-.4-3.5z"/></svg>Google-ээр бүртгүүлэх</button>
+    <div class="modal-divider"><span>эсвэл имэйлээр</span></div>
+    <div class="form-group"><label for="signup-name">Нэр</label><input type="text" class="form-input" id="signup-name" placeholder="Таны нэр" autocomplete="name"></div>
+    <div class="form-group"><label for="signup-email">Имэйл</label><input type="email" class="form-input" id="signup-email" placeholder="name@example.com" autocomplete="email"></div>
+    <div class="form-group"><label for="signup-password">Нууц үг</label><input type="password" class="form-input" id="signup-password" placeholder="••••••••" autocomplete="new-password" onkeydown="if(event.key==='Enter')doSignup()"></div>
+    <button class="form-btn" id="signup-submit-btn" onclick="doSignup()">Бүртгэл үүсгэх — Үнэгүй</button>
+    <div class="modal-divider"><span>эсвэл</span></div>
+    <button class="form-btn-outline" onclick="closeM('m-signup');openM('m-login')">Нэвтрэх</button>
+  </div>
+</div>
+
+<script src="src/library/library-page.js"></script>
+<script src="src/library/role-button-keys.js"></script>
+</body>
+</html>

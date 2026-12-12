@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Унших — NBook</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600&family=Noto+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="src/styles/base.css">
+<link rel="stylesheet" href="src/styles/landing.css">
+<link rel="stylesheet" href="src/styles/modals.css">
+<link rel="stylesheet" href="src/styles/editor.css">
+<link rel="stylesheet" href="src/styles/site-nav-library.css">
+<link rel="stylesheet" href="src/styles/site-theme.css">
+<link rel="stylesheet" href="src/styles/editor-v3.css">
+<link rel="stylesheet" href="src/styles/layout.css">
+<link rel="stylesheet" href="src/styles/editor-v4.css">
+<link rel="stylesheet" href="src/styles/icons.css">
+<link rel="stylesheet" href="src/styles/modals-v4.css">
+<link rel="stylesheet" href="src/styles/editor-tools.css">
+<link rel="stylesheet" href="src/styles/publishing.css">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<script src="src/shared/sanitize.js"></script>
+<script src="src/publishing/pub-ui.js"></script>
+<script type="module" src="src/services/auth.js"></script>
+<script type="module" src="src/services/publish.js"></script>
+</head>
+<body class="rd-page">
+<header class="rd-bar">
+  <a class="rd-back" id="rdBack" href="library" aria-label="Номын хуудас руу буцах">←</a>
+  <div class="rd-title" id="rdTitle">Ачааллаж байна…</div>
+  <button type="button" class="rd-btn" onclick="togglePanel('toc')" aria-controls="rdToc" aria-expanded="false">Агуулга</button>
+  <button type="button" class="rd-btn" onclick="togglePanel('marks')" aria-controls="rdMarks" aria-expanded="false">Тэмдэглэгээ</button>
+  <button type="button" class="rd-btn" onclick="togglePanel('opts')" aria-controls="rdOpts" aria-expanded="false">Aa</button>
+</header>
+<aside class="rd-panel" id="rdToc" hidden aria-label="Агуулга"><ol id="tocList"></ol></aside>
+<aside class="rd-panel" id="rdMarks" hidden aria-label="Тэмдэглэгээ">
+  <button type="button" class="form-btn" id="addMarkBtn" onclick="addBookmark()">Энэ байрлалыг тэмдэглэх</button>
+  <ul id="markList" class="rd-marks"></ul>
+</aside>
+<aside class="rd-panel" id="rdOpts" hidden aria-label="Унших тохиргоо">
+  <div class="rd-opt"><span>Фонт</span><div class="rd-seg"><button type="button" data-font="serif" onclick="setOpt('font','serif')">Serif</button><button type="button" data-font="sans" onclick="setOpt('font','sans')">Sans</button></div></div>
+  <div class="rd-opt"><span>Хэмжээ</span><div class="rd-seg"><button type="button" onclick="setOpt('size',-1)" aria-label="Жижигрүүлэх">A−</button><output id="sizeOut">100%</output><button type="button" onclick="setOpt('size',1)" aria-label="Томруулах">A+</button></div></div>
+  <div class="rd-opt"><span>Өнгө</span><div class="rd-seg"><button type="button" data-theme-btn="light" onclick="setOpt('theme','light')">Цайвар</button><button type="button" data-theme-btn="sepia" onclick="setOpt('theme','sepia')">Шаргал</button><button type="button" data-theme-btn="dark" onclick="setOpt('theme','dark')">Харанхуй</button></div></div>
+</aside>
+<main class="rd-main" id="rdMain"><article class="rd-text reader-text" id="rdText" aria-live="polite"></article>
+  <nav class="rd-nav" aria-label="Бүлэг солих"><button type="button" class="btn-ghost" id="prevBtn" onclick="go(cur-1)">← Өмнөх</button><span id="rdPos"></span><button type="button" class="btn-ghost" id="nextBtn" onclick="go(cur+1)">Дараах →</button></nav>
+</main>
+<script src="src/reader/read-page.js"></script>
+</body>
+</html>

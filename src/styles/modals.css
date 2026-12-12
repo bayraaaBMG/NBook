@@ -1,0 +1,29 @@
+/* ══ MODALS ══ */
+.modal{position:fixed;inset:0;z-index:1000;background:rgba(32,38,34,.6);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:20px;animation:fadein .2s}
+.modal.open{display:flex}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.modal-box{background:var(--white);border:1px solid var(--border);border-radius:16px;padding:32px;width:100%;max-width:420px;position:relative;animation:slideup .25s ease;max-height:90vh;overflow-y:auto}
+.modal-wide{max-width:600px}
+@keyframes slideup{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.modal-close{position:absolute;top:16px;right:16px;width:28px;height:28px;border-radius:50%;border:1px solid var(--border);background:var(--surface);font-size:12px;cursor:pointer;color:var(--ink-40);display:flex;align-items:center;justify-content:center;transition:all .15s}
+.modal-close:hover{background:var(--ink-08);color:var(--ink)}
+.modal-logo{display:inline-flex;align-items:center;gap:7px;font-family:var(--serif);font-size:20px;color:var(--ink);margin-bottom:20px}
+.modal-logo span{color:var(--blue);font-style:italic}
+.modal-title{font-size:20px;font-weight:600;color:var(--ink);margin-bottom:4px}
+.modal-sub{font-size:13px;color:var(--ink-40);margin-bottom:20px}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:12px;font-weight:500;color:var(--ink-80);margin-bottom:5px}
+.form-input{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-family:var(--sans);color:var(--ink);background:var(--surface);outline:none;transition:border-color .15s;resize:vertical}
+.form-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-mid)}
+.form-btn{width:100%;padding:11px;background:var(--blue);border:none;border-radius:8px;font-size:14px;font-family:var(--sans);color:#fff;font-weight:500;cursor:pointer;transition:all .15s;margin-bottom:0}
+.form-btn:hover{opacity:.88;transform:translateY(-1px)}
+.form-btn:disabled{opacity:.6;cursor:default;transform:none}
+.form-error{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);color:#dc2626;font-size:12.5px;line-height:1.5;padding:9px 12px;border-radius:8px;margin-bottom:14px}
+[data-theme=dark] .form-error{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.3);color:#f87171}
+.form-btn-outline{width:100%;padding:10px;background:transparent;border:1px solid var(--border-strong);border-radius:8px;font-size:14px;font-family:var(--sans);color:var(--ink);cursor:pointer;transition:all .15s}
+.form-btn-outline:hover{background:var(--ink-08)}
+.google-btn{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:500}
+.google-btn:disabled{opacity:.6;cursor:default}
+.modal-divider{text-align:center;margin:14px 0;position:relative}
+.modal-divider::before{content:'';position:absolute;top:50%;left:0;right:0;height:1px;background:var(--border)}
+.modal-divider span{background:var(--white);padding:0 12px;font-size:12px;color:var(--ink-40);position:relative}

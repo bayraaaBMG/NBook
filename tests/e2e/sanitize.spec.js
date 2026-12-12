@@ -1,10 +1,10 @@
-// Unit tests for js/sanitize.js, run in a real browser (it relies on DOMParser).
+// Unit tests for src/shared/sanitize.js, run in a real browser (it relies on DOMParser).
 const { test, expect } = require('@playwright/test');
 
 test.beforeEach(async ({ page }, testInfo) => {
   // runs on every project: the sanitizer relies on the browser's own DOMParser
   await page.goto('/privacy');
-  await page.addScriptTag({ url: '/js/sanitize.js' });
+  await page.addScriptTag({ url: '/src/shared/sanitize.js' });
 });
 
 const cases = [

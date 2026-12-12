@@ -1,0 +1,10 @@
+/* NBook privacy/terms page styles (moved out of the HTML; load after src/styles/*). */
+.legal-wrap{max-width:720px;margin:0 auto;padding:56px 24px 100px}
+.legal-wrap h1{font-family:var(--serif);font-size:clamp(28px,4vw,38px);color:var(--ink);margin-bottom:8px;letter-spacing:-.5px}
+.legal-updated{font-size:13px;color:var(--ink-40);margin-bottom:40px}
+.legal-wrap h2{font-family:var(--serif);font-size:20px;color:var(--ink);margin:36px 0 12px}
+.legal-wrap p,.legal-wrap li{font-size:14.5px;color:var(--ink-80);line-height:1.75}
+.legal-wrap ul{margin:0 0 16px;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.legal-wrap p{margin-bottom:16px}
+.legal-back{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-40);text-decoration:none;margin-bottom:24px;cursor:pointer;background:none;border:none;font-family:var(--sans);padding:0}
+.legal-back:hover{color:var(--ink)}

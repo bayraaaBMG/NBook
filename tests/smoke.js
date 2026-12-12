@@ -13,7 +13,7 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
   }
   const cov = await fetch(BASE + '/api/cover?id=1&s=Q');
   ok(cov.status === 400, `/api/cover rejects bad input → ${cov.status}`);
-  const js = await (await fetch(BASE + '/js/publish.js')).text();
+  const js = await (await fetch(BASE + '/src/services/firebase/publish.js')).text();
   ok(!/private_key|service_account|BEGIN PRIVATE/.test(js), 'publishing module ships no secrets');
   const r = await fetch(BASE + '/editor.html', { redirect: 'manual' });
   ok(r.status === 308 && r.headers.get('location') === '/editor', `/editor.html → ${r.status} ${r.headers.get('location')}`);
@@ -25,13 +25,20 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
   ok(/frame-ancestors 'none'/.test(h.get('content-security-policy') || ''), 'CSP enforced');
   ok(/max-age=0/.test(h.get('cache-control') || ''), 'HTML revalidated on every load: ' + h.get('cache-control'));
 
-  const san = await fetch(BASE + '/js/sanitize.js');
-  ok(san.status === 200 && /NBookSanitize/.test(await san.text()), 'js/sanitize.js deployed');
+  const san = await fetch(BASE + '/src/shared/sanitize.js');
+  ok(san.status === 200 && /NBookSanitize/.test(await san.text()), 'src/shared/sanitize.js deployed');
   const ed = await (await fetch(BASE + '/editor')).text();
-  ok(/SYNC ENGINE/.test(ed) && /js\/sanitize\.js/.test(ed), 'editor is the current build');
-  ok(/js\/demo-store\.js/.test(ed) && /NBOOK_DEMO/.test(ed), 'editor has demo mode');
-  const demo = await fetch(BASE + '/js/demo-store.js');
-  ok(demo.status === 200 && /NBookDemoStore/.test(await demo.text()), 'js/demo-store.js deployed');
+  const sync = await (await fetch(BASE + '/src/editor/sync.js')).text();
+  ok(/SYNC ENGINE/.test(sync) && /src\/shared\/sanitize\.js/.test(ed) && /src\/editor\/main\.js/.test(ed), 'editor is the current build');
+  ok(/src\/services\/demo\/demo-store\.js/.test(ed) && /NBOOK_DEMO/.test(ed), 'editor has demo mode');
+  const demo = await fetch(BASE + '/src/services/demo/demo-store.js');
+  ok(demo.status === 200 && /NBookDemoStore/.test(await demo.text()), 'src/services/demo/demo-store.js deployed');
+  for (const p of ['/src/styles/base.css', '/src/services/auth.js', '/src/services/catalog.js', '/favicon.svg']) {
+    const res = await fetch(BASE + p); ok(res.status === 200, `GET ${p} → ${res.status}`);
+  }
+  for (const p of ['/package.json', '/tests/smoke.js', '/firebase/firestore.rules', '/api/_lib/auth.js', '/README.md']) {
+    const res = await fetch(BASE + p, { redirect: 'manual' }); ok(res.status === 404, `source file not published: ${p} → ${res.status}`);
+  }
   const home = await (await fetch(BASE + '/')).text();
   ok(/editor\?demo=1/.test(home) && !/3 сар үнэгүй|AI санал/.test(home), 'landing links the demo and has no fake promises');
 

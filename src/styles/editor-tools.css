@@ -1,0 +1,40 @@
+/* ── Phase 4: import, structure, checks, timeline, voice ── */
+.export-import{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:14px;min-height:44px;padding:10px 14px;border:1px dashed var(--border);border-radius:10px;background:none;color:var(--ink-80);font:inherit;font-size:14px;cursor:pointer}
+.export-import:hover{border-color:var(--accent);color:var(--ink)}
+.struct-list{list-style:none;margin:0 0 16px;padding:0;border:1px solid var(--border);border-radius:10px;max-height:46vh;overflow:auto}
+.struct-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border);font-size:14px;color:var(--ink-80)}
+.struct-list li:last-child{border-bottom:0}
+.struct-list li span{font-size:12px;color:var(--ink-60);white-space:nowrap}
+.struct-list .struct-auto{color:var(--ink-60);font-style:italic}
+.struct-list .struct-front,.struct-list .struct-back{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.struct-go{background:none;border:0;padding:4px 0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:32px}
+.struct-go:hover{color:var(--ink);text-decoration:underline}
+.struct-add{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.struct-add-lbl{font-size:12px;color:var(--ink-60);margin-bottom:6px}
+.struct-add-col>div{display:flex;flex-wrap:wrap;gap:6px}
+.struct-add .snap-btn[disabled]{opacity:.45;cursor:default}
+@media (max-width:640px){.struct-add{grid-template-columns:1fr}}
+.check-bar{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.check-bar .form-input{max-width:200px;margin:0}
+.check-bar .form-btn{width:auto;margin:0;padding:10px 20px}
+.check-results{max-height:52vh;overflow:auto}
+.check-summary{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.check-summary span{font-size:12px;padding:4px 9px;border-radius:99px;background:var(--ed-hover,rgba(0,0,0,.05));color:var(--ink-80)}
+.check-group{font-size:12px;font-weight:600;color:var(--ink-60);margin:12px 0 6px}
+.check-item{display:block;width:100%;text-align:left;padding:9px 12px;margin-bottom:6px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.check-item:hover{border-color:var(--accent)}
+.check-static{cursor:default}
+.check-lbl{display:block;font-size:12px;color:var(--ink-60);margin-bottom:2px}
+.check-ex{display:block;font-size:14px;line-height:1.5;word-break:break-word}
+.note-mentions{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:8px;font-size:12px;color:var(--ink-60)}
+.note-mentions button{min-width:28px;min-height:28px;padding:0 6px;border:1px solid var(--border);border-radius:6px;background:none;color:var(--ink-80);font:inherit;cursor:pointer}
+.note-mentions button:hover{border-color:var(--accent);color:var(--ink)}
+.note-mentions-none{font-style:italic}
+.timeline{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--accent)}
+.timeline .note-card{position:relative}
+.timeline .note-card::before{content:"";position:absolute;left:-21px;top:16px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.tl-ch{font-size:12px;color:var(--ink-60);margin-bottom:2px}
+.tl-ch button{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
+.tb-btn.is-recording{color:#fff;background:#b42318;border-radius:6px;animation:nb-rec 1.4s ease-in-out infinite}
+@keyframes nb-rec{50%{box-shadow:0 0 0 4px rgba(180,35,24,.25)}}
+@media (prefers-reduced-motion:reduce){.tb-btn.is-recording{animation:none}}

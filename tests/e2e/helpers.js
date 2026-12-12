@@ -18,7 +18,7 @@ async function createUser({ verified = false } = {}) {
   return { email, password, uid: j.localId, token: j.idToken };
 }
 
-// Every page in a test talks to the emulators (see js/firebase.js), never to the real project.
+// Every page in a test talks to the emulators (see src/services/firebase/app.js), never to the real project.
 async function useEmulator(context) {
   await context.addInitScript(() => { try { localStorage.setItem('nbook_emulator', '1'); localStorage.setItem('nbook_onboarded', '1'); } catch (e) {} });
 }
