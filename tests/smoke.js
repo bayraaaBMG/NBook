@@ -7,10 +7,14 @@ let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) failed++; };
 
 (async () => {
-  for (const p of ['/', '/editor', '/books', '/library', '/visual-studio', '/privacy', '/terms']) {
+  for (const p of ['/', '/editor', '/books', '/library', '/visual-studio', '/privacy', '/terms', '/book', '/read', '/author', '/admin', '/print']) {
     const r = await fetch(BASE + p, { redirect: 'manual' });
     ok(r.status === 200, `GET ${p} → ${r.status}`);
   }
+  const cov = await fetch(BASE + '/api/cover?id=1&s=Q');
+  ok(cov.status === 400, `/api/cover rejects bad input → ${cov.status}`);
+  const js = await (await fetch(BASE + '/js/publish.js')).text();
+  ok(!/private_key|service_account|BEGIN PRIVATE/.test(js), 'publishing module ships no secrets');
   const r = await fetch(BASE + '/editor.html', { redirect: 'manual' });
   ok(r.status === 308 && r.headers.get('location') === '/editor', `/editor.html → ${r.status} ${r.headers.get('location')}`);
 

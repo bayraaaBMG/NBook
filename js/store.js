@@ -16,7 +16,7 @@
 import { db } from './firebase.js';
 import {
   collection, doc, getDoc, getDocs, setDoc, deleteDoc,
-  query, orderBy, limit, writeBatch, serverTimestamp, runTransaction
+  query, orderBy, limit, writeBatch, serverTimestamp, runTransaction, getCountFromServer
 } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js';
 
 function booksCol(uid) { return collection(db, 'users', uid, 'books'); }
@@ -252,13 +252,32 @@ async function saveImage(uid, bookId, imgId, dataUrl) {
   if (!/^data:image\/(webp|jpeg|png);base64,/.test(dataUrl) || dataUrl.length > 1000000) throw new Error('nbook/image-too-big');
   await setDoc(doc(imagesCol(uid, bookId), String(imgId)), { data: dataUrl, createdAt: serverTimestamp() });
 }
+async function countImages(uid, bookId) {
+  return (await getCountFromServer(imagesCol(uid, bookId))).data().count;
+}
+// Ids + creation time of every stored image (downloads the images; used only by the manual cleanup).
+async function listImages(uid, bookId) {
+  const s = await getDocs(imagesCol(uid, bookId));
+  return s.docs.map((d) => ({ id: d.id, createdAt: d.data().createdAt && d.data().createdAt.toMillis ? d.data().createdAt.toMillis() : 0, data: d.data().data }));
+}
+async function deleteImageDoc(uid, bookId, imgId) { await deleteDoc(doc(imagesCol(uid, bookId), String(imgId))); }
+
+// Story notes (characters, places, events, notes): one JSON doc per user, mirrored in localStorage.
+async function getNotesDoc(uid) {
+  const s = await getDoc(doc(db, 'users', uid, 'private', 'notes'));
+  return s.exists() ? s.data() : null;
+}
+async function saveNotesDoc(uid, json, updatedAt) {
+  await setDoc(doc(db, 'users', uid, 'private', 'notes'), { json: String(json), updatedAt: Number(updatedAt) || Date.now() });
+}
+
 async function getImage(uid, bookId, imgId) {
   const snap = await getDoc(doc(imagesCol(uid, bookId), String(imgId)));
   return snap.exists() ? snap.data().data : null;
 }
 
 const api = {
-  saveImage, getImage,
+  saveImage, getImage, countImages, listImages, deleteImageDoc, getNotesDoc, saveNotesDoc,
   listBooks, createBook, saveBookMeta, deleteBook,
   listChapters, saveChapter, getChapter, getBook, deleteChapterDoc, reorderChapters,
   saveVersion, listVersions, getVersion, deleteVersion,

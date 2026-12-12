@@ -77,6 +77,11 @@ window.__olTrending && window.__olTrending.catch(()=>{});</script>
     <p>Open Library-ийн бодит өгөгдлөөр — алдартай ном, зохиолчдыг хайж, олон нийтийн эзэмшлийн номыг үнэгүй уншина уу.</p>
   </div>
 
+  <section class="nb-shelf" id="nbookShelf" hidden aria-labelledby="nbShelfH">
+    <h2 id="nbShelfH">NBook зохиолчдын ном</h2>
+    <ul class="pub-grid" id="nbookShelfList"></ul>
+  </section>
+
   <div class="lib-tabs">
     <button class="lib-tab active" id="tabBtnBooks" onclick="switchTab('books')">Номууд</button>
     <button class="lib-tab" id="tabBtnAuthors" onclick="switchTab('authors')">Зохиолчид</button>
@@ -496,6 +501,28 @@ async function cachedFetchJson(url, timeoutMs){
 
 let activeTab = 'books';
 let searchDebounceTimer = null;
+
+// Books published on NBook (public + admin-approved), read with one Firestore REST query (no
+// SDK, no sign-in; firestore.rules allow exactly this filter). Loaded after the page is idle so
+// the Open Library shelf keeps priority; hidden when there are none or publishing isn't enabled.
+function loadNBookShelf(){
+  const emu=['localhost','127.0.0.1'].includes(location.hostname);
+  const base=emu?'http://127.0.0.1:8080/v1/projects/demo-nbook':'https://firestore.googleapis.com/v1/projects/nbook-topaz';
+  const eq=(f,v)=>({fieldFilter:{field:{fieldPath:f},op:'EQUAL',value:{stringValue:v}}});
+  fetch(base+'/databases/(default)/documents:runQuery',{method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({structuredQuery:{from:[{collectionId:'publicBooks'}],where:{compositeFilter:{op:'AND',filters:[eq('status','published'),eq('visibility','public')]}},limit:24}})})
+    .then(r=>r.ok?r.json():[]).then(rows=>{
+      const list=(rows||[]).filter(x=>x.document).map(x=>{ const f=x.document.fields||{}; const s=k=>(f[k]&&f[k].stringValue)||'';
+        return {id:x.document.name.split('/').pop(), title:s('title'), author:s('author'), coverBg:s('coverBg'), coverBg2:s('coverBg2'), t:x.document.updateTime||''}; })
+        .sort((a,b)=>a.t<b.t?1:-1);
+      if(!list.length) return;
+      const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      const col=(c,d)=>/^#[0-9a-f]{3,8}$/i.test(c||'')?c:d;
+      document.getElementById('nbookShelfList').innerHTML=list.map(b=>'<li class="pub-card"><a href="book?id='+encodeURIComponent(b.id)+'"><div class="pub-cover" style="background:linear-gradient(135deg,'+col(b.coverBg,'#234d3f')+','+col(b.coverBg2,'#1a3a2f')+')"><div class="pub-cover-title">'+e(b.title)+'</div><div class="pub-cover-author">'+e(b.author)+'</div></div><span class="pub-card-title">'+e(b.title)+'</span></a></li>').join('');
+      document.getElementById('nbookShelf').hidden=false;
+    }).catch(()=>{});
+}
+window.addEventListener('load',()=>setTimeout(()=>{ if(window.requestIdleCallback) window.requestIdleCallback(loadNBookShelf,{timeout:3000}); else loadNBookShelf(); }, 1200));
 
 function switchTab(tab){
   activeTab = tab;

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Хэвлэлийн тооцоолуур — NBook</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600&family=Noto+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<script src="js/pubui.js"></script>
+<script type="module" src="js/auth.js"></script>
+<script type="module" src="js/store.js"></script>
+<script type="module" src="js/publish.js"></script>
+</head>
+<body class="pub-page">
+<div id="hdr"></div>
+<main class="pub-wrap">
+  <h1>Хэвлэлийн тооцоолуур</h1>
+  <p class="pub-muted">Хэмжээ, хуудас, цаас, хавтсаар номын техникийн үзүүлэлтийг тооцно. Үнийг NBook тооцоолохгүй: захиалгын хүсэлт илгээхэд хэвлэх газраас баталгаажсан үнийн санал ирнэ.</p>
+  <form class="pc-grid" id="calc" oninput="calc()" onsubmit="event.preventDefault()">
+    <div class="form-group pc-wide"><label for="pcBook">Ном</label><select id="pcBook" class="form-input" onchange="useBook()"><option value="">Гараар оруулах</option></select></div>
+    <div class="form-group"><label for="pcSize">Хэмжээ</label><select id="pcSize" class="form-input"><option value="A5">A5 (148×210 мм)</option><option value="B5">B5 (176×250 мм)</option><option value="A4">A4 (210×297 мм)</option></select></div>
+    <div class="form-group"><label for="pcWords">Үгийн тоо</label><input id="pcWords" class="form-input" type="number" min="0" max="2000000" value="40000"></div>
+    <div class="form-group"><label for="pcPages">Дотор хуудас</label><input id="pcPages" class="form-input" type="number" min="4" max="2000" placeholder="Автоматаар"></div>
+    <div class="form-group"><label for="pcPaper">Дотор цаас</label><select id="pcPaper" class="form-input"><option value="offset70">Офсет 70 г/м²</option><option value="offset80" selected>Офсет 80 г/м²</option><option value="cream80">Шаргал 80 г/м²</option><option value="offset100">Офсет 100 г/м²</option></select></div>
+    <div class="form-group"><label for="pcColor">Дотор өнгө</label><select id="pcColor" class="form-input"><option value="bw">Хар цагаан</option><option value="color">Өнгөт</option></select></div>
+    <div class="form-group"><label for="pcCover">Хавтас</label><select id="pcCover" class="form-input"><option value="soft">Зөөлөн хавтас</option><option value="hard">Хатуу хавтас</option></select></div>
+    <div class="form-group"><label for="pcFinish">Хавтасны өнгөлгөө</label><select id="pcFinish" class="form-input"><option value="matte">Царцмал</option><option value="gloss">Гялгар</option></select></div>
+    <div class="form-group"><label for="pcBind">Үдэлт</label><select id="pcBind" class="form-input"><option value="perfect">Наалт</option><option value="sewn">Оёдол</option><option value="saddle">Төмөр үдээс</option><option value="spiral">Спираль</option></select></div>
+    <div class="form-group"><label for="pcQty">Тоо ширхэг</label><input id="pcQty" class="form-input" type="number" min="1" max="100000" value="100"></div>
+  </form>
+  <section class="pc-out" aria-live="polite"><h2>Үр дүн</h2><dl id="pcOut"></dl><ul id="pcWarn" class="pc-warn"></ul>
+    <p class="pub-muted">Нурууны зузаан, цаасны жин нь цаасны дундаж зузаанаар бодсон ойролцоо утга. Хэвлэх газар эцсийн хэмжээг баталгаажуулна.</p></section>
+
+  <section class="pub-section" id="orderSec"><h2>Хэвлэлийн захиалгын хүсэлт</h2>
+    <div id="orderGate"></div>
+    <form id="orderForm" hidden onsubmit="sendOrder(event)">
+      <div class="pc-grid">
+        <div class="form-group"><label for="oName">Нэр</label><input id="oName" class="form-input" required maxlength="100" autocomplete="name"></div>
+        <div class="form-group"><label for="oPhone">Утас</label><input id="oPhone" class="form-input" required maxlength="30" inputmode="tel" pattern="\+?[0-9 ]{6,30}" autocomplete="tel"></div>
+        <div class="form-group"><label for="oCity">Хот, аймаг</label><input id="oCity" class="form-input" required maxlength="100"></div>
+        <div class="form-group"><label for="oAddr">Хаяг <span class="pub-muted">(заавал биш)</span></label><input id="oAddr" class="form-input" maxlength="300" autocomplete="street-address"></div>
+        <div class="form-group pc-wide"><label for="oNote">Нэмэлт тайлбар</label><textarea id="oNote" class="form-input" rows="3" maxlength="1000"></textarea></div>
+      </div>
+      <p class="pub-muted">Хүсэлт илгээхэд төлбөр авахгүй. Үнийн санал ирсний дараа та баталгаажуулах эсвэл цуцлах боломжтой.</p>
+      <button type="submit" class="form-btn" id="oSubmit">Хүсэлт илгээх</button>
+    </form>
+    <h3 class="pc-h3">Миний захиалгууд</h3><ul id="myOrders" class="pc-orders"><li class="pub-muted">—</li></ul>
+  </section>
+</main>
+<script>
+document.getElementById('hdr').innerHTML = PubUI.header('print');
+const { esc } = PubUI;
+const SIZES = { A4: [210, 297], A5: [148, 210], B5: [176, 250] };
+const WPP = { A4: 480, B5: 340, A5: 250 };              // words per page at ~11pt body text
+const PAPER = { offset70: [70, 0.088], offset80: [80, 0.1], cream80: [80, 0.11], offset100: [100, 0.122] }; // g/m², mm per leaf
+const L = { bw: 'Хар цагаан', color: 'Өнгөт', soft: 'Зөөлөн хавтас', hard: 'Хатуу хавтас', matte: 'Царцмал', gloss: 'Гялгар', perfect: 'Наалт', sewn: 'Оёдол', saddle: 'Төмөр үдээс', spiral: 'Спираль',
+  offset70: 'Офсет 70 г/м²', offset80: 'Офсет 80 г/м²', cream80: 'Шаргал 80 г/м²', offset100: 'Офсет 100 г/м²' };
+const ST = { requested: 'Хүсэлт илгээсэн', quoted: 'Үнийн санал ирсэн', confirmed: 'Баталгаажсан', printing: 'Хэвлэгдэж байна', shipped: 'Хүргэлтэнд гарсан', done: 'Дууссан', cancelled: 'Цуцлагдсан' };
+let books = [], spec = null;
+const $ = (id) => document.getElementById(id);
+
+function calc() {
+  const size = $('pcSize').value, [w, h] = SIZES[size];
+  const [gsm, leaf] = PAPER[$('pcPaper').value];
+  const words = Math.max(0, +$('pcWords').value || 0);
+  let pages = +$('pcPages').value || (Math.ceil(words / WPP[size]) + 6); // + title, copyright, TOC pages
+  pages = Math.max(4, Math.ceil(pages / 4) * 4);
+  const qty = Math.max(1, Math.min(100000, +$('pcQty').value || 1));
+  const hard = $('pcCover').value === 'hard', bind = $('pcBind').value;
+  const leaves = pages / 2;
+  const spine = bind === 'saddle' || bind === 'spiral' ? 0 : Math.round((leaves * leaf + (hard ? 4 : 0.5)) * 10) / 10;
+  const coverW = hard ? 2 * w + spine + 2 * 18 : 2 * w + spine + 6, coverH = hard ? h + 36 : h + 6;
+  const grams = leaves * (w * h / 1e6) * gsm + (hard ? 220 : 2 * (w * h / 1e6) * 300);
+  spec = { size, w, h, pages, words, paper: $('pcPaper').value, color: $('pcColor').value, cover: $('pcCover').value, finish: $('pcFinish').value, binding: bind, qty, spineMm: spine, coverMm: [Math.round(coverW), Math.round(coverH)] };
+  const rows = [['Хуудас', pages + ' (' + leaves + ' хуудас цаас)'], ['Нурууны зузаан', spine ? spine + ' мм' : 'Нуруугүй'], ['Хавтасны дэлгэмэл (тайралтын нөөцтэй)', spec.coverMm.join(' × ') + ' мм'],
+    ['Нэг номын жин', Math.round(grams) + ' г орчим'], ['Нийт жин', Math.round(grams * qty / 100) / 10 + ' кг орчим'], ['Үнэ', 'Хэвлэх газрын үнийн санал ирсний дараа']];
+  $('pcOut').innerHTML = rows.map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('');
+  const warn = [];
+  if (bind === 'saddle' && pages > 64) warn.push('Төмөр үдээс 64-өөс дээш хуудастай номд тохиромжгүй. Наалт эсвэл оёдол сонгоно уу.');
+  if (bind === 'perfect' && pages < 48) warn.push('Наалт 48-аас цөөн хуудастай номд сул барина. Төмөр үдээс илүү тохиромжтой.');
+  if (bind === 'spiral' && hard) warn.push('Спираль үдэлтэд хатуу хавтас ихэвчлэн хэрэглэгддэггүй.');
+  if (!+$('pcPages').value && words) warn.push('Хуудсыг үгийн тооноос ойролцоогоор бодсон. Эцсийн PDF-ийн хуудсыг оруулбал нарийн болно.');
+  $('pcWarn').innerHTML = warn.map((t) => '<li>' + esc(t) + '</li>').join('');
+}
+function useBook() {
+  const b = books.find((x) => x.id === $('pcBook').value);
+  if (b) { $('pcWords').value = b.totalWords || 0; if (b.pageSetup && SIZES[b.pageSetup.size]) $('pcSize').value = b.pageSetup.size; }
+  calc();
+}
+async function sendOrder(e) {
+  e.preventDefault(); calc();
+  const b = books.find((x) => x.id === $('pcBook').value);
+  $('oSubmit').disabled = true;
+  try {
+    await NBookPub.createOrder(window.NBookUser.uid, { bookId: b ? b.id : '', bookTitle: b ? b.title : 'Гараар оруулсан', spec,
+      contact: { name: $('oName').value.trim(), phone: $('oPhone').value.trim(), city: $('oCity').value.trim(), address: $('oAddr').value.trim(), note: $('oNote').value.trim() } });
+    PubUI.toast('Хүсэлт илгээгдлээ'); $('orderForm').reset(); loadOrders();
+  } catch (err) { PubUI.toast(PubUI.errText(err)); }
+  finally { $('oSubmit').disabled = false; }
+}
+async function setOrder(id, status) {
+  if (status === 'cancelled' && !confirm('Захиалгыг цуцлах уу?')) return;
+  try { await NBookPub.setOrderStatus(id, status); loadOrders(); } catch (err) { PubUI.toast(PubUI.errText(err)); }
+}
+async function loadOrders() {
+  try {
+    const list = await NBookPub.listMyOrders(window.NBookUser.uid);
+    $('myOrders').innerHTML = list.length ? list.map((o) => '<li class="pc-order"><div><strong>' + esc(o.bookTitle) + '</strong>, ' + esc(o.spec.size) + ', ' + esc(o.spec.pages) + ' хуудас, ' + esc(o.spec.qty) + ' ширхэг</div>'
+      + '<div class="pub-badge" data-status="' + esc(o.status) + '">' + esc(ST[o.status] || o.status) + '</div>'
+      + (o.quote ? '<div>Хэвлэх газрын үнийн санал: <strong>' + esc(o.quote) + '</strong></div>' : '')
+      + (o.adminNote ? '<div class="pub-muted">' + esc(o.adminNote) + '</div>' : '')
+      + '<div class="pub-card-actions">' + (o.status === 'quoted' ? '<button type="button" class="snap-btn snap-btn-primary" onclick="setOrder(\'' + esc(o.id) + '\',\'confirmed\')">Санал зөвшөөрөх</button>' : '')
+      + (o.status === 'requested' || o.status === 'quoted' ? '<button type="button" class="snap-btn" onclick="setOrder(\'' + esc(o.id) + '\',\'cancelled\')">Цуцлах</button>' : '') + '</div></li>').join('')
+      : '<li class="pub-muted">Захиалга алга</li>';
+  } catch (err) { $('myOrders').innerHTML = '<li class="pub-muted">' + esc(PubUI.errText(err)) + '</li>'; }
+}
+calc();
+(async () => {
+  const me = await PubUI.ready();
+  if (!me) { $('orderGate').innerHTML = '<p class="pub-muted">Захиалгын хүсэлт илгээхийн тулд <a href="index?auth=required&next=print">нэвтэрнэ үү</a>.</p>'; $('myOrders').innerHTML = ''; return; }
+  $('orderForm').hidden = false;
+  if (me.displayName) $('oName').value = me.displayName;
+  const wait = () => new Promise((r) => { const t = () => (window.NBookStore ? r() : setTimeout(t, 30)); t(); });
+  await wait();
+  try {
+    books = await window.NBookStore.listBooks(me.uid);
+    $('pcBook').innerHTML += books.map((b) => '<option value="' + esc(b.id) + '">' + esc(b.title || 'Нэргүй ном') + '</option>').join('');
+    const want = new URLSearchParams(location.search).get('book');
+    if (want && books.some((b) => b.id === want)) { $('pcBook').value = want; useBook(); }
+  } catch (e) {}
+  loadOrders();
+})();
+</script>
+</body>
+</html>

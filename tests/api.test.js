@@ -431,3 +431,55 @@ test('cover proxy: numeric id and S/M/L only, image types only, long CDN cache o
   assert.equal(html.statusCode, 502);
   assert.equal(html.headers['cache-control'], 'no-store');
 });
+
+test('rules: publishing, moderation, profiles, reports and print orders cannot be forged', async () => {
+  const a = await makeUser(); const b = await makeUser();
+  const base = `http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents`;
+  const as = (u, method, path, fields, mask) => realFetch(base + path + (mask ? '?' + mask.map((m) => 'updateMask.fieldPaths=' + m).join('&') : ''), {
+    method, headers: Object.assign({ 'content-type': 'application/json' }, u ? { authorization: 'Bearer ' + u.token } : {}),
+    body: fields ? JSON.stringify({ fields }) : undefined,
+  }).then((r) => r.status);
+  const S = (v) => ({ stringValue: v }); const B = (v) => ({ booleanValue: v });
+  const pub = (owner, extra) => Object.assign({ ownerUid: S(owner), sourceBookId: S('bk'), title: S('T'), author: S('A'), description: S(''), genre: S(''),
+    visibility: S('unlisted'), status: S('published'), rightsConfirmed: B(true), toc: { arrayValue: { values: [] } } }, extra || {});
+  // Create: only as yourself, rights confirmed, and a public book must start in review.
+  assert.equal(await as(b, 'PATCH', '/publicBooks/p1', pub(a.uid)), 403, 'cannot publish as someone else');
+  assert.equal(await as(a, 'PATCH', '/publicBooks/p1', pub(a.uid, { rightsConfirmed: B(false) })), 403, 'rights must be confirmed');
+  assert.equal(await as(a, 'PATCH', '/publicBooks/p1', pub(a.uid, { visibility: S('public') })), 403, 'public cannot skip review');
+  assert.equal(await as(a, 'PATCH', '/publicBooks/p1', pub(a.uid, { moderationNote: S('ok') })), 403, 'no self-written moderation note');
+  assert.equal(await as(a, 'PATCH', '/publicBooks/p1', pub(a.uid, { secret: S('x') })), 403, 'unknown fields refused');
+  assert.equal(await as(a, 'PATCH', '/publicBooks/p1', pub(a.uid)), 200);
+  assert.equal(await as(null, 'GET', '/publicBooks/p1'), 200, 'unlisted readable by link');
+  assert.equal(await as(b, 'PATCH', '/publicBooks/p1/chapters/c0000', { title: S('x'), content: S('<p>x</p>'), order: { integerValue: 0 } }), 403, 'only the owner writes chapters');
+  assert.equal(await as(a, 'PATCH', '/publicBooks/p1/chapters/c0000', { title: S('x'), content: S('<p>x</p>'), order: { integerValue: 0 } }), 200);
+  assert.equal(await as(null, 'GET', '/publicBooks/p1/chapters/c0000'), 200);
+  // Pending public book: invisible to others; the owner can't approve it; others can't take it over.
+  assert.equal(await as(a, 'PATCH', '/publicBooks/p2', pub(a.uid, { visibility: S('public'), status: S('pending') })), 200);
+  assert.equal(await as(null, 'GET', '/publicBooks/p2'), 403);
+  assert.equal(await as(b, 'GET', '/publicBooks/p2'), 403);
+  assert.equal(await as(a, 'PATCH', '/publicBooks/p2', { status: S('published') }, ['status']), 403, 'owner cannot self-approve');
+  assert.equal(await as(b, 'PATCH', '/publicBooks/p2', { status: S('removed') }, ['status']), 403, 'non-admin cannot moderate');
+  assert.equal(await as(b, 'DELETE', '/publicBooks/p2'), 403);
+  // Listing everything is refused; the public filter is allowed.
+  const list = (u, body) => realFetch(base + ':runQuery', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, u ? { authorization: 'Bearer ' + u.token } : {}), body: JSON.stringify(body) }).then((r) => r.status);
+  const eq = (f, v) => ({ fieldFilter: { field: { fieldPath: f }, op: 'EQUAL', value: S(v) } });
+  assert.equal(await list(null, { structuredQuery: { from: [{ collectionId: 'publicBooks' }] } }), 403);
+  assert.equal(await list(null, { structuredQuery: { from: [{ collectionId: 'publicBooks' }], where: { compositeFilter: { op: 'AND', filters: [eq('status', 'published'), eq('visibility', 'public')] } } } }), 200);
+  // Admin list, reports and print orders.
+  assert.equal(await as(a, 'PATCH', `/admins/${a.uid}`, { role: S('admin') }), 403, 'nobody can make themselves admin');
+  assert.equal(await as(a, 'POST', '/reports', { pubId: S('p1'), reason: S('x'), by: S(a.uid) }), 200);
+  assert.equal(await as(a, 'POST', '/reports', { pubId: S('p1'), reason: S('x'), by: S(b.uid) }), 403, 'reports carry the real reporter');
+  assert.equal(await list(a, { structuredQuery: { from: [{ collectionId: 'reports' }] } }), 403, 'reports are admin-only');
+  const order = { ownerUid: S(a.uid), bookId: S('bk'), bookTitle: S('T'), spec: { mapValue: { fields: {} } }, contact: { mapValue: { fields: {} } }, status: S('requested') };
+  assert.equal(await as(a, 'PATCH', '/printOrders/o1', Object.assign({}, order, { status: S('confirmed') })), 403, 'orders start as requests');
+  assert.equal(await as(a, 'PATCH', '/printOrders/o1', order), 200);
+  assert.equal(await as(b, 'GET', '/printOrders/o1'), 403, 'orders are private');
+  assert.equal(await as(a, 'PATCH', '/printOrders/o1', { quote: S('1₮') }, ['quote']), 403, 'only admins quote');
+  assert.equal(await as(a, 'PATCH', '/printOrders/o1', { status: S('printing') }, ['status']), 403);
+  assert.equal(await as(a, 'PATCH', '/printOrders/o1', { status: S('cancelled') }, ['status']), 200);
+  // Profiles: own only, https links only.
+  assert.equal(await as(b, 'PATCH', `/authors/${a.uid}`, { displayName: S('x') }), 403);
+  assert.equal(await as(a, 'PATCH', `/authors/${a.uid}`, { displayName: S('A'), website: S('javascript:alert(1)') }), 403);
+  assert.equal(await as(a, 'PATCH', `/authors/${a.uid}`, { displayName: S('A'), website: S('https://a.test') }), 200);
+  assert.equal(await as(null, 'GET', `/authors/${a.uid}`), 200);
+});

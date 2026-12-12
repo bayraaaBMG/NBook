@@ -14,6 +14,7 @@
 <script type="module" src="js/auth.js"></script>
 <script type="module" src="js/store.js"></script>
 <script type="module" src="js/storage.js"></script>
+<script type="module" src="js/publish.js"></script>
 <script src="js/sanitize.js"></script>
 <script src="js/bookio.js"></script>
 <script src="js/ai.js"></script>
@@ -116,6 +117,10 @@ body { overflow: hidden; }
           <button type="button" class="tools-menu-item" onclick="openLibrary();openM('m-library');closeToolsMenu()">Номын сан</button>
           <button type="button" class="tools-menu-item" onclick="openBookSettingsModal();closeToolsMenu()">Номын тохиргоо</button>
           <button type="button" class="tools-menu-item" onclick="openStructure();closeToolsMenu()">Номын бүтэц</button>
+          <button type="button" class="tools-menu-item" onclick="openPublish();closeToolsMenu()">Ном нийтлэх</button>
+          <button type="button" class="tools-menu-item" onclick="closeToolsMenu();location.href='print'+(window.NBookCurrentBookId?'?book='+encodeURIComponent(window.NBookCurrentBookId):'')">Хэвлэлийн тооцоолуур, захиалга</button>
+          <button type="button" class="tools-menu-item" onclick="closeToolsMenu();location.href='author'">Зохиолчийн профайл</button>
+          <button type="button" class="tools-menu-item" onclick="cleanupImages();closeToolsMenu()">Ашиглагдаагүй зураг цэвэрлэх</button>
           <button type="button" class="tools-menu-item" onclick="openPageSettingsModal();closeToolsMenu()">Хуудасны тохиргоо</button>
           <button type="button" class="tools-menu-item" onclick="newBook();closeToolsMenu()">Шинэ ном эхлэх</button>
           <div class="tools-menu-sep"></div>
@@ -318,6 +323,31 @@ body { overflow: hidden; }
         </div>
       </div>
     </aside>
+  </div>
+</div>
+
+<!-- Publish -->
+<div class="modal" id="m-publish">
+  <div class="modal-box modal-wide">
+    <button class="modal-close" aria-label="Хаах" onclick="closeM('m-publish')">✕</button>
+    <h3 class="modal-title">Ном нийтлэх</h3>
+    <p class="modal-sub">Нийтлэхэд номын хуулбар үүснэ. Цаашид бичсэнээ "Нийтлэлийг шинэчлэх"-ээр оруулна. Эх ном тань хувийн хэвээр.</p>
+    <div class="pub-status" id="pubStatus" aria-live="polite"></div>
+    <div class="form-group"><label for="pubDesc">Номын тайлбар</label><textarea id="pubDesc" class="form-input" rows="4" maxlength="3000"></textarea></div>
+    <div class="pub-two">
+      <div class="form-group"><label for="pubGenre">Төрөл</label><input id="pubGenre" class="form-input" maxlength="100"></div>
+      <div class="form-group"><label for="pubSample">Жишээ бүлэг</label><select id="pubSample" class="form-input"></select></div>
+    </div>
+    <fieldset class="pub-vis"><legend>Хэн унших вэ</legend>
+      <label><input type="radio" name="pubVis" value="unlisted" checked> Холбоостой хүн. Шууд нийтлэгдэнэ, номын санд харагдахгүй.</label>
+      <label><input type="radio" name="pubVis" value="public"> Бүх хүн. Админ шалгасны дараа номын санд гарна.</label>
+    </fieldset>
+    <label class="pub-rights"><input type="checkbox" id="pubRights"> Энэ бүтээлийн зохиогч нь би, эсвэл нийтлэх эрхтэй. Бусдын зохиогчийн эрх, хувийн мэдээллийг зөрчөөгүй.</label>
+    <div class="pub-btns">
+      <button type="button" class="snap-btn" onclick="previewPublish()">Урьдчилан харах</button>
+      <button type="button" class="snap-btn" id="pubWithdrawBtn" hidden onclick="withdrawPublish()">Буцаан татах</button>
+      <button type="button" class="form-btn" id="pubSubmitBtn" onclick="doPublish()">Нийтлэх</button>
+    </div>
   </div>
 </div>
 
@@ -947,11 +977,13 @@ async function exportAsPDF(title, author){
       figure figcaption { font-size: 9pt; color: #666; margin-top: 4px; }
       .bar { position: fixed; top: 10px; right: 10px; display: flex; gap: 8px; align-items: center; background: #234d3f; color: #fff; padding: 8px 12px; border-radius: 8px; font: 14px sans-serif; z-index: 999 }
       .bar select, .bar button { font: inherit; border-radius: 6px; border: 0; padding: 6px 10px; }
+      .bar-note { font-size: 12px; max-width: 260px; line-height: 1.3; }
       .bar button { background: #C4A574; color: #1b2a23; cursor: pointer; font-weight: 600 }
       @media screen { body { background: #e9e6df; } .sheet { background: #fff; max-width: ${dims.w}mm; margin: 64px auto 40px; padding: ${mt}mm ${mr}mm ${mb}mm ${ml}mm; box-shadow: 0 2px 16px rgba(0,0,0,.15); } }
       @media print { .bar { display: none; } }
     </style></head><body>
     <div class="bar"><label>Хэмжээ <select id="sz" aria-label="Хуудасны хэмжээ" onchange="var o=this.selectedOptions[0];document.getElementById('pg').textContent=o.getAttribute('data-rule');document.querySelector('.sheet').style.maxWidth=o.getAttribute('data-w')+'mm'">${['current','A4','A5','B5'].map(k=>'<option value="'+k+'" data-w="'+sizes[k][0]+'" data-rule="'+esc(sizeRules[k])+'">'+(k==='current'?'Одоогийн ('+Math.round(dims.w)+'×'+Math.round(dims.h)+' мм)':k)+'</option>').join('')}</select></label>
+    <span class="bar-note">${/Chrome\/(\d+)/.test(navigator.userAgent) && +RegExp.$1>=131 && !/Firefox|FxiOS|CriOS/.test(navigator.userAgent) ? '' : 'Header, хуудасны дугаар зөвхөн Chrome, Edge 131+ дээр хэвлэгдэнэ. Энэ browser дээр гарахгүй байж болно.'}</span>
     <button type="button" id="printBtn" onclick="(document.fonts?document.fonts.ready:Promise.resolve()).then(function(){window.print()})">PDF болгон хадгалах</button></div>
     <div class="sheet">
     <div class="cover"><h1>${esc(title)}</h1><div class="author">${esc(author)}</div></div>
@@ -993,11 +1025,12 @@ function exportAsHTML(title, author){
 // users/{uid}/books/{bookId}/images/{id} — already covered by the owner-only users/** rule.
 // The chapter HTML keeps only data-img-id and a 1px placeholder, so autosave stays small.
 const IMG_PLACEHOLDER='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-const IMG_MAX_CHARS=900000;
+const IMG_MAX_CHARS=550000;   // Firestore rule caps an image doc at 600 000 chars
+const IMG_MAX_PER_BOOK=80;     // keeps one book well inside the free 1 GiB Firestore quota
 const imgDataCache=new Map();
 async function compressImageToDataUrl(file){
   const bmp=await createImageBitmap(file);
-  let scale=Math.min(1, 1600/Math.max(bmp.width,bmp.height)), q=0.82;
+  let scale=Math.min(1, 1400/Math.max(bmp.width,bmp.height)), q=0.8;
   const c=document.createElement('canvas');
   for(let i=0;i<7;i++){
     c.width=Math.max(1,Math.round(bmp.width*scale)); c.height=Math.max(1,Math.round(bmp.height*scale));
@@ -1015,6 +1048,7 @@ async function storeImageFile(file){
     try{ return await window.NBookStorage.uploadImage(uidv, bookId, file); }
     catch(err){ if(!storageMissing(err)) throw err; sessionStorage.setItem('nbook_img_backend','firestore'); }
   }
+  if(window.NBookStore.countImages && await window.NBookStore.countImages(uidv, bookId) >= IMG_MAX_PER_BOOK) throw new Error('nbook/image-limit');
   const dataUrl=await compressImageToDataUrl(file);
   const imgId='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
   await window.NBookStore.saveImage(uidv, bookId, imgId, dataUrl);
@@ -1305,6 +1339,168 @@ function toggleVoice(){
   toast('Ярина уу. Зогсоохдоо микрофоныг дахин дарна.');
 }
 initVoice();
+
+// ══ PUBLISHING ══
+let pubMeta=null;
+function imgIdsIn(text){ const out=new Set(); String(text||'').replace(/data-img-id=\\?["']([\w-]{1,64})/g,(m,id)=>{ out.add(id); return m; }); return out; }
+async function openPublish(){
+  if(window.NBOOK_DEMO){ toast('Туршилтын горимд нийтлэх боломжгүй. Бүртгүүлсний дараа ажиллана.'); return; }
+  if(!window.NBookPub || !window.NBookUser || !window.NBookCurrentBookId){ toast('Нийтлэхийн өмнө номоо нэг удаа хадгална уу'); return; }
+  saveCurrentChapter();
+  const sel=document.getElementById('pubSample');
+  const body=window.NBookIO.numberedChapters(chapters);
+  sel.innerHTML=body.map((c,i)=>'<option value="'+i+'">'+esc(c.heading||'Нэргүй')+'</option>').join('');
+  // Default sample: the first regular chapter with text, else any chapter with text.
+  let firstBody=body.findIndex(c=>c.kind==='body' && c.words>0); if(firstBody<0) firstBody=body.findIndex(c=>c.words>0);
+  sel.value=String(firstBody<0?0:firstBody);
+  document.getElementById('pubDesc').value=bookSettings.description||'';
+  document.getElementById('pubGenre').value=bookSettings.genre||'';
+  document.getElementById('pubRights').checked=false;
+  openM('m-publish');
+  document.getElementById('pubStatus').textContent='Төлөв шалгаж байна…';
+  try{
+    const meta=await window.NBookStore.getBook(window.NBookUser.uid, window.NBookCurrentBookId);
+    pubMeta = meta && meta.pubId ? await window.NBookPub.getPublic(meta.pubId) : null;
+    if(meta && meta.pubId && !pubMeta) pubMeta={id:meta.pubId, gone:true};
+  }catch(e){ pubMeta=null; }
+  renderPubStatus();
+}
+function renderPubStatus(){
+  const st=document.getElementById('pubStatus');
+  const live=pubMeta && !pubMeta.gone;
+  if(live){
+    const vs=document.querySelector('input[name=pubVis][value="'+pubMeta.visibility+'"]'); if(vs) vs.checked=true;
+    if(pubMeta.sampleChapter!=null) document.getElementById('pubSample').value=String(pubMeta.sampleChapter);
+  }
+  const labels={published:'Нийтлэгдсэн',pending:'Админ хянаж байна',withdrawn:'Буцаан татсан',removed:'Админ хассан'};
+  const url=live ? location.origin+'/book?id='+encodeURIComponent(pubMeta.id) : '';
+  st.innerHTML = !live ? 'Одоогийн төлөв: <strong>Хувийн</strong>. Зөвхөн та харна.'
+    : 'Одоогийн төлөв: <strong>'+esc(labels[pubMeta.status]||pubMeta.status)+'</strong>, '+(pubMeta.visibility==='public'?'бүх хүнд':'холбоостой хүнд')
+      +(pubMeta.moderationNote?'<br>Админы тэмдэглэл: '+esc(pubMeta.moderationNote):'')
+      +'<br><a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(url)+'</a>';
+  document.getElementById('pubWithdrawBtn').hidden=!(live && (pubMeta.status==='published'||pubMeta.status==='pending'));
+  document.getElementById('pubSubmitBtn').textContent= live ? 'Нийтлэлийг шинэчлэх' : 'Нийтлэх';
+  document.getElementById('pubSubmitBtn').disabled = !!(live && pubMeta.status==='removed');
+}
+async function buildPublishSource(){
+  saveCurrentChapter();
+  const list=[], images={};
+  for(const ch of chapters){
+    const html=safeHtml(ch.content)||'';
+    for(const id of imgIdsIn(html)){ const d=await imageDataFor(id); if(d && d.length<=600000) images[id]=d; }
+    list.push({ title:ch.title||'Бүлэг', content:html, kind:window.NBookIO.chapterKind(ch.title), words:ch.words||0 });
+  }
+  let cover={};
+  try{ cover={bg:coverState.bg,bg2:coverState.bg2,icon:coverState.icon}; }catch(e){}
+  return { bookId:window.NBookCurrentBookId, title:bookSettings.title, author:bookSettings.author,
+    description:document.getElementById('pubDesc').value.trim(), genre:document.getElementById('pubGenre').value.trim(),
+    visibility:(document.querySelector('input[name=pubVis]:checked')||{}).value||'unlisted',
+    sampleChapter:+document.getElementById('pubSample').value||0, rightsConfirmed:document.getElementById('pubRights').checked,
+    cover, chapters:list, images };
+}
+async function previewPublish(){
+  const w=window.open('', '_blank');
+  const src=await buildPublishSource();
+  const sample=src.chapters[src.sampleChapter]||{content:''};
+  const imgs={}; imgIdsIn(sample.content).forEach(id=>{ if(src.images[id]) imgs[id]=src.images[id]; });
+  const book={ id:'preview', title:src.title, author:src.author, description:src.description, genre:src.genre, ownerUid:window.NBookUser.uid,
+    toc:src.chapters.map(c=>({title:c.title,kind:c.kind,words:c.words})), sampleChapter:src.sampleChapter, chapterCount:src.chapters.length,
+    words:src.chapters.reduce((s,c)=>s+c.words,0), coverBg:src.cover.bg, coverBg2:src.cover.bg2, status:'preview' };
+  try{ localStorage.setItem('nbook_preview', JSON.stringify({book, sampleHtml:sample.content.slice(0,400000), images:imgs})); }
+  catch(e){ try{ localStorage.setItem('nbook_preview', JSON.stringify({book, sampleHtml:sample.content.slice(0,100000), images:{}})); }catch(e2){} }
+  if(w) w.location.href='book?preview=1'; else toast('Шинэ цонх нээгдсэнгүй. Popup хоригийг зөвшөөрнө үү.');
+}
+async function doPublish(){
+  if(!document.getElementById('pubRights').checked){ toast('Нийтлэх эрхтэй гэдгээ баталгаажуулна уу'); document.getElementById('pubRights').focus(); return; }
+  if(!navigator.onLine){ toast('Нийтлэхэд интернэт холболт хэрэгтэй'); return; }
+  const btn=document.getElementById('pubSubmitBtn'); btn.disabled=true;
+  try{
+    await saveToLibrary();
+    const src=await buildPublishSource();
+    src.pubId = pubMeta && pubMeta.id ? pubMeta.id : undefined;
+    let res;
+    try{ res=await window.NBookPub.publishBook(window.NBookUser.uid, src); }
+    catch(err){ if(err && err.code==='nbook/not-owner'){ src.pubId=undefined; res=await window.NBookPub.publishBook(window.NBookUser.uid, src); } else throw err; }
+    await window.NBookStore.saveBookMeta(window.NBookUser.uid, window.NBookCurrentBookId, { pubId:res.pubId });
+    bookSettings.description=src.description; bookSettings.genre=src.genre||bookSettings.genre;
+    pubMeta=await window.NBookPub.getPublic(res.pubId);
+    renderPubStatus();
+    toast(res.status==='pending' ? 'Илгээгдлээ. Админ шалгасны дараа номын санд гарна.' : 'Нийтлэгдлээ. Холбоостой хүн уншиж болно.');
+  }catch(err){
+    console.error('NBook publish failed', err);
+    toast(err && err.code==='nbook/removed' ? 'Энэ нийтлэлийг админ хассан тул шинэчлэх боломжгүй.' : err && err.code==='permission-denied' ? 'Нийтлэх систем одоогоор идэвхжээгүй байна (сервер талын тохиргоо хүлээгдэж байна).' : 'Нийтлэхэд алдаа гарлаа. Дахин оролдоно уу.');
+  }finally{ btn.disabled = !!(pubMeta && pubMeta.status==='removed'); }
+}
+async function withdrawPublish(){
+  if(!pubMeta || !confirm('Нийтлэлийг буцаан татах уу? Уншигчид дахин нээж чадахгүй. Таны ном хэвээр үлдэнэ.')) return;
+  try{ await window.NBookPub.withdraw(pubMeta.id); pubMeta=await window.NBookPub.getPublic(pubMeta.id); renderPubStatus(); toast('Буцаан татлаа'); }
+  catch(err){ toast('Буцаан татахад алдаа гарлаа'); }
+}
+
+// ══ STORY NOTES: cloud + offline sync ══
+// localStorage is the working copy (works offline); the cloud doc users/{uid}/private/notes is
+// synced 1.5 s after a change and when the connection returns. If both sides changed since the
+// last sync, items are merged (union) so nothing typed on either device is lost.
+function notesMetaKey(){ return 'nbook_notes_meta_'+window.NBookUser.uid; }
+function readNotesMeta(){ try{ return JSON.parse(localStorage.getItem(notesMetaKey())||'{}'); }catch(e){ return {}; } }
+function parseNotesJson(s){ try{ const o=JSON.parse(s); return o && typeof o==='object' ? o : null; }catch(e){ return null; } }
+function mergeNotes(a, b){
+  const out={};
+  new Set([...Object.keys(a||{}), ...Object.keys(b||{})]).forEach(k=>{
+    const seen=new Set(); out[k]=[];
+    [...((a&&a[k])||[]), ...((b&&b[k])||[])].forEach(it=>{ const key=JSON.stringify(it); if(!seen.has(key)){ seen.add(key); out[k].push(it); } });
+  });
+  return out;
+}
+let notesSyncT=null;
+function scheduleNotesSync(){ clearTimeout(notesSyncT); notesSyncT=setTimeout(syncNotes, 1500); }
+async function syncNotes(){
+  if(window.NBOOK_DEMO || !window.NBookUser || !window.NBookStore || !window.NBookStore.getNotesDoc || !navigator.onLine) return;
+  const uidv=window.NBookUser.uid, meta=readNotesMeta();
+  try{
+    const cloud=await window.NBookStore.getNotesDoc(uidv);
+    const cloudChanged = cloud && cloud.updatedAt !== meta.syncedAt;
+    if(cloudChanged){
+      const remote=parseNotesJson(cloud.json)||{};
+      notes = meta.dirty ? mergeNotes(remote, notes) : Object.assign({characters:[],places:[],notes:[]}, remote);
+      localStorage.setItem('nbook_notes_'+uidv, JSON.stringify(notes));
+      renderNotes();
+      if(!meta.dirty){ localStorage.setItem(notesMetaKey(), JSON.stringify({syncedAt:cloud.updatedAt, dirty:false})); return; }
+    }
+    if(meta.dirty || !cloud){
+      const ts=Date.now();
+      await window.NBookStore.saveNotesDoc(uidv, JSON.stringify(notes), ts);
+      localStorage.setItem(notesMetaKey(), JSON.stringify({syncedAt:ts, dirty:false}));
+    }
+  }catch(e){ /* stays dirty; retried on the next change or when back online */ }
+}
+window.addEventListener('online', ()=>syncNotes());
+
+// ══ IMAGES: unused-image cleanup ══
+// An image is kept if any chapter, cloud version, local snapshot or unsynced draft refers to it,
+// or if it is younger than 7 days (undo history / other open tabs). Manual action only.
+async function cleanupImages(){
+  if(window.NBOOK_DEMO || !window.NBookUser || !window.NBookCurrentBookId){ toast('Энэ үйлдэл нэвтэрсэн үед ажиллана'); return; }
+  if(!navigator.onLine){ toast('Интернэт холболт хэрэгтэй'); return; }
+  saveCurrentChapter();
+  const uidv=window.NBookUser.uid, bookId=window.NBookCurrentBookId;
+  toast('Ашиглагдаж буй зургуудыг шалгаж байна…');
+  try{
+    const used=new Set();
+    chapters.forEach(c=>imgIdsIn(c.content).forEach(id=>used.add(id)));
+    for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(/^nbook_(snapshots|draft)/.test(k)) imgIdsIn(localStorage.getItem(k)).forEach(id=>used.add(id)); }
+    const versions=await window.NBookStore.listVersions(uidv, bookId, 200);
+    for(const v of versions){ try{ const full=await window.NBookStore.getVersion(uidv, bookId, v.id); imgIdsIn(JSON.stringify(full.chapters||[])).forEach(id=>used.add(id)); }catch(e){ toast('Хувилбар уншиж чадсангүй. Цэвэрлэгээг зогсоолоо.'); return; } }
+    const all=await window.NBookStore.listImages(uidv, bookId);
+    const weekAgo=Date.now()-7*864e5;
+    const orphans=all.filter(im=>!used.has(im.id) && im.createdAt && im.createdAt<weekAgo);
+    if(!orphans.length){ toast('Ашиглагдаагүй зураг олдсонгүй ('+all.length+' зураг ашиглагдаж байна)'); return; }
+    const kb=Math.round(orphans.reduce((s,im)=>s+(im.data||'').length,0)/1024);
+    if(!confirm(orphans.length+' зураг ('+kb+' KB) аль ч бүлэг, хувилбарт ашиглагдаагүй байна. Устгах уу?')) return;
+    for(const im of orphans){ await window.NBookStore.deleteImageDoc(uidv, bookId, im.id); imgDataCache.delete(im.id); }
+    toast(orphans.length+' ашиглагдаагүй зураг устгагдлаа');
+  }catch(err){ console.error('NBook image cleanup failed', err); toast('Цэвэрлэхэд алдаа гарлаа'); }
+}
 
 function downloadBlob(blob, filename){
   const url = URL.createObjectURL(blob);
@@ -1997,7 +2193,7 @@ async function insertImageFile(file){
     console.error('NBook: image upload failed —', err);
     const ph=document.getElementById(placeholderId);
     if(ph) ph.remove();
-    toast(err && err.message==='nbook/image-too-big' ? 'Зураг хэт том байна. Жижиг зураг сонгоно уу.' : '⚠ Зураг байршуулахад алдаа гарлаа. Дахин оролдоно уу.');
+    toast(err && err.message==='nbook/image-too-big' ? 'Зураг хэт том байна. Жижиг зураг сонгоно уу.' : err && err.message==='nbook/image-limit' ? 'Нэг номд '+IMG_MAX_PER_BOOK+' хүртэл зураг хадгална. "Ашиглагдаагүй зураг цэвэрлэх"-ээр зай гаргана уу.' : '⚠ Зураг байршуулахад алдаа гарлаа. Дахин оролдоно уу.');
   }
 }
 async function replaceImageInFigure(fig, file){
@@ -3103,6 +3299,8 @@ let notes = {characters:[],places:[],notes:[]};
 function saveNotes(){
   if(!window.NBookUser) return;
   localStorage.setItem('nbook_notes_'+window.NBookUser.uid, JSON.stringify(notes));
+  const m=readNotesMeta(); m.dirty=true; localStorage.setItem(notesMetaKey(), JSON.stringify(m));
+  scheduleNotesSync();
 }
 
 function openNotesPanel(){
@@ -3474,9 +3672,13 @@ function deleteSnapshot(i, kind){
 }
 
 // ── 5. BACKUP / EXPORT JSON ──
-function backupBook(){
+async function backupBook(){
   if(typeof saveCurrentChapter==='function') saveCurrentChapter();
+  // Pictures stored in Firestore are referenced by id only; copy their data into the backup.
+  const images = {};
+  for(const c of chapters) for(const id of imgIdsIn(c.content)){ const d=await imageDataFor(id); if(d) images[id]=d; }
   const data = {
+    images: images,
     version: '1.0',
     exportedAt: new Date().toISOString(),
     bookSettings: bookSettings,
@@ -3515,6 +3717,13 @@ function restoreBackup(){
         bookSettings = { title:String(bs.title||bookSettings.title||'Миний ном').slice(0,300), author:String(bs.author||bookSettings.author||''),
           genre:String(bs.genre||bookSettings.genre||''), goal:Number(bs.goal)||bookSettings.goal||500, description:String(bs.description||'') };
         if(data.notes && typeof data.notes==='object') { notes = data.notes; saveNotes(); }
+        if(data.images && typeof data.images==='object' && window.NBookStore.saveImage){
+          for(const [id,d] of Object.entries(data.images)){
+            if(!/^[\w-]{1,64}$/.test(id) || typeof d!=='string' || !/^data:image\/(webp|jpeg|png);base64,/.test(d) || d.length>600000) continue;
+            imgDataCache.set(id, d);
+            window.NBookStore.saveImage(window.NBookUser.uid, window.NBookCurrentBookId, id, d).catch(()=>{});
+          }
+        }
         currentChapter = 0;
         renderChapters();
         loadChapter(0, true);
@@ -4081,6 +4290,7 @@ async function bootWithUser(user){
   // Per-user local-only features (notes, snapshots) load now that we know who's signed in.
   notes = JSON.parse(localStorage.getItem('nbook_notes_'+user.uid) || '{"characters":[],"places":[],"notes":[]}');
   renderNotes();
+  syncNotes();
 
   try{
     // Came here from "Энэ template-аар эхлэх" on the landing page — create that book now.

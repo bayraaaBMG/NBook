@@ -513,7 +513,7 @@ function toggleMobileNav(){
 // required login), otherwise the editor. Anything else is ignored (no open redirects).
 function nextAfterAuth(){
   const n = new URLSearchParams(location.search).get('next') || '';
-  return /^(editor|books|library|visual-studio)(\?[\w=&%.-]*)?$/.test(n) ? n : 'editor';
+  return /^(editor|books|library|visual-studio|book|read|author|admin|print)(\?[\w=&%.-]*)?$/.test(n) ? n : 'editor';
 }
 
 async function doResetPassword(){

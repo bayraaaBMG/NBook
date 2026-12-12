@@ -2,19 +2,123 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Every piece of NBook user data — the book itself, its chapters, anything added
-    // later — lives under users/{uid}/... . One recursive rule is enough: a request can
-    // only read/create/update/delete documents whose uid segment matches their own auth
-    // uid, so there is no path that reaches another user's data.
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function str(v, max) { return v is string && v.size() <= max; }
+
+    // Every piece of private NBook user data lives under users/{uid}/... and only its owner can
+    // touch it. Images saved without Firebase Storage (users/{uid}/books/{bookId}/images/{id})
+    // get an extra shape/size check so the free Firestore quota can't be filled with junk.
     match /users/{userId}/{document=**} {
-      allow read, create, update, delete: if request.auth != null && request.auth.uid == userId;
+      allow read, delete: if signedIn() && request.auth.uid == userId;
+      allow create, update: if signedIn() && request.auth.uid == userId
+        && !string(document).matches('(.*/)?books/[^/]+/images/[^/]+');
+    }
+    match /users/{userId}/books/{bookId}/images/{imgId} {
+      allow create, update: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['data', 'createdAt'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() <= 600000
+        && request.resource.data.data.matches('^data:image/(webp|jpeg|png);base64,.*');
+    }
+
+    // ── Publishing ──
+    // A published book is a copy: publicBooks/{pubId} (+ chapters, images). "unlisted" books
+    // are readable by anyone with the link; "public" ones are listed only after an admin
+    // approves them (status pending → published). An admin takedown ("removed") can't be
+    // undone by the author; the author can withdraw or delete at any time.
+    function pubReadable(d) {
+      return (d.status == 'published' && d.visibility in ['public', 'unlisted'])
+        || (signedIn() && d.ownerUid == request.auth.uid) || isAdmin();
+    }
+    function validPub(d) {
+      return d.keys().hasOnly(['ownerUid', 'sourceBookId', 'title', 'author', 'description', 'genre', 'visibility', 'status',
+          'rightsConfirmed', 'toc', 'sampleChapter', 'chapterCount', 'words', 'coverBg', 'coverBg2', 'coverIcon',
+          'publishedAt', 'updatedAt', 'moderationNote'])
+        && d.ownerUid == request.auth.uid && d.rightsConfirmed == true
+        && str(d.title, 300) && str(d.author, 200) && str(d.description, 3000) && str(d.genre, 100)
+        && d.visibility in ['public', 'unlisted'] && d.toc is list && d.toc.size() <= 500;
+    }
+    function ownerStatusOk(d) {
+      return (d.visibility == 'unlisted' && d.status in ['published', 'withdrawn'])
+        || (d.visibility == 'public' && d.status in ['pending', 'withdrawn']);
+    }
+    match /publicBooks/{pubId} {
+      allow get, list: if pubReadable(resource.data);
+      allow create: if signedIn() && validPub(request.resource.data) && ownerStatusOk(request.resource.data)
+        && !('moderationNote' in request.resource.data);
+      allow update: if (signedIn() && resource.data.ownerUid == request.auth.uid && resource.data.status != 'removed'
+          && validPub(request.resource.data) && ownerStatusOk(request.resource.data)
+          && request.resource.data.get('moderationNote', '') == resource.data.get('moderationNote', ''))
+        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'moderationNote', 'updatedAt'])
+          && request.resource.data.status in ['published', 'pending', 'removed']);
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+
+      function parentAfter() { return getAfter(/databases/$(database)/documents/publicBooks/$(pubId)).data; }
+      function parentNow() { return get(/databases/$(database)/documents/publicBooks/$(pubId)).data; }
+      match /chapters/{chId} {
+        allow read: if pubReadable(parentNow());
+        allow create, update: if signedIn() && parentAfter().ownerUid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['title', 'content', 'order', 'kind'])
+          && str(request.resource.data.title, 300) && str(request.resource.data.content, 1000000);
+        allow delete: if signedIn() && parentNow().ownerUid == request.auth.uid;
+      }
+      match /images/{imgId} {
+        allow read: if pubReadable(parentNow());
+        allow create, update: if signedIn() && parentAfter().ownerUid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['data']) && request.resource.data.data is string
+          && request.resource.data.data.size() <= 600000
+          && request.resource.data.data.matches('^data:image/(webp|jpeg|png);base64,.*');
+        allow delete: if signedIn() && parentNow().ownerUid == request.auth.uid;
+      }
+    }
+
+    // Public author profile.
+    match /authors/{uid} {
+      allow read: if true;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['displayName', 'bio', 'website', 'updatedAt'])
+        && str(request.resource.data.displayName, 80) && str(request.resource.data.get('bio', ''), 2000)
+        && str(request.resource.data.get('website', ''), 200)
+        && (request.resource.data.get('website', '') == '' || request.resource.data.website.matches('^https://.*'));
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Reader reports about a published book; only admins can read them.
+    match /reports/{id} {
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['pubId', 'reason', 'by', 'createdAt'])
+        && request.resource.data.by == request.auth.uid && str(request.resource.data.reason, 1000) && str(request.resource.data.pubId, 64);
+      allow read, delete: if isAdmin();
+    }
+
+    // Print order requests. No payment: the admin answers with a quote, the author confirms.
+    match /printOrders/{id} {
+      allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == 'requested'
+        && request.resource.data.keys().hasOnly(['ownerUid', 'bookId', 'bookTitle', 'spec', 'contact', 'status', 'createdAt', 'updatedAt'])
+        && request.resource.data.spec is map && request.resource.data.contact is map
+        && str(request.resource.data.bookTitle, 300);
+      allow update: if signedIn() && (
+          (resource.data.ownerUid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && ((resource.data.status in ['requested', 'quoted'] && request.resource.data.status == 'cancelled')
+              || (resource.data.status == 'quoted' && request.resource.data.status == 'confirmed')))
+          || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'quote', 'adminNote', 'updatedAt'])
+            && request.resource.data.status in ['requested', 'quoted', 'confirmed', 'printing', 'shipped', 'done', 'cancelled']));
+    }
+
+    // Admin list: created by the project owner in the Firebase console, never by clients.
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
     }
 
     // Server-only bookkeeping for the paid /api endpoints (written by the Admin SDK, which
     // bypasses these rules). Deliberately NOT under users/{uid}, where the owner could write
     // and reset their own counters. Clients may read their own usage; nobody may write.
     match /apiUsage/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
+      allow read: if signedIn() && request.auth.uid == userId;
       allow write: if false;
     }
     match /apiBudget/{doc} {
