@@ -7,6 +7,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://openlibrary.org" crossorigin>
+<link rel="preconnect" href="https://covers.openlibrary.org">
+<script>/* start the trending request while the page parses; loadTrendingBooks() picks it up */
+window.__olTrending = (location.hash==='#authors') ? null : fetch('https://openlibrary.org/trending/daily.json?limit=18&fields=key%2Ctitle%2Cauthor_name%2Cfirst_publish_year%2Ccover_i%2Csubject%2Cia%2Cebook_access%2Cedition_key%2Cavailability').then(r=>r.ok?r.json():Promise.reject(new Error('HTTP '+r.status)));
+window.__olTrending && window.__olTrending.catch(()=>{});</script>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap"></noscript>
 <link rel="stylesheet" href="css/styles.css">
@@ -43,7 +48,7 @@
         <button type="button" class="tools-menu-item" onclick="doLogout()">Гарах</button>
       </div>
     </div>
-    <button class="nav-hamburger" id="navHamburger" onclick="toggleMobileNav()" aria-expanded="false" aria-controls="navMobilePanel" aria-label="Цэс">☰</button>
+    <button class="nav-hamburger" id="navHamburger" onclick="toggleMobileNav()" aria-expanded="false" aria-controls="navMobilePanel" aria-label="Цэс"><svg class="hb-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path class="hb-open" d="M4 7h16M4 12h16M4 17h16"/><path class="hb-close" d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
   <div class="nav-mobile-panel" id="navMobilePanel">
     <a href="index.html">Нүүр</a>
@@ -73,8 +78,8 @@
   </div>
 
   <div class="lib-tabs">
-    <button class="lib-tab active" id="tabBtnBooks" onclick="switchTab('books')">📚 Номууд</button>
-    <button class="lib-tab" id="tabBtnAuthors" onclick="switchTab('authors')">✎ Зохиолчид</button>
+    <button class="lib-tab active" id="tabBtnBooks" onclick="switchTab('books')">Номууд</button>
+    <button class="lib-tab" id="tabBtnAuthors" onclick="switchTab('authors')">Зохиолчид</button>
   </div>
 
   <div class="lib-search-row">
@@ -249,7 +254,7 @@ function toggleMobileNav(){
   if(!panel||!btn) return;
   const open=panel.classList.toggle('open');
   btn.setAttribute('aria-expanded', open?'true':'false');
-  btn.textContent = open ? '✕' : '☰';
+  btn.classList.toggle('is-open', open);
 }
 function goWrite(){
   const user = window.NBookAuth && window.NBookAuth.getCurrentUser();
@@ -520,10 +525,10 @@ function showBooksLoading(){
   document.getElementById('booksGrid').innerHTML = '<div class="lib-skel"></div>'.repeat(6);
 }
 function showBooksError(){
-  document.getElementById('booksGrid').innerHTML = '<div class="lib-state"><div class="icon">⚠</div><h3>Татахад алдаа гарлаа</h3><p>Open Library-тэй холбогдож чадсангүй. Дахин оролдоно уу.</p></div>';
+  document.getElementById('booksGrid').innerHTML = '<div class="lib-state"><h3>Татахад алдаа гарлаа</h3><p>Open Library-тэй холбогдож чадсангүй. Дахин оролдоно уу.</p></div>';
 }
 function showBooksEmpty(){
-  document.getElementById('booksGrid').innerHTML = '<div class="lib-state"><div class="icon">📭</div><h3>Илэрц олдсонгүй</h3><p>Өөр үг хайж үзнэ үү.</p></div>';
+  document.getElementById('booksGrid').innerHTML = '<div class="lib-state"><h3>Илэрц олдсонгүй</h3><p>Өөр үг хайж үзнэ үү.</p></div>';
 }
 
 // Guards against out-of-order responses: trending loads on page load and a
@@ -536,7 +541,9 @@ async function loadTrendingBooks(){
   document.getElementById('booksResultLabel').textContent = 'Өнөөдрийн алдартай номууд';
   showBooksLoading();
   try{
-    const data = await cachedFetchJson(OL_TRENDING+'?limit=18&fields='+encodeURIComponent(SEARCH_FIELDS));
+    const url = OL_TRENDING+'?limit=18&fields='+encodeURIComponent(SEARCH_FIELDS);
+    const early = window.__olTrending; window.__olTrending = null;
+    const data = early ? await early.catch(()=>cachedFetchJson(url)) : await cachedFetchJson(url);
     if(reqId!==booksRequestId) return;
     const works = (data.works||[]).filter(w=>w.title);
     if(!works.length){ showBooksEmpty(); return; }
@@ -573,7 +580,7 @@ function renderBooksGrid(docs){
     const authors = (d.author_name||[]).slice(0,2).join(', ') || 'Тодорхойгүй зохиогч';
     const year = d.first_publish_year || '—';
     return `<div class="ol-book-card" onclick="openBookDetail(${i})">
-      <div class="ol-book-cover">${cover?`<img src="${cover}" alt="" loading="lazy" onerror="this.classList.add('img-broken')">`:'<div class="ol-book-cover-ph">📖</div>'}</div>
+      <div class="ol-book-cover">${cover?`<img src="${cover}" alt="" width="180" height="270" ${i<4?'fetchpriority="high"':'loading="lazy"'} decoding="async" onerror="this.classList.add('img-broken')">`:'<div class="ol-book-cover-ph">📖</div>'}</div>
       <div class="ol-book-body">
         ${renderAccessBadge(d)}
         <button type="button" class="ol-book-title ol-title-btn" onclick="event.stopPropagation();this.closest('.ol-book-card').click()">${escapeHtml(d.title)}</button>
@@ -686,10 +693,10 @@ function showAuthorsLoading(){
   document.getElementById('authorsGrid').innerHTML = '<div class="lib-skel"></div>'.repeat(4);
 }
 function showAuthorsError(){
-  document.getElementById('authorsGrid').innerHTML = '<div class="lib-state"><div class="icon">⚠</div><h3>Татахад алдаа гарлаа</h3><p>Дахин оролдоно уу.</p></div>';
+  document.getElementById('authorsGrid').innerHTML = '<div class="lib-state"><h3>Татахад алдаа гарлаа</h3><p>Дахин оролдоно уу.</p></div>';
 }
 function showAuthorsEmpty(){
-  document.getElementById('authorsGrid').innerHTML = '<div class="lib-state"><div class="icon">📭</div><h3>Илэрц олдсонгүй</h3></div>';
+  document.getElementById('authorsGrid').innerHTML = '<div class="lib-state"><h3>Илэрц олдсонгүй</h3></div>';
 }
 function quickAuthorSearch(name){
   document.getElementById('libSearchInput').value = name;

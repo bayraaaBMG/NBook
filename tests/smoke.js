@@ -39,6 +39,12 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
   const opt = await fetch(BASE + '/api/ai/complete', { method: 'OPTIONS', headers: { Origin: 'https://evil.example', 'Access-Control-Request-Method': 'POST' } });
   ok(!opt.headers.get('access-control-allow-origin'), 'no CORS allow-origin for foreign origins');
 
+  // Storage: anonymous listing must never succeed. 404 = the bucket does not exist (Firebase
+  // Storage not enabled — image uploads cannot work); 403 = rules deny as intended.
+  const st = await fetch('https://firebasestorage.googleapis.com/v0/b/nbook-topaz.firebasestorage.app/o?prefix=users/smoke-probe/');
+  ok(st.status !== 200, `anonymous Storage listing denied (${st.status})`);
+  if (st.status === 404) console.log('INFO Storage bucket not found — image uploads are unavailable until Storage is enabled');
+
   console.log(failed ? `\n${failed} check(s) FAILED` : '\nall checks passed');
   process.exit(failed ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -10,6 +10,8 @@ import {
   updateProfile,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   sendPasswordResetEmail,
   sendEmailVerification
 } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js';
@@ -103,11 +105,28 @@ function isInAppBrowser(ua) {
   return /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|KAKAOTALK|TikTok|musical_ly|Snapchat|Twitter|; wv\)/i.test(ua);
 }
 
+// Popup first. Where popups cannot work (blocked, or the browser does not support them) fall
+// back to a full-page redirect — but only when the auth domain is this site's own origin
+// (Firebase's /__/auth proxy, see firebase.js AUTH_PROXY_READY). With a cross-site auth domain,
+// browsers that partition third-party storage lose the redirect result silently, so there the
+// popup error is shown instead of sending the user on a redirect that cannot finish.
+const REDIRECT_FALLBACK = ['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'];
+const sameOriginAuth = () => auth.config && auth.config.authDomain === location.host;
 async function signInWithGoogle() {
   const provider = new GoogleAuthProvider();
-  const cred = await signInWithPopup(auth, provider);
-  return cred.user;
+  try {
+    const cred = await signInWithPopup(auth, provider);
+    return cred.user;
+  } catch (err) {
+    if (REDIRECT_FALLBACK.includes(err && err.code) && sameOriginAuth()) {
+      await signInWithRedirect(auth, provider);
+      return null; // the page navigates to Google and back
+    }
+    throw err;
+  }
 }
+// Finish a redirect sign-in on return; onAuthChange then fires as for any sign-in.
+if (sameOriginAuth()) getRedirectResult(auth).catch((err) => console.warn('NBook: Google redirect sign-in failed —', err && err.code));
 
 // Returns the unsubscribe function, matching Firebase's own onAuthStateChanged contract.
 function onAuthChange(cb) {

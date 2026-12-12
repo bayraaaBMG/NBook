@@ -22,6 +22,12 @@ async function openDemo(page, { theme } = {}) {
   await page.goto('/editor?demo=1');
   await H.waitForEditor(page);
 }
+// Secondary tools live in the grouped sheet when the toolbar is folded; open it if needed.
+async function tool(page, title) {
+  const b = page.locator(`#edToolbar button[title^="${title}"]`);
+  if (!(await b.isVisible())) await page.click('#tbMoreBtn');
+  await b.click();
+}
 async function selectFirstParagraph(page) {
   await page.evaluate(() => {
     const p = document.querySelector('#editor .ed-content p');
@@ -30,6 +36,17 @@ async function selectFirstParagraph(page) {
     document.getElementById('editor').focus();
     s.removeAllRanges(); s.addRange(r);
   });
+}
+
+// Desktop: the "Гаргах" button in the top bar. Mobile: the same dialog from the tools menu.
+async function openExport(page) {
+  if (await narrow(page)) {
+    await page.getByRole('button', { name: 'Хэрэгсэл' }).click();
+    await page.locator('#toolsMenu button', { hasText: 'Гаргах: PDF' }).click();
+  } else {
+    await page.getByRole('button', { name: 'Гаргах', exact: true }).click();
+  }
+  await expect(page.locator('#m-export')).toBeVisible();
 }
 
 test.beforeEach(async ({ context }) => { await H.useEmulator(context); });
@@ -116,25 +133,25 @@ test('toolbar formatting, undo/redo, chapters, notes and autosave all work', asy
   await openDemo(page);
   const html = () => page.locator('#editor').evaluate((el) => el.innerHTML);
   await selectFirstParagraph(page);
-  await page.locator('button[title="Тод (Ctrl+B)"]').click();
+  await tool(page, 'Тод (Ctrl+B)');
   expect(await html()).toMatch(/<(b|strong)>/);
   await selectFirstParagraph(page);
-  await page.locator('button[title="Налуу (Ctrl+I)"]').click();
+  await tool(page, 'Налуу (Ctrl+I)');
   expect(await html()).toMatch(/<(i|em)>/);
   await selectFirstParagraph(page);
-  await page.locator('button[title="Доогуур зур (Ctrl+U)"]').click();
+  await tool(page, 'Доогуур зур (Ctrl+U)');
   expect(await html()).toMatch(/<u>/);
   await selectFirstParagraph(page);
-  await page.locator('button[title="Төв"]').click();
+  await tool(page, 'Төв');
   expect(await html()).toMatch(/text-align:\s*center/);
   await selectFirstParagraph(page);
-  await page.locator('button[title="Жагсаалт"]').click();
+  await tool(page, 'Жагсаалт');
   expect(await html()).toMatch(/<ul>/);
-  await page.locator('button[title^="Буцаах"]').click();
+  await tool(page, 'Буцаах');
   expect(await html()).not.toMatch(/<ul>/);
-  await page.locator('button[title^="Давтах"]').click();
+  await tool(page, 'Давтах');
   expect(await html()).toMatch(/<ul>/);
-  await page.locator('button[title^="Буцаах"]').click();
+  await tool(page, 'Буцаах');
 
   await withChapterList(page, () => page.locator('button.ed-add-chapter').click());
   await expect(page.locator('#sb-chapters')).toHaveText('3');
@@ -162,23 +179,21 @@ test('toolbar formatting, undo/redo, chapters, notes and autosave all work', asy
 });
 
 test('export: PDF print view, TXT and backup files from the export dialog', async ({ page }, ti) => {
-  test.skip(!isDesktop(ti), 'file downloads are checked once on desktop');
   await openDemo(page);
-  await page.getByRole('button', { name: '↑ Гаргах' }).click();
+  await openExport(page);
   const [popup] = await Promise.all([page.waitForEvent('popup'), page.locator('#m-export button.export-opt').nth(0).click()]);
   await popup.waitForLoadState();
   await expect(popup.locator('body')).toContainText('Энэ бол туршилтын хуудас');
   await popup.close();
-  await page.getByRole('button', { name: '↑ Гаргах' }).click();
+  await openExport(page);
   const [txt] = await Promise.all([page.waitForEvent('download'), page.locator('#m-export button.export-opt').nth(1).click()]);
   expect(txt.suggestedFilename()).toMatch(/\.txt$/);
-  await page.getByRole('button', { name: '↑ Гаргах' }).click();
+  await openExport(page);
   const [bak] = await Promise.all([page.waitForEvent('download'), page.locator('#m-export button.export-opt').nth(2).click()]);
   expect(bak.suggestedFilename()).toMatch(/\.json$/);
 });
 
 test('image: demo explains it needs an account; signed-in insert uploads and saves', async ({ page }, ti) => {
-  test.skip(!isDesktop(ti), 'upload path is the same on every device');
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
   await openDemo(page);
   await page.locator('#editor .ed-content').first().click();
@@ -192,6 +207,21 @@ test('image: demo explains it needs an account; signed-in insert uploads and sav
   await page.setInputFiles('#imgFileInput', { name: 'a.png', mimeType: 'image/png', buffer: png });
   await expect(page.locator('#editor figure img')).toHaveCount(1, { timeout: 20_000 });
   await H.waitSaved(page);
+
+  // Storage rules (storage.rules, enforced by the emulator): the owner can list their book's
+  // images, another signed-in user and anonymous requests cannot; deleting the book's images works.
+  const bookId = await page.evaluate(() => window.NBookCurrentBookId);
+  const bucket = 'http://127.0.0.1:9199/v0/b/demo-nbook.appspot.com/o';
+  const prefix = encodeURIComponent(`users/${user.uid}/books/${bookId}/images/`);
+  const list = (token) => fetch(`${bucket}?prefix=${prefix}`, { headers: token ? { Authorization: 'Firebase ' + token } : {} });
+  const mine = await list(user.token);
+  expect(mine.status).toBe(200);
+  expect(((await mine.json()).items || []).length).toBe(1);
+  const other = await H.createUser();
+  expect((await list(other.token)).status).toBe(403);
+  expect((await list(null)).status).toBe(403);
+  expect(await page.evaluate(([u, b]) => window.NBookStorage.deleteBookImages(u, b), [user.uid, bookId])).toBe(1);
+  expect(((await (await list(user.token)).json()).items || []).length).toBe(0);
 });
 
 for (const theme of ['light', 'dark']) {
@@ -265,3 +295,50 @@ test('300-page chapter paginates completely, stays editable, and 1-page books st
   await expect(page.locator('#pageCountLbl')).toHaveText('1 хуудас');
   expect(errors).toEqual([]);
 });
+
+test('toolbar never scrolls sideways; narrow screens get a grouped format sheet', async ({ page }) => {
+  await openDemo(page);
+  const tb = page.locator('#edToolbar');
+  const sideways = () => tb.evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(await sideways()).toBe(0);
+  if (!(await narrow(page))) {
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await expect.poll(sideways).toBe(0);
+    await expect(page.locator('#tbMoreBtn')).toBeVisible();
+    return;
+  }
+  await page.click('#tbMoreBtn');
+  await expect(page.locator('#tbMoreBtn')).toHaveAttribute('aria-expanded', 'true');
+  for (const label of ['Хэв маяг', 'Үсэг', 'Догол мөр', 'Жагсаалт, оруулах']) {
+    await expect(page.locator(`.tb-group[data-label="${label}"]`)).toBeVisible();
+  }
+  await expect(page.locator('button[title="Төв"]')).toBeVisible();
+  await page.evaluate(() => {
+    const p = document.querySelector('#editor .ed-content p');
+    const r = document.createRange(); r.setStart(p.firstChild, 0); r.collapse(true);
+    getSelection().removeAllRanges(); getSelection().addRange(r);
+  });
+  await page.locator('.tb-group[data-label="Хэв маяг"] select').first().selectOption('h2');
+  await expect(page.locator('#editor .ed-content h2')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#tbMoreBtn')).toHaveAttribute('aria-expanded', 'false');
+  expect(await sideways()).toBe(0);
+});
+
+for (const theme of ['light', 'dark']) {
+  test(`Visual Studio (${theme}): themed, no serious accessibility issues, fits the screen`, async ({ page }) => {
+    const user = await H.createUser();
+    await H.signInViaUI(page, user);
+    await H.waitForEditor(page);
+    await page.evaluate((t) => localStorage.setItem('nbook_theme', t), theme);
+    await page.goto('/visual-studio');
+    await expect(page.locator('#authGate')).toHaveCount(0, { timeout: 20_000 });
+    await expect(page.locator('#vsBody')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme') || 'light')).toBe(theme);
+    const r = await new AxeBuilder({ page }).analyze();
+    const bad = r.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')
+      .map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+    expect(bad).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  });
+}

@@ -5,9 +5,14 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.13.2/fireba
 import { getAuth, connectAuthEmulator } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js';
 import { getFirestore, connectFirestoreEmulator } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js';
 
+// Google sign-in redirect fallback needs the auth domain to be this site (vercel.json proxies
+// /__/auth/* to Firebase). Owner switch, after adding
+// https://nbook-topaz.vercel.app/__/auth/handler to the OAuth client's redirect URIs and
+// allowing /__/auth/* to be framed by this origin: set AUTH_PROXY_READY = true.
+const AUTH_PROXY_READY = false;
 const firebaseConfig = {
   apiKey: "AIzaSyDEobDr6-4wtH8l3a1NY8JWSxo25st20lk",
-  authDomain: "nbook-topaz.firebaseapp.com",
+  authDomain: (AUTH_PROXY_READY && location.hostname === 'nbook-topaz.vercel.app') ? location.host : "nbook-topaz.firebaseapp.com",
   projectId: "nbook-topaz",
   storageBucket: "nbook-topaz.firebasestorage.app",
   messagingSenderId: "510313224782",
