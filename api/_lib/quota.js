@@ -69,7 +69,25 @@ async function consume(db, uid, bucket, units = 1, now = Date.now()) {
   const ref = db.collection('apiUsage').doc(uid);
   const gref = db.collection('apiBudget').doc(GLOBAL_DOC);
   const w = windowKeys(now);
-  await db.runTransaction(async (tx) => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await runConsume(db, ref, gref, w, lim, bucket, units);
+      return;
+    } catch (err) {
+      if (err instanceof HttpError) throw err;
+      if (!isContention(err)) throw err;
+      // Contended counters: the transaction never committed, so nothing was consumed.
+      // Retry with jitter; after that, tell the client to retry instead of a fake 5xx.
+      if (attempt >= OUTER_ATTEMPTS) {
+        throw new HttpError(503, 'busy', 'Хүсэлт олон байна. Хэдэн секундийн дараа дахин оролдоно уу.', { 'Retry-After': '2' });
+      }
+      await new Promise((r) => setTimeout(r, 25 * attempt + Math.floor(Math.random() * 60)));
+    }
+  }
+}
+
+function runConsume(db, ref, gref, w, lim, bucket, units) {
+  return db.runTransaction(async (tx) => {
     const [snap, gsnap] = await Promise.all([tx.get(ref), tx.get(gref)]);
     const d = snap.exists ? snap.data() : {};
     const g = gsnap.exists && gsnap.get('day') === w.day ? { ...(gsnap.get('daily') || {}) } : {};
@@ -94,7 +112,19 @@ async function consume(db, uid, bucket, units = 1, now = Date.now()) {
     tx.set(ref, { day: w.day, daily, minute: w.minute, perMinute, updatedAt: FieldValue.serverTimestamp() });
     g[bucket] = (g[bucket] || 0) + units;
     tx.set(gref, { day: w.day, daily: g, updatedAt: FieldValue.serverTimestamp() });
-  });
+  }, { maxAttempts: TX_ATTEMPTS });
+}
+
+// Many parallel requests from one user contend on the same counter documents. Firestore retries
+// ABORTED itself (TX_ATTEMPTS), but a transaction whose locks were taken over fails with
+// INVALID_ARGUMENT "Transaction is invalid or closed", which the SDK does not retry — so retry
+// the whole transaction here (OUTER_ATTEMPTS) before answering 503 busy.
+const TX_ATTEMPTS = 10;
+const OUTER_ATTEMPTS = 8;
+function isContention(err) {
+  const code = err && err.code;
+  const msg = String(err && err.message);
+  return code === 10 || code === 'aborted' || code === 'ABORTED' || /contention|aborted|transaction is invalid or closed/i.test(msg);
 }
 
 // Best-effort give-back when the upstream call failed for reasons that are not the user's fault
@@ -124,4 +154,4 @@ async function refund(db, uid, bucket, units = 1, now = Date.now()) {
   }
 }
 
-module.exports = { consume, refund, limits, windowKeys, AI_UNITS, DEFAULT_LIMITS, DEFAULT_GLOBAL_PER_DAY, GLOBAL_DOC };
+module.exports = { isContention, consume, refund, limits, windowKeys, AI_UNITS, DEFAULT_LIMITS, DEFAULT_GLOBAL_PER_DAY, GLOBAL_DOC };

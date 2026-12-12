@@ -253,15 +253,44 @@ test('AI daily quota → 429 daily_quota_exceeded; weighted actions count more',
   assert.equal((await call(aiHandler, { token: other.token, body: { action: 'chat', input: { prompt: 'x' } } })).statusCode, 200);
 });
 
+// The per-minute window is keyed by wall-clock minute; a burst that straddles a minute boundary
+// legitimately gets a fresh allowance, so start bursts well inside a minute.
+async function awayFromMinuteEdge() {
+  const s = new Date().getUTCSeconds();
+  if (s >= 50) await new Promise((r) => setTimeout(r, (61 - s) * 1000));
+}
+
 test('concurrent requests cannot exceed the limit (transactional counting)', async () => {
   setLimits({ ai: { perDay: 100, perMinute: 3 } });
   const u = await makeUser();
   const body = { action: 'chat', input: { prompt: 'x' } };
+  await awayFromMinuteEdge();
   const results = await Promise.all(Array.from({ length: 10 }, () => call(aiHandler, { token: u.token, body })));
+  const statuses = 'statuses: ' + results.map((r) => r.statusCode + ':' + (r.body && r.body.error)).join(',');
   const ok = results.filter((r) => r.statusCode === 200).length;
   const limited = results.filter((r) => r.statusCode === 429).length;
-  assert.equal(ok, 3, 'statuses: ' + results.map((r) => r.statusCode).join(','));
-  assert.equal(limited, 7);
+  assert.equal(ok, 3, statuses);
+  assert.equal(limited, 7, statuses);
+});
+
+test('a heavy burst never exceeds the limit and never reports a fake upstream failure', async () => {
+  setLimits({ ai: { perDay: 100, perMinute: 3 } });
+  const u = await makeUser();
+  const before = calls.anthropic;
+  const body = { action: 'chat', input: { prompt: 'x' } };
+  await awayFromMinuteEdge();
+  const results = await Promise.all(Array.from({ length: 40 }, () => call(aiHandler, { token: u.token, body })));
+  const statuses = 'statuses: ' + results.map((r) => r.statusCode + ':' + (r.body && r.body.error)).join(',');
+  const ok = results.filter((r) => r.statusCode === 200).length;
+  assert.ok(ok <= 3, statuses);
+  assert.ok(ok >= 1, statuses);
+  for (const r of results) {
+    assert.ok([200, 429, 503].includes(r.statusCode), statuses);
+    if (r.statusCode === 503) { assert.equal(r.body.error, 'busy'); assert.equal(r.headers['retry-after'] || r.headers['Retry-After'], '2'); }
+  }
+  assert.equal(calls.anthropic - before, ok, 'upstream is called once per admitted request');
+  const used = (await getAdmin().db.collection('apiUsage').doc(u.uid).get()).get('perMinute').ai;
+  assert.equal(used, ok, 'counter matches admitted requests');
 });
 
 // ── Tripo: separate quotas, ownership, polling ──────────────────────────────────────────────
